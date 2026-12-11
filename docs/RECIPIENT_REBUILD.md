@@ -24,6 +24,7 @@ The SHA-256 checks establish consistency with the published checksums and record
 ## Rebuild the application with the supplied DLLs
 
 For application changes that leave the selected decoder source and graph bindings intact, use the matching release DLLs with an offline application build.
+The `-RuntimeZip` option is available in the revised package and current checkout.
 Install Visual Studio C++ build tools, a Windows SDK with `rc.exe`, Python 3.12 or later, and the Rust toolchain named in `RELEASE-BUILD.json`.
 For the 1.0.0 packages, install the toolchain with `rustup toolchain install 1.99.0-x86_64-pc-windows-msvc --profile minimal`.
 From the extracted corresponding-source root, run:
@@ -66,9 +67,12 @@ Inspect the generated tool/version/input records when selecting another toolchai
 ## Build the modified library and adapter
 
 From the complete source root, supply the tool locations below as PowerShell variables.
-`$Cargo` and `$Rustc` should name the actual toolchain executables rather than an ambiguous toolchain selector.
+Resolve both Rust executables from the recorded toolchain.
 
 ```powershell
+$Toolchain = '1.99.0-x86_64-pc-windows-msvc'
+$Cargo = rustup which --toolchain $Toolchain cargo
+$Rustc = rustup which --toolchain $Toolchain rustc
 python -B dev/scripts/recipient-native.py --ffmpeg native/build-inputs/source --opus native/build-inputs/opus-source --vsdevcmd $VsDevCmd --cmake $CMake --bash $Bash --make $Make --nasm $Nasm --run-name my-native --version-suffix recipient-local --jobs 4
 if ($LASTEXITCODE -ne 0) { throw 'Native rebuild failed; preserve its output' }
 $Native = (Resolve-Path local-private/native-builds/my-native).Path
@@ -103,6 +107,7 @@ $env:CARGO_TARGET_DIR = Join-Path $BuildRoot 'target'
 $env:CARGO_BUILD_BUILD_DIR = Join-Path $BuildRoot 'intermediates'
 $env:TEMP = Join-Path $BuildRoot 'tmp'
 $env:TMP = $env:TEMP
+$env:RUSTC = $Rustc
 New-Item -ItemType Directory -Force $env:CARGO_HOME,$env:CARGO_TARGET_DIR,$env:CARGO_BUILD_BUILD_DIR,$env:TEMP | Out-Null
 & $Cargo build --locked --offline --manifest-path native/optional-ffmpeg/Cargo.toml -p kouphonic-ffmpeg-host --bin ffmpeg_backend_probe
 if ($LASTEXITCODE -ne 0) { throw 'Inspector build failed' }
