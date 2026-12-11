@@ -16,7 +16,8 @@ Do not substitute a same-version registry crate for a local preferred patch.
 
 ## Tools and scope
 
-Install Windows x64 MSVC, a Windows SDK, the recorded Rust toolchain, CMake, MSYS2 bash/core utilities, make, NASM and libclang.
+Install Python 3.12 or later, Windows x64 MSVC, a Windows SDK, the recorded Rust toolchain, CMake, MSYS2 bash/core utilities, make, NASM and libclang.
+The Python scripts use `Path.is_junction()` to check source and output paths.
 Pass their actual locations explicitly; the tools do not retrieve SDK/runtime binaries or discover historical private inputs.
 Native source/output roots currently require paths without spaces or shell metacharacters; tool executable paths may contain spaces.
 Use fresh run names and keep generated state in the source tree's `local-private/` areas.
@@ -76,15 +77,67 @@ python -B dev/scripts/recipient-bind.py --native $Native --adapter $Adapter --ad
 if ($LASTEXITCODE -ne 0) { throw 'Recipient binding failed' }
 python -B dev/scripts/recipient-bind.py --native $Native --adapter $Adapter --adapter-receipt (Join-Path $AdapterRun 'adapter-result.json') --inspector $Inspector --revision $Revision --set-id $SetId --check
 if ($LASTEXITCODE -ne 0) { throw 'Recipient binding is not byte-identical' }
-python -B dev/scripts/recipient-notice-audit.py --root . --cargo $Cargo --run-name my-notice-audit
 ```
 
 The binder checks exact preferred source/build receipts, creates a complete PE graph and reviewed notice binding, and generates a new application source-policy file using the preserved profile predicate.
 It rejects new unreviewed OS classifications and forwarded native exports.
 It does not automatically relax ABI, allocator, ownership, geometry or resource checks to fit values reported by a DLL.
-The notice audit uses delivered source, exact text objects and locked offline Cargo metadata/tree selections; it does not require the historical private audit runs.
-It checks the existing catalog's selected normal/no-proc-macro scope and the separately retained generated Slint widget source.
+
+## Audit the distributed notices
+
+Download and extract the corresponding-source ZIP from [GitHub Releases](https://github.com/ryokuchar/Kouphonic/releases/latest) and run the audit from the extracted source root.
+To audit your own modified source, run the same command after generating and checking its recipient identity.
+Use Python 3.12 or later and set `$Cargo` to the actual Cargo executable from the recorded Rust toolchain.
+
+```powershell
+python -B dev/scripts/recipient-notice-audit.py --root . --cargo $Cargo --run-name my-notice-audit
+if ($LASTEXITCODE -ne 0) { throw 'Notice audit failed; preserve its output' }
+```
+
+The audit uses the bundled vendor directory, locks and exact notice texts to check the selected normal/no-proc-macro dependencies, generated Slint widget source and native notice bindings offline.
+It writes its result to `local-private/verification/my-notice-audit/RESULT.json` under the extracted source root.
+Use a fresh run name for each attempt.
 It is an identity audit, not proof of semantic attribution completeness or linker retention.
+
+## Verify the release build record
+
+From the extracted source root, compare the hash of the public project source manifest with `source_root_manifest_sha256` in `RELEASE-BUILD.json`.
+
+```powershell
+$BuildRecord = Get-Content -Raw RELEASE-BUILD.json | ConvertFrom-Json
+$ManifestHash = (Get-FileHash -Algorithm SHA256 PUBLIC-SOURCE-MANIFEST.json).Hash
+if ($ManifestHash -ne $BuildRecord.source_root_manifest_sha256) { throw 'Public source manifest hash mismatch' }
+```
+
+`PUBLIC-SOURCE-MANIFEST.json` lists the public project paths, sizes and hashes from the publisher's checkout.
+`SOURCE-EXPORT.json` inventories the delivered files, including the vendor and native rebuild inputs and the archive's `.cargo/config.toml` with offline vendor settings.
+When a source ZIP is refreshed for documentation, the build record and public source manifest still identify the original executable's source tree, and the export manifest accounts for the revised documentation.
+
+The original `v1.0.0` source ZIP omitted `PUBLIC-SOURCE-MANIFEST.json`.
+To reproduce its hash, run the following in a Git clone that has the public `v1.0.0` tag and compare the output with the ZIP's `source_root_manifest_sha256`.
+
+```powershell
+@'
+import hashlib
+import json
+import subprocess
+import tarfile
+
+with subprocess.Popen(['git', 'archive', '--format=tar', 'v1.0.0'], stdout=subprocess.PIPE) as git:
+    with tarfile.open(fileobj=git.stdout, mode='r|') as archive:
+        files = {
+            member.name: {
+                'bytes': member.size,
+                'sha256': hashlib.file_digest(archive.extractfile(member), 'sha256').hexdigest(),
+            }
+            for member in archive if member.isfile()
+        }
+    if git.wait():
+        raise SystemExit('Could not read the v1.0.0 Git tree')
+manifest = json.dumps({'files': dict(sorted(files.items()))}, ensure_ascii=False, indent=2) + '\n'
+print(hashlib.sha256(manifest.encode('utf-8')).hexdigest())
+'@ | python -B -
+```
 
 ## Build and demonstrate ordinary admission
 

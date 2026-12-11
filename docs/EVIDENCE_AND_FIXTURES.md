@@ -35,6 +35,7 @@ Preserve per-fixture license and provenance records; personal music and the popu
 ## Diagnostic prerequisites
 
 The opt-in `native_allocation_startup_20261103` example requires the `historical-native-allocation-startup` feature and its authoritative source at `dev/diagnostics/native_allocation_startup_20261103.rs`.
+The source file is absent from the public checkout and corresponding-source ZIP, so the example cannot be built from either distribution.
 Special native diagnostic feature paths require exact `FIXTURE_INPUTS.json`, `OPUS_GAIN_INPUTS.json`, `QUALIFICATION_INPUTS.json` and `CONTINUATION_INPUTS_V2.json` include inputs.
 Check each selected target's source and input paths before compiling it, including broad all-target checks.
 Historical sealed packet manifests and archived source variants are not automatically authoritative replacements.

@@ -2,7 +2,7 @@
 
 ## Public repository and release files
 
-The repository contains the application and local patched crates, the Cargo manifests and locks, build and UI assets, licenses and source notices, development scripts, test harnesses, redistributable fixtures and contributor documentation.
+The repository contains the application and local patched crates, the Cargo manifests and locks, build and UI assets, licenses and source notices, development scripts, test harnesses, redistributable fixtures, documentation and the README previews under `docs/screenshots/`.
 The public repository root is listed in [`.gitignore`](../.gitignore); review the individual staged paths against the final source manifest before the first commit.
 Keep the complete Cargo registry export and the separately frozen adapter input in the corresponding-source archive.
 Retain original dependency metadata, source-level notices, modification records and the release's native build configuration and input manifests.
@@ -12,14 +12,22 @@ See [native source and configuration](NATIVE_SOURCE_PROVENANCE.md) for the DLL s
 | GitHub Release file | Contents |
 | --- | --- |
 | `Kouphonic-1.0.0-windows-x64.zip` | `Kouphonic.exe`, the four exact DLLs under `native/ffmpeg/`, `LICENSE`, the notice bundle, and instructions with the corresponding-source download location |
-| `Kouphonic-1.0.0-corresponding-source.zip` | The exact release source tree, preferred FFmpeg/Opus source, adapter build snapshot, locked registry source, build instructions and native correspondence records |
+| `Kouphonic-1.0.0-corresponding-source.zip` | The release source tree, preferred FFmpeg/Opus source, adapter build snapshot, locked registry source, build instructions, source and build manifests, and native correspondence records |
 | `SHA256SUMS.txt` | SHA-256 hashes of both ZIP files |
 
 Keep generated application state, private build receipts, test output, local caches, developer tools, SDK files, system fonts and personal media outside the published payloads.
 Check for portable installation state inside source subdirectories, including `library.db` and its SQLite companions, settings, queue and playlist journals, and cached files.
 Keep workspace-specific build receipts under `local-private/` and add only reviewed, path-free records to the public correspondence allowlist.
 Keep the release ZIP and the corresponding-source archive available together under the release tag so recipients can download both without authentication or a further charge.
-Confirm the supported Windows range and document extraction, launch, installation-local data and known limitations in the release notes after verifying the ZIP.
+State the verified Windows edition, architecture and build in the release notes after verifying the ZIP.
+Tell recipients to extract the full ZIP into a writable folder, launch `Kouphonic.exe` and expect settings and library data in `data/` beside the executable.
+
+## Source and build manifests
+
+Include the exact `PUBLIC-SOURCE-MANIFEST.json` bytes referenced by `source_root_manifest_sha256` in `RELEASE-BUILD.json`.
+Include both files in `SOURCE-EXPORT.json` and verify their archive entries alongside the rest of the corresponding-source payload.
+The public source manifest covers the publisher's project tree, while the export manifest covers the delivered source bundle with its extra inputs and vendor configuration.
+Verify the [build record](RECIPIENT_REBUILD.md#verify-the-release-build-record) and run the [recipient notice audit](RECIPIENT_REBUILD.md#audit-the-distributed-notices) from a fresh archive extraction.
 
 ## Commit identity and source review
 

@@ -7,6 +7,7 @@ Choose the page for the work at hand; dated logs and machine-specific recovery i
 
 | Question | Page |
 | --- | --- |
+| Where can I download the portable player? | [GitHub Releases](https://github.com/ryokuchar/Kouphonic/releases/latest) |
 | What does the project aim to preserve? | [Product requirements](REQUIREMENTS.md) |
 | How is it organized? | [Architecture](DESIGN.md) |
 | How do I build or choose a test? | [Development](DEVELOPMENT.md) |
@@ -14,6 +15,7 @@ Choose the page for the work at hand; dated logs and machine-specific recovery i
 | How are private evidence and test inputs handled? | [Evidence and fixtures](EVIDENCE_AND_FIXTURES.md) |
 | What is needed before distribution? | [License and distribution](LICENSE_AND_DISTRIBUTION.md), [portable delivery](domains/portable-delivery.md) |
 | What goes in the public repository and release? | [Publication guide](PUBLICATION.md) |
+| How do I audit or rebuild the distributed source? | [Recipient rebuild guide](RECIPIENT_REBUILD.md) |
 | What must survive relocation? | [Relocation contract](MIGRATION.md) |
 
 ## Domain contracts

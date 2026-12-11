@@ -21,7 +21,9 @@ It does no runtime filesystem/network discovery.
 The table has intrinsic height within the Settings scroll; the modal alone has a separate text viewport.
 Changing category preserves its original page offset.
 
-Run `python dev/scripts/check-notice-inventory.py` for exact text and source binding checks. `dev/scripts/assemble-notices.py` regenerates from the recorded metadata/tree and reviewed upstream receipts under the named validation run. `supplemental-notices.json` records reviewed, exact source-line ranges for component-internal notices omitted by top-level license-file discovery.
+To verify the published inventory, extract the corresponding-source ZIP and follow the [recipient notice audit](../../docs/RECIPIENT_REBUILD.md#audit-the-distributed-notices).
+The maintainer tools `dev/scripts/check-notice-inventory.py` and `dev/scripts/assemble-notices.py` use retained private inputs, including the original `windows-runtime-tree.txt` receipt.
+`supplemental-notices.json` records reviewed, exact source-line ranges for component-internal notices omitted by top-level license-file discovery.
 Each range pins the complete source file and selected text hashes; the checker also compares these bytes with the locked crate archive and binds the compiled rows to their ordered notice texts.
 Original package expressions remain unchanged; the native FFmpeg combined-work selection is recorded separately from the upstream expression.
 The checker also verifies native project source/build bindings and refuses loss of upstream LGPL, project GPL or recorded native project notice texts.

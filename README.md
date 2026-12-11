@@ -1,9 +1,11 @@
-# Kouphonic
+# <img src="assets/icons/app-icon-grad.svg" height="40" align="top"> Kouphonic
 
 Kouphonic is a Windows-first music player built with Rust and Slint, licensed under GPL-3.0-only.
 
 It brings a local music library, playlists, independent playback queues, configurable metadata fields, embedded artwork, lyrics, equalizer profiles and ReplayGain into a desktop interface.
 Music files and tags are read-only; application data stays beside the executable under its resolved installation root.
+
+<img src="docs/screenshots/artwork-collapsed.png" alt="Kouphonic with the track list and artwork in the side panel" width="49%" /> <img src="docs/screenshots/artwork-expanded.png" alt="Kouphonic with expanded artwork and lyrics" width="49%" />
 
 ## Playback support
 
@@ -11,7 +13,11 @@ The source includes WASAPI Shared and Exclusive output, keyboard-accessible cont
 Format support is restricted by explicit container, profile, layout and integrity checks; a recognized extension does not guarantee playback.
 See the [format admission table](docs/domains/decoder-runtime.md#selection-and-support-scope) before evaluating a build.
 
-Version 1.0.0 targets Windows x64.
+## Download
+
+Download the portable Windows x64 ZIP from [GitHub Releases](https://github.com/ryokuchar/Kouphonic/releases/latest).
+Extract the full ZIP to a writable folder and run `Kouphonic.exe`.
+Settings and library data are stored in `data/` beside the executable.
 
 ## Build on Windows
 

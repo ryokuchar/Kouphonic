@@ -13,14 +13,10 @@ Verify the claimed profile with nonempty independent PCM/count/seek/EOF evidence
 
 ## Selection and support scope
 
-The following is source-inspected application admission, not universal file, output or physical qualification.
-Structural checks, bounds and the complete approved graph/source identity still apply.
-Current-source [policy1112](../../src/decoder_provider/ffmpeg/playback_profile_1112.rs) binds the approved native graph and preserved profile limits to the current application sources.
-[Policy1047](../../src/decoder_provider/ffmpeg/playback_profile_1047.rs) retains its recorded source identities.
-[Policy1046](../../src/decoder_provider/ffmpeg/playback_profile_1046.rs), [policy1045](../../src/decoder_provider/ffmpeg/playback_profile_1045.rs), [policy1044](../../src/decoder_provider/ffmpeg/playback_profile_1044.rs), [policy1043](../../src/decoder_provider/ffmpeg/playback_profile_1043.rs), [policy1042](../../src/decoder_provider/ffmpeg/playback_profile_1042.rs), [policy1041](../../src/decoder_provider/ffmpeg/playback_profile_1041.rs) and [policy1040](../../src/decoder_provider/ffmpeg/playback_profile_1040.rs) retain their recorded source identities.
-Historical bindings such as [policy1039](../../src/decoder_provider/ffmpeg/playback_profile_1039.rs), [policy1038](../../src/decoder_provider/ffmpeg/playback_profile_1038.rs), [policy1037](../../src/decoder_provider/ffmpeg/playback_profile_1037.rs), [policy1036](../../src/decoder_provider/ffmpeg/playback_profile_1036.rs), [policy1035](../../src/decoder_provider/ffmpeg/playback_profile_1035.rs), [policy1034](../../src/decoder_provider/ffmpeg/playback_profile_1034.rs), [policy1033](../../src/decoder_provider/ffmpeg/playback_profile_1033.rs), [policy1032](../../src/decoder_provider/ffmpeg/playback_profile_1032.rs), [policy1031](../../src/decoder_provider/ffmpeg/playback_profile_1031.rs), [policy1027](../../src/decoder_provider/ffmpeg/playback_profile_1027.rs), [policy1026](../../src/decoder_provider/ffmpeg/playback_profile_1026.rs) and [policy1012](../../src/decoder_provider/ffmpeg/playback_profile_1012.rs) retain their recorded source identities.
-Retained integration checks and Opus oracle limits remain scoped to their exact private evidence identities; see [verification](../VERIFICATION.md).
-See also [adapter admission](../../native/optional-ffmpeg/adapter/src/admission.rs).
+The table summarizes the decoder profiles admitted by the application based on source inspection.
+The current FFmpeg source binding is [`policy1112`](../../src/decoder_provider/ffmpeg/playback_profile_1112.rs).
+Admission requires the applicable structural checks and bounds, and FFmpeg profiles also require the approved native graph and matching source identities (see the [FFmpeg runtime binding](../../src/decoder_provider/ffmpeg.rs) and [adapter admission](../../native/optional-ffmpeg/adapter/src/admission.rs)).
+Integration checks and Opus reference comparisons apply only to the configurations and inputs recorded for those runs (see [Verification](../VERIFICATION.md)).
 
 | Content | Current admission summary |
 | --- | --- |
