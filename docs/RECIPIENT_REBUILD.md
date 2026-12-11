@@ -97,6 +97,31 @@ New or removed notice text and changed native object selection need a new explic
 
 ## Generate a recipient identity
 
+The native builder applies its reporting and version changes to its own working copy of FFmpeg.
+In the recipient's separate source extraction, carry those exact changes into the preferred source before binding the DLLs.
+The following commands check both copies against the native builder's input and build-source inventories before copying either changed file.
+
+```powershell
+$Inputs = Get-Content -Raw (Join-Path $Native 'ffmpeg-source-input.json') | ConvertFrom-Json
+$Used = Get-Content -Raw (Join-Path $Native 'ffmpeg-source-used.json') | ConvertFrom-Json
+$ChangedFiles = @()
+foreach ($File in @('configure', 'libavutil/version.c')) {
+    $Before = $Inputs | Where-Object path -eq $File
+    $After = $Used | Where-Object path -eq $File
+    $Target = Join-Path 'native/build-inputs/source' $File
+    $Built = Join-Path (Join-Path $Native 'ffmpeg-source') $File
+    if ((Get-FileHash -LiteralPath $Target).Hash -ne $Before.sha256 -or
+        (Get-FileHash -LiteralPath $Built).Hash -ne $After.sha256) {
+        throw "Source changed since the native build: $File"
+    }
+    if ($Before.sha256 -ne $After.sha256) { $ChangedFiles += $File }
+}
+foreach ($File in $ChangedFiles) {
+    Copy-Item -LiteralPath (Join-Path (Join-Path $Native 'ffmpeg-source') $File) `
+        -Destination (Join-Path 'native/build-inputs/source' $File)
+}
+```
+
 Build the existing read-only PE inspector from delivered source with local Cargo/target/TEMP directories and the supplied vendor configuration.
 Select only `ffmpeg_backend_probe` in the native workspace.
 
