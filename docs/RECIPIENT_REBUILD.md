@@ -16,15 +16,14 @@ if ($LASTEXITCODE -ne 0) { throw 'Release ZIP verification failed' }
 ```
 
 The checker verifies each source archive entry against `SOURCE-EXPORT.json`, the project manifest against the build record, and the EXE and four DLLs against the build record and native graph.
-To compare the project manifest against Git, add `--git-repository <clone> --git-ref <release-tag>` using a clone with that tag.
-For the published `v1.0.0` assets, use `--git-ref 424705d20cb60890fee14ee322cda955f157fd69` because that build preceded the documentation and screenshot update used for the tag.
-That release's current source ZIP includes the original project manifest and build record, plus refreshed documentation listed in the export manifest.
+To compare the project manifest against Git, add `--git-repository <clone>` using a clone that contains the commit recorded as `source_commit` in `RELEASE-BUILD.json`.
+The checker uses that commit by default.
+To verify the release tag as well, pass it as `--git-ref <release-tag>` and the checker will require it to resolve to the recorded commit.
 The SHA-256 checks establish consistency with the published checksums and records.
 
 ## Rebuild the application with the supplied DLLs
 
 For application changes that leave the selected decoder source and graph bindings intact, use the matching release DLLs with an offline application build.
-The `-RuntimeZip` option is available in the revised package and current checkout.
 Install Visual Studio C++ build tools, a Windows SDK with `rc.exe`, Python 3.12 or later, and the Rust toolchain named in `RELEASE-BUILD.json`.
 For the 1.0.0 packages, install the toolchain with `rustup toolchain install 1.99.0-x86_64-pc-windows-msvc --profile minimal`.
 From the extracted corresponding-source root, run:
@@ -182,7 +181,7 @@ if ($ManifestHash -ne $BuildRecord.source_root_manifest_sha256) { throw 'Public 
 
 `PUBLIC-SOURCE-MANIFEST.json` lists the public project paths, sizes and hashes from the publisher's checkout.
 `SOURCE-EXPORT.json` inventories the delivered files, including the vendor and native rebuild inputs and the archive's `.cargo/config.toml` with offline vendor settings.
-Updated packages also include the same `RELEASE-BUILD.json` in the Windows ZIP and identify the exact build commit as `source_commit`.
+Both ZIPs include the same `RELEASE-BUILD.json`, which identifies the exact build commit as `source_commit`.
 
 For a full comparison of the two ZIPs and optional Git check, use the [download verification command](#verify-the-downloads).
 

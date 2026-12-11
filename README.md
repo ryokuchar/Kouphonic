@@ -15,8 +15,10 @@ See the [format admission table](docs/domains/decoder-runtime.md#selection-and-s
 
 ## Download
 
-On Windows x64, download the `windows-x64.zip` asset from [GitHub Releases](https://github.com/ryokuchar/Kouphonic/releases/latest).
-See the release notes for the Windows build tested with that package.
+The portable release targets Windows x64.
+Version 1.0.0 was tested on Windows 11 Pro x64 (OS build 26300.10248), including playback through a physical audio device.
+Compatibility on Windows 10 and other Windows 11 builds remains unverified.
+Download the `windows-x64.zip` asset from [GitHub Releases](https://github.com/ryokuchar/Kouphonic/releases/latest) and see its release notes for the build and test environments.
 Extract the whole ZIP into its own writable folder, keep `native/ffmpeg/` beside `Kouphonic.exe`, and open the executable.
 The **Add files…** and **Add folder…** buttons on the empty library screen register music in place.
 Settings, library data and caches live under `data/` in the extracted folder.

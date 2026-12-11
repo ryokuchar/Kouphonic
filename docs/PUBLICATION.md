@@ -19,11 +19,12 @@ Keep generated application state, private build receipts, test output, local cac
 Check for portable installation state inside source subdirectories, including `library.db` and its SQLite companions, settings, queue and playlist journals, and cached files.
 Keep workspace-specific build receipts under `local-private/` and add only reviewed, path-free records to the public correspondence allowlist.
 Keep the release ZIP and the corresponding-source archive available together under the release tag so recipients can download both without authentication or a further charge.
-State the verified Windows edition, architecture and build in the release notes after verifying the ZIP.
+Record the Windows edition, architecture and OS build for the build and test environments in the release notes.
+State the scope of any playback tests on physical audio devices.
 Tell recipients to extract the full ZIP into a writable folder, launch `Kouphonic.exe` and expect settings and library data in `data/` beside the executable.
 State whether the EXE has an Authenticode signature and record which startup and playback checks ran.
 Link to rebuild and verification instructions at the release commit so the guide stays paired with the downloads.
-Use a new release identifier when distributing a revised pair of ZIPs so an older checksum continues to identify its original asset.
+Use a new release identifier for revisions after a release is finalized so its published checksums continue to identify the original assets.
 
 ## Source and build manifests
 

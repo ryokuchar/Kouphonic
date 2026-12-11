@@ -67,7 +67,7 @@ def verify_git(repository, ref, project, commit):
     resolved = subprocess.check_output(
         [*command, "rev-parse", "--verify", f"{ref}^{{commit}}"], text=True
     ).strip()
-    require(not commit or resolved == commit, "Git reference differs from the build commit")
+    require(resolved == commit, "Git reference differs from the build commit")
     with subprocess.Popen([*command, "archive", "--format=tar", resolved],
                           stdout=subprocess.PIPE) as git:
         with tarfile.open(fileobj=git.stdout, mode="r|") as archive:
@@ -96,8 +96,10 @@ def verify(source_path, runtime_path, sums_path, repository, ref):
         record_bytes = source.read(BUILD_RECORD)
         record = json.loads(record_bytes)
         commit = record.get("source_commit")
-        if commit or BUILD_RECORD in runtime_entries:
-            require(runtime.read(BUILD_RECORD) == record_bytes, "Runtime build record differs")
+        require(isinstance(commit, str) and re.fullmatch("[0-9a-f]{40}", commit),
+                "Missing or invalid source_commit in RELEASE-BUILD.json")
+        require(BUILD_RECORD in runtime_entries and runtime.read(BUILD_RECORD) == record_bytes,
+                "Runtime build record is missing or differs")
 
         export = json.loads(source.read(EXPORT_MANIFEST))
         require(export["schema"] == 1, "Unknown source export schema")
@@ -118,15 +120,13 @@ def verify(source_path, runtime_path, sums_path, repository, ref):
                 "Project Cargo configuration differs from the build record")
         differences = sorted(name for name, identity in project.items()
                              if name != config and rows[name] != identity)
-        if commit:
-            require(re.fullmatch("[0-9a-f]{40}", commit), "Invalid source commit ID")
-            require(not differences, f"Exported project files differ: {differences}")
-            cargo = source.read(config)
-            require(tomllib.loads(cargo.decode("utf-8")).get("source") == VENDOR_SOURCES,
-                    "Source ZIP is missing offline Cargo vendor settings")
-            original = cargo if rows[config] == project[config] else cargo.removesuffix(VENDOR_CONFIG)
-            require({"bytes": len(original), "sha256": hashlib.sha256(original).hexdigest()} == project[config],
-                    "Exported Cargo configuration has changes beyond the vendor settings")
+        require(not differences, f"Exported project files differ: {differences}")
+        cargo = source.read(config)
+        require(tomllib.loads(cargo.decode("utf-8")).get("source") == VENDOR_SOURCES,
+                "Source ZIP is missing offline Cargo vendor settings")
+        original = cargo if rows[config] == project[config] else cargo.removesuffix(VENDOR_CONFIG)
+        require({"bytes": len(original), "sha256": hashlib.sha256(original).hexdigest()} == project[config],
+                "Exported Cargo configuration has changes beyond the vendor settings")
         require(rows["Cargo.lock"]["sha256"] == record["cargo_lock_sha256"].lower(),
                 "Cargo lock differs from the build record")
         require(rows[NATIVE_GRAPH]["sha256"] == record["native_source_set_sha256"].lower(),
@@ -152,24 +152,19 @@ def verify(source_path, runtime_path, sums_path, repository, ref):
             name = f"text/{digest}.txt"
             notices["licenses/" + name] = rows["assets/licenses/" + name]
         payload = images | notices
-        required = set(payload) | {"README.txt", "licenses/INDEX.txt"}
+        required = set(payload) | {"README.txt", "licenses/INDEX.txt", BUILD_RECORD}
         require(required <= runtime_entries.keys(), "Runtime ZIP is incomplete")
         for name, entry in runtime_entries.items():
-            require(name in required or name == BUILD_RECORD,
-                    f"Unexpected runtime ZIP member: {name}")
+            require(name in required, f"Unexpected runtime ZIP member: {name}")
             identity = zip_identity(runtime, entry)
             if name in payload:
                 require(identity == payload[name], f"Runtime payload identity mismatch: {name}")
         if repository:
-            require(ref or commit, "Use --git-ref for a build record without a source commit")
             verify_git(repository, ref or commit, project, commit)
 
-    if differences:
-        print("Legacy source export has refreshed files: " + ", ".join(differences))
     print(f"Verified both ZIP checksums, {len(rows)} source entries, "
           f"{len(images)} Windows images and {len(notices)} notice files.")
-    if commit:
-        print(f"Build source commit: {commit}")
+    print(f"Build source commit: {commit}")
 
 
 def main():
