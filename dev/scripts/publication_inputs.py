@@ -8,6 +8,15 @@ PUBLIC_CORRESPONDENCE = {
     "final-import-audit.json", "license-reporting-change.json", "native-license-selection.json",
     "opus-source-used.json", "sdk-files.json",
 }
+RELEASE_NOTICES = {
+    "LICENSE": "LICENSE",
+    "ffmpeg/Kouphonic-combined-NOTICE.txt": "assets/licenses/native-combined-NOTICE.txt",
+    "ffmpeg/LICENSE.md": "native/build-inputs/source/LICENSE.md",
+    "ffmpeg/COPYING.GPLv3": "native/build-inputs/source/COPYING.GPLv3",
+    "ffmpeg/COPYING.LGPLv2.1": "native/build-inputs/source/COPYING.LGPLv2.1",
+    "opus/COPYING": "native/build-inputs/opus-source/COPYING",
+    "assets/FIELD_ICONS_NOTICE.txt": "assets/icons/FIELD_ICONS_NOTICE.txt",
+}
 LOCAL_FILES = {
     ".envrc", ".gitconfig", ".git-credentials", ".netrc", "_netrc", ".npmrc", ".pypirc",
     "credentials.json", "credentials.toml", "id_dsa", "id_ecdsa", "id_ed25519", "id_rsa",

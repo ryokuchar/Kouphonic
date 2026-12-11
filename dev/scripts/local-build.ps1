@@ -4,16 +4,20 @@ param(
     [switch]$Offline,
     [switch]$Release,
     [switch]$CompileOnly,
-    [ValidateSet('public-x64','public-x64-v3', IgnoreCase = $false)][string]$Profile
+    [ValidateSet('public-x64','public-x64-v3', IgnoreCase = $false)][string]$Profile,
+    [string]$RuntimeZip
 )
 $ErrorActionPreference = 'Stop'
 if ($Profile -and $Release) { throw 'Choose either -Profile or -Release.' }
+if ($RuntimeZip -and ($CompileOnly -or $Action -ne 'build' -or (-not $Profile -and -not $Release))) {
+    throw '-RuntimeZip requires a staged -Profile or -Release build.'
+}
 if ($Profile -and $Action -eq 'build' -and -not $CompileOnly) {
-    & (Join-Path $PSScriptRoot 'local-evaluation.ps1') -Profile $Profile -Offline:$Offline
+    & (Join-Path $PSScriptRoot 'local-evaluation.ps1') -Profile $Profile -RuntimeZip $RuntimeZip -Offline:$Offline
     return
 }
 if ($Release -and $Action -eq 'build' -and -not $CompileOnly) {
-    & (Join-Path $PSScriptRoot 'local-evaluation.ps1') -Release -InstallRelease -Offline:$Offline
+    & (Join-Path $PSScriptRoot 'local-evaluation.ps1') -Release -InstallRelease -RuntimeZip $RuntimeZip -Offline:$Offline
     return
 }
 $root = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))

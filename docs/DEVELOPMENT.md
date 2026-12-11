@@ -70,8 +70,15 @@ Each command stages the FFmpeg runtime matching the active native source graph n
 It checks the executable and all staged runtime DLLs for local identities, credential patterns, unreviewed email addresses, UNC shares and CodeView paths.
 The command prints the candidate executable path after verification passes and records the check under `local-private/verification/evaluation-<profile>-<run>/`.
 Use `Kouphonic.exe --check-installation` on an extracted copy to report the active application native graph and its loaded DLL origins at startup.
-Staging requires Python 3.12 or later and the same native runtime inputs as local Release.
-Store the four verified DLLs for a reconstructed graph under `local-private/native-builds/runtime/<uppercase source-set SHA-256>/`.
+For a public checkout, pass the downloaded Windows ZIP for a release that uses the same native graph.
+
+```powershell
+.\dev\scripts\local-build.ps1 -Profile public-x64 -RuntimeZip 'C:\Downloads\Kouphonic-1.0.0-windows-x64.zip'
+```
+
+The script verifies all four DLL names, sizes and hashes against the checkout's active graph before copying those images.
+Without `-RuntimeZip`, keep the four matching DLLs under `local-private/native-builds/runtime/<uppercase source-set SHA-256>/` for the current graph.
+Both staging routes require Python 3.12 or later.
 See [native source and configuration](NATIVE_SOURCE_PROVENANCE.md) for the selected 1.0.0 graph and the corresponding inputs.
 Run the v3 staging command on a host with x86-64-v3 support because the check executes that binary.
 
@@ -113,6 +120,7 @@ The optional host expects its exact approved runtime graph under `native/ffmpeg`
 The Cargo compile does not reconstruct this graph, and local staging does not establish its distribution packaging.
 Without admitted native runtime, native-only profiles are unavailable; independent routes retain their own admission rules.
 Review the [decoder contract](domains/decoder-runtime.md) and [native host guide](../native/optional-ffmpeg/README.md) before working on it.
+Use `-Release -RuntimeZip <path>` to supply the matching DLLs for the ordinary local Release installation.
 When exact retained runtime inputs are available, build and verify a fresh local evaluation installation with:
 
 ```powershell

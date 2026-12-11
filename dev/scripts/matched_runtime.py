@@ -8,10 +8,15 @@ RUNTIME_DLLS = {"kouphonic_ffmpeg_adapter.dll", "avcodec-62.dll", "avformat-62.d
 RETAINED_GRAPH = "02068A92596250C28F859CE4C2729940008308B0AA03801CA9E52D7ACF753066"
 
 
-def runtime_sources(root, graph, graph_sha256):
+def runtime_nodes(graph):
     nodes = graph["nodes"]
     if len(nodes) != len(RUNTIME_DLLS) or {node["name"] for node in nodes} != RUNTIME_DLLS:
         raise ValueError("Unexpected native runtime file set")
+    return nodes
+
+
+def runtime_sources(root, graph, graph_sha256):
+    nodes = runtime_nodes(graph)
     if graph_sha256 == RETAINED_GRAPH:
         directory = root / "local-private/preserved/native/build-inputs/matched-runtime"
     else:

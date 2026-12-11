@@ -6,6 +6,7 @@ from pathlib import Path
 import shutil
 
 from private_output import private_output
+from publication_inputs import RELEASE_NOTICES
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -54,15 +55,7 @@ def main():
     shutil.copyfile(BASE / 'catalog.json', output / 'catalog.json')
     for area in ('rust', 'unicode'):
         shutil.copytree(BASE / 'distribution' / area, output / area)
-    for source, target in (
-        ('LICENSE', 'LICENSE'),
-        ('assets/licenses/native-combined-NOTICE.txt', 'ffmpeg/Kouphonic-combined-NOTICE.txt'),
-        ('native/build-inputs/source/LICENSE.md', 'ffmpeg/LICENSE.md'),
-        ('native/build-inputs/source/COPYING.GPLv3', 'ffmpeg/COPYING.GPLv3'),
-        ('native/build-inputs/source/COPYING.LGPLv2.1', 'ffmpeg/COPYING.LGPLv2.1'),
-        ('native/build-inputs/opus-source/COPYING', 'opus/COPYING'),
-        ('assets/icons/FIELD_ICONS_NOTICE.txt', 'assets/FIELD_ICONS_NOTICE.txt'),
-    ):
+    for target, source in RELEASE_NOTICES.items():
         destination = output / target
         destination.parent.mkdir(exist_ok=True)
         shutil.copyfile(ROOT / source, destination)

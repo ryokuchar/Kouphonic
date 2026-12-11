@@ -1,4 +1,4 @@
-# Publishing Kouphonic 1.0.0
+# Publishing Kouphonic
 
 ## Public repository and release files
 
@@ -11,8 +11,8 @@ See [native source and configuration](NATIVE_SOURCE_PROVENANCE.md) for the DLL s
 
 | GitHub Release file | Contents |
 | --- | --- |
-| `Kouphonic-1.0.0-windows-x64.zip` | `Kouphonic.exe`, the four exact DLLs under `native/ffmpeg/`, `LICENSE`, the notice bundle, and instructions with the corresponding-source download location |
-| `Kouphonic-1.0.0-corresponding-source.zip` | The release source tree, preferred FFmpeg/Opus source, adapter build snapshot, locked registry source, build instructions, source and build manifests, and native correspondence records |
+| `Kouphonic-<release>-windows-x64.zip` | `Kouphonic.exe`, the four exact DLLs under `native/ffmpeg/`, `LICENSE`, the notice bundle, `RELEASE-BUILD.json` and instructions with the corresponding-source download location |
+| `Kouphonic-<release>-corresponding-source.zip` | The release source tree, preferred FFmpeg/Opus source, adapter build snapshot, locked registry source, build instructions, source and build manifests, and native correspondence records |
 | `SHA256SUMS.txt` | SHA-256 hashes of both ZIP files |
 
 Keep generated application state, private build receipts, test output, local caches, developer tools, SDK files, system fonts and personal media outside the published payloads.
@@ -21,13 +21,19 @@ Keep workspace-specific build receipts under `local-private/` and add only revie
 Keep the release ZIP and the corresponding-source archive available together under the release tag so recipients can download both without authentication or a further charge.
 State the verified Windows edition, architecture and build in the release notes after verifying the ZIP.
 Tell recipients to extract the full ZIP into a writable folder, launch `Kouphonic.exe` and expect settings and library data in `data/` beside the executable.
+State whether the EXE has an Authenticode signature and record which startup and playback checks ran.
+Link to rebuild and verification instructions at the release commit so the guide stays paired with the downloads.
+Use a new release identifier when distributing a revised pair of ZIPs so an older checksum continues to identify its original asset.
 
 ## Source and build manifests
 
-Include the exact `PUBLIC-SOURCE-MANIFEST.json` bytes referenced by `source_root_manifest_sha256` in `RELEASE-BUILD.json`.
+Build from the reviewed commit and set `source_commit` in `RELEASE-BUILD.json` to its full SHA.
+Generate `PUBLIC-SOURCE-MANIFEST.json` from the same Git tree and place its exact SHA-256 in `source_root_manifest_sha256`.
+Include byte-identical `RELEASE-BUILD.json` in the Windows and corresponding-source ZIPs.
 Include both files in `SOURCE-EXPORT.json` and verify their archive entries alongside the rest of the corresponding-source payload.
 The public source manifest covers the publisher's project tree, while the export manifest covers the delivered source bundle with its extra inputs and vendor configuration.
-Verify the [build record](RECIPIENT_REBUILD.md#verify-the-release-build-record) and run the [recipient notice audit](RECIPIENT_REBUILD.md#audit-the-distributed-notices) from a fresh archive extraction.
+Run [download verification](RECIPIENT_REBUILD.md#verify-the-downloads) against the final ZIPs and the commit intended for the release tag.
+Run the [recipient notice audit](RECIPIENT_REBUILD.md#audit-the-distributed-notices) and the [offline application rebuild](RECIPIENT_REBUILD.md#rebuild-the-application-with-the-supplied-dlls) from a fresh corresponding-source extraction.
 
 ## Commit identity and source review
 

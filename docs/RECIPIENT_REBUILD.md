@@ -1,5 +1,45 @@
 # Recipient source rebuild
 
+## Verify the downloads
+
+Download the Windows ZIP, corresponding-source ZIP and `SHA256SUMS.txt` from the same [GitHub Release](https://github.com/ryokuchar/Kouphonic/releases/latest).
+Use `Get-FileHash -Algorithm SHA256 <path-to-zip>` on each ZIP and compare its hash with the line for that filename in `SHA256SUMS.txt` before extracting.
+GitHub also offers automatically generated source archives containing the tagged Git tree.
+Choose the named `corresponding-source.zip` asset for the bundled Cargo registry dependencies and frozen adapter inputs.
+
+With Python 3.12 or later, run the checker from a Git checkout or from the extracted source of a release that includes it.
+Set the variables below to the paths of the three downloads.
+
+```powershell
+python -B dev/scripts/verify-release.py --source $SourceZip --runtime $WindowsZip --sums $Checksums
+if ($LASTEXITCODE -ne 0) { throw 'Release ZIP verification failed' }
+```
+
+The checker verifies each source archive entry against `SOURCE-EXPORT.json`, the project manifest against the build record, and the EXE and four DLLs against the build record and native graph.
+To compare the project manifest against Git, add `--git-repository <clone> --git-ref <release-tag>` using a clone with that tag.
+For the published `v1.0.0` assets, use `--git-ref 424705d20cb60890fee14ee322cda955f157fd69` because that build preceded the documentation and screenshot update used for the tag.
+That release's current source ZIP includes the original project manifest and build record, plus refreshed documentation listed in the export manifest.
+The SHA-256 checks establish consistency with the published checksums and records.
+
+## Rebuild the application with the supplied DLLs
+
+For application changes that leave the selected decoder source and graph bindings intact, use the matching release DLLs with an offline application build.
+Install Visual Studio C++ build tools, a Windows SDK with `rc.exe`, Python 3.12 or later, and the Rust toolchain named in `RELEASE-BUILD.json`.
+For the 1.0.0 packages, install the toolchain with `rustup toolchain install 1.99.0-x86_64-pc-windows-msvc --profile minimal`.
+From the extracted corresponding-source root, run:
+
+```powershell
+$env:RUSTUP_TOOLCHAIN = '1.99.0-x86_64-pc-windows-msvc'
+.\dev\scripts\local-build.ps1 -Profile public-x64 -Offline -RuntimeZip $WindowsZip
+```
+
+Use the printed evaluation path after the exact DLL graph and synthetic imports pass.
+Pass `-CompileOnly` in place of `-RuntimeZip $WindowsZip` to compile only the EXE.
+The build uses the bundled vendor directory and any local changes you made.
+The resulting executable may differ from the publisher's executable depending on the toolchain and build settings.
+
+## Rebuild the native graph from source
+
 This narrow Windows x64 MSVC route rebuilds a recipient's own executable and compatible native graph from delivered preferred source.
 The delivered executable retains its compiled hash-locked loader; a changed DLL is admitted by the recipient's separately rebuilt executable after explicit graph, notice and successor-policy generation.
 No publisher credential or private evidence is required by these tools.
@@ -87,9 +127,10 @@ It does not automatically relax ABI, allocator, ownership, geometry or resource 
 
 Download and extract the corresponding-source ZIP from [GitHub Releases](https://github.com/ryokuchar/Kouphonic/releases/latest) and run the audit from the extracted source root.
 To audit your own modified source, run the same command after generating and checking its recipient identity.
-Use Python 3.12 or later and set `$Cargo` to the actual Cargo executable from the recorded Rust toolchain.
+Use Python 3.12 or later and resolve the Cargo executable from the recorded Rust toolchain.
 
 ```powershell
+$Cargo = rustup which --toolchain 1.99.0-x86_64-pc-windows-msvc cargo
 python -B dev/scripts/recipient-notice-audit.py --root . --cargo $Cargo --run-name my-notice-audit
 if ($LASTEXITCODE -ne 0) { throw 'Notice audit failed; preserve its output' }
 ```
@@ -111,33 +152,9 @@ if ($ManifestHash -ne $BuildRecord.source_root_manifest_sha256) { throw 'Public 
 
 `PUBLIC-SOURCE-MANIFEST.json` lists the public project paths, sizes and hashes from the publisher's checkout.
 `SOURCE-EXPORT.json` inventories the delivered files, including the vendor and native rebuild inputs and the archive's `.cargo/config.toml` with offline vendor settings.
-When a source ZIP is refreshed for documentation, the build record and public source manifest still identify the original executable's source tree, and the export manifest accounts for the revised documentation.
+Updated packages also include the same `RELEASE-BUILD.json` in the Windows ZIP and identify the exact build commit as `source_commit`.
 
-The original `v1.0.0` source ZIP omitted `PUBLIC-SOURCE-MANIFEST.json`.
-To reproduce its hash, run the following in a Git clone that has the public `v1.0.0` tag and compare the output with the ZIP's `source_root_manifest_sha256`.
-
-```powershell
-@'
-import hashlib
-import json
-import subprocess
-import tarfile
-
-with subprocess.Popen(['git', 'archive', '--format=tar', 'v1.0.0'], stdout=subprocess.PIPE) as git:
-    with tarfile.open(fileobj=git.stdout, mode='r|') as archive:
-        files = {
-            member.name: {
-                'bytes': member.size,
-                'sha256': hashlib.file_digest(archive.extractfile(member), 'sha256').hexdigest(),
-            }
-            for member in archive if member.isfile()
-        }
-    if git.wait():
-        raise SystemExit('Could not read the v1.0.0 Git tree')
-manifest = json.dumps({'files': dict(sorted(files.items()))}, ensure_ascii=False, indent=2) + '\n'
-print(hashlib.sha256(manifest.encode('utf-8')).hexdigest())
-'@ | python -B -
-```
+For a full comparison of the two ZIPs and optional Git check, use the [download verification command](#verify-the-downloads).
 
 ## Build and demonstrate ordinary admission
 

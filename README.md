@@ -15,9 +15,16 @@ See the [format admission table](docs/domains/decoder-runtime.md#selection-and-s
 
 ## Download
 
-Download the portable Windows x64 ZIP from [GitHub Releases](https://github.com/ryokuchar/Kouphonic/releases/latest).
-Extract the full ZIP to a writable folder and run `Kouphonic.exe`.
-Settings and library data are stored in `data/` beside the executable.
+On Windows x64, download the `windows-x64.zip` asset from [GitHub Releases](https://github.com/ryokuchar/Kouphonic/releases/latest).
+See the release notes for the Windows build tested with that package.
+Extract the whole ZIP into its own writable folder, keep `native/ffmpeg/` beside `Kouphonic.exe`, and open the executable.
+The **Add files…** and **Add folder…** buttons on the empty library screen register music in place.
+Settings, library data and caches live under `data/` in the extracted folder.
+The close button sends Kouphonic to the notification area by default.
+Use **Exit** in the sidebar or **Exit Kouphonic** in the tray menu before moving or backing up the installation.
+
+The `corresponding-source.zip` asset includes the locked offline build inputs, and `SHA256SUMS.txt` identifies the two ZIP downloads.
+See the [release verification and rebuild guide](docs/RECIPIENT_REBUILD.md) for checks and build commands.
 
 ## Build on Windows
 
@@ -32,9 +39,9 @@ From the repository root in PowerShell:
 The ordinary script builds the explicitly named `Kouphonic` binary with `--locked` and keeps development outputs under the ignored `local-private/build/` directory.
 Add `-Offline` only after the dependencies are cached.
 See the [development guide](docs/DEVELOPMENT.md) for compilation checks, selected tests, environment overrides and native-runtime prerequisites.
-The ordinary application build does not rebuild or stage the optional FFmpeg runtime.
+The ordinary application build compiles a development executable without staging the FFmpeg DLLs.
 
-Use the [public build profiles](docs/DEVELOPMENT.md#public-build-profiles) to build a Windows x64 compatibility candidate or an x86-64-v3 candidate for supported CPUs.
+Use the [public build profiles](docs/DEVELOPMENT.md#public-build-profiles) to build and stage a Windows x64 candidate with the native DLLs from a matching Release ZIP.
 
 ## Design
 

@@ -1,14 +1,35 @@
 """Stage the exact current four-node graph and verify local evaluation import.
 
-Private retained native inputs are required. Existing differing images are
-preserved and refused. This is development staging, not distribution approval.
+Use a matching release ZIP or verified local runtime inputs.
+Existing differing images are preserved and refused.
 """
 from pathlib import Path
-import argparse,hashlib,json,os,runpy,shutil,subprocess,uuid,wave
-from matched_runtime import runtime_sources
+import argparse,hashlib,json,os,runpy,shutil,subprocess,uuid,wave,zipfile
+from matched_runtime import runtime_nodes, runtime_sources
 from private_output import private_output
 ROOT=Path(__file__).resolve().parents[2]
 sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest().upper()
+
+
+def image_matches(image, node):
+    return image.stat().st_size == node['bytes'] and sha(image) == node['sha256'].upper()
+
+
+def runtime_zip_images(path, nodes):
+    """Read only the four exact image members and verify all before staging."""
+    images = []
+    with zipfile.ZipFile(path) as archive:
+        entries = archive.infolist()
+        for node in nodes:
+            member = 'native/ffmpeg/' + node['name']
+            matches = [entry for entry in entries if entry.orig_filename.casefold() == member.casefold()]
+            if len(matches) != 1 or matches[0].orig_filename != member or matches[0].file_size != node['bytes']:
+                raise ValueError('Missing, ambiguous or wrong-size release runtime image: ' + member)
+            data = archive.read(matches[0])
+            if hashlib.sha256(data).hexdigest().upper() != node['sha256'].upper():
+                raise ValueError('Release runtime image differs from the active graph: ' + member)
+            images.append((data, node))
+    return images
 
 
 def install_verified_release(executable, destination, result):
@@ -55,22 +76,25 @@ def install_verified_release(executable, destination, result):
 
 p=argparse.ArgumentParser();p.add_argument('--executable',required=True,type=Path);p.add_argument('--receipt',required=True,type=Path)
 p.add_argument('--install-into',type=Path,help='Replace a local Release executable after the staged image passes import verification')
+p.add_argument('--runtime-zip',type=Path,help='Import the exact native DLLs from a matching Windows release ZIP')
 a=p.parse_args()
 exe=private_output(a.executable);assert exe.is_file()and exe.suffix.lower()=='.exe'
 receipt=private_output(a.receipt,area='verification',fresh=True)
 manifest=ROOT/'native/optional-ffmpeg/host/src/source-set.json'
 manifest_bytes=manifest.read_bytes()
 manifest_sha256=hashlib.sha256(manifest_bytes).hexdigest().upper()
-sources=runtime_sources(ROOT,json.loads(manifest_bytes),manifest_sha256)
+graph=json.loads(manifest_bytes)
+sources=(runtime_zip_images(a.runtime_zip, runtime_nodes(graph)) if a.runtime_zip else
+         [(path.read_bytes(), node) for path, node in runtime_sources(ROOT, graph, manifest_sha256)])
 out=private_output(exe.parent/'native/ffmpeg')
-for source,_ in sources:private_output(out/source.name)
+for _,node in sources:private_output(out/node['name'])
 out.mkdir(parents=True,exist_ok=True)
 rows=[]
-for source,node in sources:
+for data,node in sources:
  q=out/node['name']
- if q.exists():assert q.stat().st_size==node['bytes']and sha(q)==node['sha256'].upper(),'Preserving incompatible native image: '+str(q)
- else:shutil.copy2(source,q)
- if q.stat().st_size!=node['bytes'] or sha(q)!=node['sha256'].upper():
+ if not q.exists():
+  with q.open('xb') as output:output.write(data)
+ if not image_matches(q,node):
   raise RuntimeError('Staged runtime differs from the active graph: '+node['name'])
  rows.append(dict(path=q.relative_to(ROOT).as_posix(),bytes=q.stat().st_size,sha256=sha(q)))
 result=dict(image=dict(path=exe.relative_to(ROOT).as_posix(),bytes=exe.stat().st_size,sha256=sha(exe)),native_images=rows,manifest_sha256=manifest_sha256,application_executed=False,distribution_approval=False)

@@ -2,12 +2,18 @@ param(
     [switch]$Offline,
     [switch]$Release,
     [switch]$InstallRelease,
-    [ValidateSet('public-x64','public-x64-v3', IgnoreCase = $false)][string]$Profile
+    [ValidateSet('public-x64','public-x64-v3', IgnoreCase = $false)][string]$Profile,
+    [string]$RuntimeZip
 )
 
 $ErrorActionPreference = 'Stop'
 if ($Profile -and $Release) { throw 'Choose either -Profile or -Release.' }
 if ($InstallRelease -and -not $Release) { throw '-InstallRelease requires -Release.' }
+if ($RuntimeZip) {
+    $runtimeArchive = Get-Item -LiteralPath $RuntimeZip
+    if ($runtimeArchive.PSIsContainer) { throw '-RuntimeZip must be a file.' }
+    $RuntimeZip = $runtimeArchive.FullName
+}
 $root = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
 . (Join-Path $PSScriptRoot 'private-output.ps1')
 $runPrefix = if ($Profile) { "evaluation-$Profile" } else { 'evaluation' }
@@ -44,6 +50,7 @@ try {
         $exe = Join-Path $destination 'Kouphonic.exe'
         Copy-Item -LiteralPath $image -Destination $exe
         $stageArguments = @('--executable', $exe, '--receipt', (Join-Path $verification 'runtime.json'))
+        if ($RuntimeZip) { $stageArguments += @('--runtime-zip', $RuntimeZip) }
         if ($InstallRelease) {
             $installedExe = Get-KouphonicPrivateOutput -Path (Join-Path $root 'local-private/build/target/release/Kouphonic.exe') -Area build
             $stageArguments += @('--install-into', $installedExe)
