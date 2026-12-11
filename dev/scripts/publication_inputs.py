@@ -3,6 +3,15 @@
 from pathlib import Path
 
 
+VENDOR_CONFIG = (
+    b'\n[source.crates-io]\nreplace-with = "recipient-vendor"\n'
+    b'[source.recipient-vendor]\ndirectory = "vendor"\n'
+)
+VENDOR_SOURCES = {
+    "crates-io": {"replace-with": "recipient-vendor"},
+    "recipient-vendor": {"directory": "vendor"},
+}
+
 PUBLIC_CORRESPONDENCE = {
     "adapter-source-input.json", "build-config.json", "ffmpeg-source-used.json",
     "final-import-audit.json", "license-reporting-change.json", "native-license-selection.json",

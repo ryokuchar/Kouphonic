@@ -7,11 +7,12 @@ import re
 import stat
 import subprocess
 import tarfile
+import tomllib
 import zipfile
 from pathlib import Path
 
 from matched_runtime import RUNTIME_DLLS
-from publication_inputs import RELEASE_NOTICES
+from publication_inputs import RELEASE_NOTICES, VENDOR_CONFIG, VENDOR_SOURCES
 
 
 BUILD_RECORD = "RELEASE-BUILD.json"
@@ -19,7 +20,6 @@ PROJECT_MANIFEST = "PUBLIC-SOURCE-MANIFEST.json"
 EXPORT_MANIFEST = "SOURCE-EXPORT.json"
 NATIVE_GRAPH = "native/optional-ffmpeg/host/src/source-set.json"
 WINDOWS_DEVICE = re.compile(r"(?i)^(?:con|prn|aux|nul|conin\$|conout\$|(?:com|lpt)[1-9¹²³])$")
-VENDOR_CONFIG = b'\n[source.crates-io]\nreplace-with = "recipient-vendor"\n[source.recipient-vendor]\ndirectory = "vendor"\n'
 
 
 def require(condition, message):
@@ -122,10 +122,10 @@ def verify(source_path, runtime_path, sums_path, repository, ref):
             require(re.fullmatch("[0-9a-f]{40}", commit), "Invalid source commit ID")
             require(not differences, f"Exported project files differ: {differences}")
             cargo = source.read(config)
-            require(cargo.endswith(VENDOR_CONFIG), "Source ZIP is missing offline Cargo vendor settings")
-            original = cargo[:-len(VENDOR_CONFIG)]
-            require(any({"bytes": len(candidate), "sha256": hashlib.sha256(candidate).hexdigest()} == project[config]
-                        for candidate in (original, original.replace(b"\n", b"\r\n"))),
+            require(tomllib.loads(cargo.decode("utf-8")).get("source") == VENDOR_SOURCES,
+                    "Source ZIP is missing offline Cargo vendor settings")
+            original = cargo if rows[config] == project[config] else cargo.removesuffix(VENDOR_CONFIG)
+            require({"bytes": len(original), "sha256": hashlib.sha256(original).hexdigest()} == project[config],
                     "Exported Cargo configuration has changes beyond the vendor settings")
         require(rows["Cargo.lock"]["sha256"] == record["cargo_lock_sha256"].lower(),
                 "Cargo lock differs from the build record")

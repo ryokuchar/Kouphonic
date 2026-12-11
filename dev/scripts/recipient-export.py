@@ -6,7 +6,7 @@ inputs stay missing and are not acceptance. Review the export before distributio
 from pathlib import Path
 import argparse,hashlib,json,shutil,concurrent.futures
 from private_output import private_output
-from publication_inputs import PUBLIC_CORRESPONDENCE, is_local_project_input
+from publication_inputs import PUBLIC_CORRESPONDENCE, VENDOR_CONFIG, VENDOR_SOURCES, is_local_project_input
 AREAS=('src','crates','assets','native/optional-ffmpeg','native/recipient-correspondence','native/portable','native/ffmpeg-decoder-correctness','native/ffmpeg-guardfix','native/ffmpeg-guardfix-bounded','native/ffmpeg-pcmu8','dev/build','dev/scripts','dev/tests','dev/examples','dev/diagnostics','dev/verification','docs','.agents')
 TOP=('Cargo.toml','Cargo.lock','build.rs','LICENSE','README.md','AGENTS.md','.gitattributes','.gitignore','.cargo/config.toml','recipient-expectation.json')
 def digest(p):return hashlib.sha256(p.read_bytes()).hexdigest().upper()
@@ -44,12 +44,11 @@ def main():
   return {'path':target.relative_to(out).as_posix(),'bytes':target.stat().st_size,'sha256':before}
  with concurrent.futures.ThreadPoolExecutor(max_workers=8)as pool:rows=list(pool.map(transfer,copies))
  import tomllib
- config=out/'.cargo/config.toml';original=config.read_text();configuration=tomllib.loads(original)
- replacement='\n[source.crates-io]\nreplace-with = "recipient-vendor"\n[source.recipient-vendor]\ndirectory = "vendor"\n'
+ config=out/'.cargo/config.toml';original=config.read_bytes();configuration=tomllib.loads(original.decode('utf-8'))
  if 'source'in configuration:
-  if configuration['source']!={'crates-io':{'replace-with':'recipient-vendor'},'recipient-vendor':{'directory':'vendor'}}:raise ValueError('Review existing Cargo source replacements')
-  replacement=''
- config.write_text(original+replacement,newline='\n')
+  if configuration['source']!=VENDOR_SOURCES:raise ValueError('Review existing Cargo source replacements')
+ else:
+  config.write_bytes(original+VENDOR_CONFIG)
  rows=[r for r in rows if r['path']!='.cargo/config.toml'];rows.append({'path':'.cargo/config.toml','bytes':config.stat().st_size,'sha256':digest(config)})
  (out/'SOURCE-EXPORT.json').write_text(json.dumps({'schema':1,'scope':'Preferred project, native and registry rebuild inputs','files':sorted(rows,key=lambda x:x['path'])},indent=2)+'\n',newline='\n')
  print('Exported',len(rows),'files to',out)
