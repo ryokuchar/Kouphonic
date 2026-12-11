@@ -1,0 +1,249 @@
+import { PopupPolicy } from "popup_motion.slint";
+import { PopupCloseFooter, PopupFrame, PopupKeys, PopupPanel, PopupLayout, PopupScrollView, PopupTextMeasure } from "popup_style.slint";
+// GPL - 3.0-only. Two bounded destination projections over one Rust-owned source.
+// Tokens/session/request are opaque. This surface never acquires SQL ownership.
+import { AdaptiveButton } from "adaptive_button.slint";
+import { LineEdit } from "std-widgets.slint";
+import { UiColors, CardRect, Typography } from "workspace.slint";
+import { PlaylistButton } from "playlist_gestures.slint";
+import { CollectionHorizontalRow } from "collection_overview.slint";
+import { TableMetrics } from "table_primitives.slint";
+
+export enum DestinationKind { playlist, queue }
+export struct DestinationPickerRow { token:string, label:string, ready:bool, enabled:bool, reason:string }
+
+component DestinationColumn inherits Rectangle {
+    in property <length> title-font-size: Typography.large;
+    in property <bool> projection-ready;
+    in property <DestinationKind> kind;
+    in property <string> session;
+    in property <string> revision;
+    in property <[DestinationPickerRow]> rows;
+    in property <bool> enabled;
+    in property <bool> scroll-enabled;
+    in property <bool> pending;
+    in property <bool> loading;
+    in property <bool> can-create;
+    in property <string> error;
+    in property <string> previous-page;
+    in property <string> next-page;
+    in-out property <string> draft;
+    in property <string> validated-draft;
+    in property <string> normalized-name;
+    in property <int> first-actionable:-1;
+    in property <int> last-actionable:-1;
+    changed draft=>{if input.text!=root.draft {input.text=root.draft;}}
+    callback issue-request(string)->string;
+    callback append(string,DestinationKind,string,string,string);
+    callback create(string,DestinationKind,string,string);
+    callback draft-edited(string,DestinationKind,string);
+    callback page-requested(string,DestinationKind,string,string);
+    callback reveal(length,length);
+    metrics:=TableMetrics {}
+    out property <length> preferred-column-width: max(heading.preferred-width,entries.preferred-width,create.natural-width + 160px) + 24px;
+    private property <length> unit:metrics.row-height;
+    private property <length> create-height:max(input.height,create.height);
+    private property <int> row-count:min(root.kind==DestinationKind.playlist ? 128 : 17,root.rows.length);
+    private property <string> status: root.loading ? "" : root.error!="" ? root.error : root.projection-ready && !root.pending && root.revision!="" && root.row-count==0 ? "No destinations" : "";
+    private property <length> minimum-body-height:heading.height+root.unit+root.create-height+pager.height+24px;
+    private property <length> body-extent: max(body.visible-height,root.minimum-body-height);
+    private property <length> body-content-width: max(0px,body.visible-width -
+        (root.body-overflow > 0px ? PopupLayout.scrollbar-allowance : 0px));
+    // Fluent overlays the scrollbar on the list's right edge. Reserve space
+    // when it can appear so it does not intercept the Add buttons.
+    private property <length> list-content-width: max(0px,list.visible-width -
+        (root.row-count * root.unit > list.visible-height || root.status != "" ? PopupLayout.scrollbar-allowance : 0px));
+    background:UiColors.surface;border-radius:6px;clip:true;
+    out property <CardRect> creation-rect:{x:0px,y:creation.y,width:root.width,height:creation.height};
+    out property <CardRect> list-rect:{x:list.x,y:list.y,width:list.width,height:list.height};
+    out property <CardRect> heading-rect:{x:heading.absolute-position.x,y:heading.absolute-position.y,width:heading.width,height:heading.height};
+    out property <CardRect> status-rect:{x:status-label.absolute-position.x,y:status-label.absolute-position.y,width:status-label.width,height:status-label.height};
+    out property <string> status-text:root.status;
+    out property <length> status-content-height:list.body-height;
+    out property <length> body-overflow:root.body-extent - body.visible-height;
+    out property <CardRect> creation-absolute:{x:creation.absolute-position.x,y:creation.absolute-position.y,width:creation.width,height:creation.height};
+    out property <bool> input-focused:input.has-focus;
+    out property <bool> first-focused:root.first-actionable>=0 ? root.focused-row==root.first-actionable : input.has-focus;
+    out property <bool> last-focused:create.enabled ? create.has-focus : input.enabled ? input.has-focus : root.last-actionable>=0 && root.focused-row==root.last-actionable;
+    private property <int> focused-row:-1;
+    private property <int> focus-row-target:-1;
+    private property <int> focus-row-sequence;
+    public function focus-input(){input.focus();root.reveal-control(input.absolute-position.x,input.absolute-position.y,input.width,input.height);}
+    public function focus-row(index:int){if index>=0 && index<root.rows.length && root.rows[index].ready && root.rows[index].enabled {root.focus-row-target=index;root.focus-row-sequence+=1;}}
+    public function focus-first(){if root.first-actionable>=0 {root.focus-row(root.first-actionable);}else {root.focus-input();}}
+    public function focus-last(){if create.enabled {create.focus();root.reveal-control(create.absolute-position.x,create.absolute-position.y,create.width,create.height);}else if input.enabled {root.focus-input();}else {root.focus-row(root.last-actionable);}}
+    // Layout changes can clip a retained editor without changing has-focus.
+    // Deliberate scrolling is excluded so retained focus cannot undo it.
+    private property <CardRect> creation-layout:{x:body.visible-width,y:body.visible-height,width:root.body-extent,height:root.create-height};
+    changed creation-layout=>{if input.has-focus {root.reveal-control(input.absolute-position.x,input.absolute-position.y,input.width,input.height);}else if create.has-focus {root.reveal-control(create.absolute-position.x,create.absolute-position.y,create.width,create.height);}}
+    function reveal-control(x:length,y:length,w:length,h:length){
+        if !root.scroll-enabled {return;}
+        body.reveal(y,h);
+        root.reveal(x,w);
+    }
+    body:=PopupScrollView {
+    enabled: root.scroll-enabled;
+    x:12px;y:12px;width:max(0px,root.width - 24px);height:max(0px,root.height - 24px);
+    body-height:root.body-extent;horizontal-scrollbar-policy:always-off;
+    heading:=Text {x:0px;y:body.body-y;width:root.body-content-width;height:self.preferred-height;font-size:root.title-font-size;text:root.kind==DestinationKind.playlist ? "Playlists" : "Queues";font-weight:600;color:UiColors.primary;vertical-alignment:center;}
+    list:=PopupScrollView {
+        enabled: root.scroll-enabled;
+        x:0px;y:body.body-y+heading.height+8px;width:root.body-content-width;height:max(root.unit,root.body-extent - heading.height - 24px - creation.height - pager.height);
+        body-height:root.row-count*root.unit+status-label.height;horizontal-scrollbar-policy:always-off;
+        entries := VerticalLayout {
+            x: 0px; y: list.body-y; width: root.list-content-width; height: root.row-count * root.unit;
+            for index in root.row-count: entry := Rectangle {
+                private property <DestinationPickerRow> row-data:root.rows[index];
+                height: root.unit;
+                preferred-width: entry-name.measured-width + add.natural-width + 12px;
+                entry-name := PopupTextMeasure { measurement-limit: 320px; text: entry.row-data.label; }
+                Text { x:0px;y:0px;width:max(0px,parent.width - add.natural-width - 12px);height:parent.height;text:entry.row-data.label;color:entry.row-data.enabled ? UiColors.primary : UiColors.secondary;overflow:elide;vertical-alignment:center;}
+                add:=PlaylistButton {
+                    in property <int> requested-focus:root.focus-row-sequence;
+                    changed requested-focus=>{if root.focus-row-target==index && self.enabled {self.focus();}}
+                    x:max(0px,parent.width - self.width);y:0px;width:self.natural-width;height:root.unit;label:"Add";accessible-label:"Add to "+entry.row-data.label+(entry.row-data.reason!="" ? ", "+entry.row-data.reason : "");
+                    target:entry.row-data.token;revision:root.revision;context:root.session+(root.kind==DestinationKind.playlist ? ":p:" : ":q:")+(self.absolute-position.x/1px)+":"+(self.absolute-position.y/1px)+":"+(list.content-y/1px);
+                    enabled:root.enabled && !root.pending && entry.row-data.ready && entry.row-data.enabled && root.session!="" && root.revision!="";
+                    clicked=>{let request=root.issue-request(root.session);if request!="" {root.append(root.session,root.kind,entry.row-data.token,root.revision,request);}}
+                    changed has-focus=>{if self.has-focus {root.focused-row=index;list.reveal(self.absolute-position.y,self.height);root.reveal-control(self.absolute-position.x,list.absolute-position.y,self.width,min(self.height,list.visible-height));}else if root.focused-row==index {root.focused-row=-1;}}
+                }
+            }
+        }
+        status-label:=Text {x:0px;y:list.body-y+root.row-count*root.unit;width:root.list-content-width;height:root.status=="" ? 0px : self.preferred-height;text:root.status;wrap:word-wrap;color:UiColors.secondary;}
+    }
+    pager:=HorizontalLayout {x:0px;y:creation.y - self.height - 8px;width:root.body-content-width;height:root.previous-page!="" || root.next-page!="" ? root.unit : 0px;spacing:6px;
+        if root.previous-page!="": PlaylistButton {label:"Previous";target:root.previous-page;revision:root.revision;context:root.session;enabled:root.enabled && !root.pending;clicked=>{root.page-requested(root.session,root.kind,root.previous-page,root.revision);}changed has-focus=>{if self.has-focus {root.reveal-control(self.absolute-position.x,self.absolute-position.y,self.width,self.height);}}}
+        if root.next-page!="": PlaylistButton {label:"Next";target:root.next-page;revision:root.revision;context:root.session;enabled:root.enabled && !root.pending;clicked=>{root.page-requested(root.session,root.kind,root.next-page,root.revision);}changed has-focus=>{if self.has-focus {root.reveal-control(self.absolute-position.x,self.absolute-position.y,self.width,self.height);}}}
+    }
+    creation:=Rectangle {x:0px;y:body.body-y+max(0px,root.body-extent - self.height);width:root.body-content-width;height:root.create-height;
+        input:=LineEdit {x:0px;y:0px;width:max(0px,parent.width - create.natural-width - 8px);height:max(root.unit,self.preferred-height);text:root.draft;placeholder-text:root.kind==DestinationKind.playlist ? "New Playlist" : "New Queue";accessible-label:root.kind==DestinationKind.playlist ? "New Playlist name" : "New Queue name";enabled:root.enabled && !root.pending;
+            edited(value)=>{if root.enabled && !root.pending {root.draft=value;root.draft-edited(root.session,root.kind,value);}else {input.text=root.draft;}}
+            changed has-focus=>{if self.has-focus {root.reveal-control(self.absolute-position.x,self.absolute-position.y,self.width,self.height);}}
+        }
+        create:=PlaylistButton {x:max(0px,parent.width - self.width);y:0px;width:self.natural-width;height:root.unit;label:"Create";accessible-label:root.kind==DestinationKind.playlist ? "Create Playlist" : "Create Queue";target:root.draft;revision:root.validated-draft;context:root.session+(root.kind==DestinationKind.playlist ? ":p:" : ":q:")+(self.absolute-position.x/1px)+":"+(self.absolute-position.y/1px);enabled:root.enabled && !root.pending && root.can-create && root.session!="" && root.draft==root.validated-draft && root.normalized-name!="";clicked=>{root.submit-create();}changed has-focus=>{if self.has-focus {root.reveal-control(self.absolute-position.x,self.absolute-position.y,self.width,self.height);}}}
+    }
+    }
+    public function submit-create(){if create.enabled {let request=root.issue-request(root.session);if request!="" {root.create(root.session,root.kind,root.draft,request);}}}
+}
+
+export component DestinationPicker inherits PopupFrame {
+    popup-open: root.shown;
+    interactive: root.shown && root.enabled;
+    opening-identity: root.session;
+    opening-speed: root.motion-speed;
+    opening-allowed: root.motion-allowed && PopupPolicy.allowed;
+    request-dismiss => { root.dismiss(); }
+    action-width: close-button.natural-width;
+    minimum-surface-width: lane.minimum-content-width + 2 * lane.x;
+    // Both name columns elide, so budget a bounded amount above the two-column floor.
+    preferred-surface-width: min(root.minimum-surface-width + 96px,
+        2 * max(left.preferred-column-width,right.preferred-column-width) + 16px + 2 * lane.x);
+    minimum-window-width-ratio: 0.45;
+    maximum-surface-width: 960px;
+    in property <length> title-font-size:Typography.large;
+    in property <int> motion-speed:0;
+    in property <bool> motion-allowed:true;
+    out property <bool> motion-active:root.shown && root.opening-progress<1;
+    in-out property <bool> shown;
+    in property <string> session;
+    in property <bool> source-ready;
+    in property <bool> enabled:true;
+    in property <bool> pending;
+    in property <[DestinationPickerRow]> playlists;
+    in property <[DestinationPickerRow]> queues;
+    in property <string> playlist-revision;
+    in property <string> queue-revision;
+    in property <bool> playlist-loading;
+    in property <bool> queue-loading;
+    in property <string> playlist-error;
+    in property <string> queue-error;
+    in property <string> previous-playlist-page;
+    in property <string> next-playlist-page;
+    in property <bool> can-create-playlist:true;
+    in property <bool> can-create-queue:true;
+    // Bounded projection focus indexes, never mutation authority or identity.
+    in property <int> first-playlist-actionable:-1;
+    in property <int> last-playlist-actionable:-1;
+    in property <int> first-queue-actionable:-1;
+    in property <int> last-queue-actionable:-1;
+    in-out property <string> playlist-draft;
+    in-out property <string> queue-draft;
+    in property <string> validated-playlist-draft;
+    in property <string> validated-queue-draft;
+    in property <string> normalized-playlist-name;
+    in property <string> normalized-queue-name;
+    callback issue-request(string)->string;
+    callback append(string,DestinationKind,string,string,string);
+    callback create(string,DestinationKind,string,string);
+    callback draft-edited(string,DestinationKind,string);
+    callback page-requested(string,DestinationKind,string,string);
+    callback dismissed(string);
+    callback return-focus(string);
+    out property <CardRect> playlist-creation:left.creation-rect;
+    out property <CardRect> queue-creation:right.creation-rect;
+    out property <float> horizontal-offset:lane.scroll-x/1px;
+    out property <CardRect> playlist-column-rect:{x:left.absolute-position.x,y:left.absolute-position.y,width:left.width,height:left.height};
+    out property <CardRect> queue-column-rect:{x:right.absolute-position.x,y:right.absolute-position.y,width:right.width,height:right.height};
+    out property <CardRect> playlist-heading:left.heading-rect;
+    out property <CardRect> playlist-status:left.status-rect;
+    out property <string> playlist-status-text:left.status-text;
+    out property <string> queue-status-text:right.status-text;
+    out property <length> playlist-status-content-height:left.status-content-height;
+    out property <length> playlist-body-overflow:left.body-overflow;
+    out property <CardRect> playlist-creation-absolute:left.creation-absolute;
+    public function dismiss(){if root.shown {let key=root.session;root.shown=false;if !root.pending {root.playlist-draft="";root.queue-draft="";}root.dismissed(key);root.return-focus(key);}}
+    public function focus-first() {
+        if !root.interactive { return; }
+        if root.source-ready && !root.pending { left.focus-first(); }
+        else { keys.focus(); }
+    }
+    public function focus-playlist-input(){left.focus-input();}
+    public function focus-queue-input(){right.focus-input();}
+    changed shown=>{if root.shown {root.focus-first();}}
+    changed session=>{if root.shown {root.focus-first();}}
+    changed pending => { if root.interactive && root.pending { keys.focus(); } }
+    changed source-ready => { if root.shown && root.source-ready && keys.has-focus && !root.pending { root.focus-first(); } }
+    PopupPanel {
+        x: root.panel-x; y: root.panel-y;
+        width: root.surface-width; height: root.panel-height; opacity: root.surface-opacity;
+        keys:=PopupKeys {width:parent.width;height:parent.height;accessible-role:groupbox;accessible-label:"Add to a Playlist or Queue";
+            interactive: root.shown && root.enabled;
+            dismiss => { root.dismiss(); }
+            handle-key(event) => {
+                if event.text == Key.Tab && !event.modifiers.control && !event.modifiers.alt && !event.modifiers.meta {
+                    if root.pending || !root.source-ready { close-button.focus(); return accept; }
+                    if event.modifiers.shift && close-button.has-focus { right.focus-last(); return accept; }
+                    if !event.modifiers.shift && close-button.has-focus { left.focus-first(); return accept; }
+                    if (event.modifiers.shift && left.first-focused) || (!event.modifiers.shift && right.last-focused) {
+                        close-button.focus(); return accept;
+                    }
+                }
+                reject
+            }
+            lane:=CollectionHorizontalRow {
+                enabled: root.shown && root.enabled;
+                x: PopupLayout.side-padding - 12px; y: PopupLayout.top-padding - 12px; width: max(0px,parent.width - 2 * self.x);
+                minimum-content-width:max(620px,metric.preferred-width*2+220px);
+                row-height:max(0px,close-button.y - self.y - (self.overflowing ? max(20px,scrollbar-metric.preferred-height) : 0px));
+                label:"Playlist and Queue destinations";text-edit-focused:left.input-focused || right.input-focused;
+                left:=DestinationColumn {scroll-enabled: lane.enabled;x:0px;y:0px;width:max(0px,(lane.content-width - 16px)/2);height:lane.row-height;title-font-size:root.title-font-size;projection-ready:root.source-ready;kind:DestinationKind.playlist;first-actionable:root.first-playlist-actionable;last-actionable:root.last-playlist-actionable;session:root.session;revision:root.playlist-revision;rows:root.playlists;enabled:root.shown && root.enabled && root.source-ready;pending:root.pending;loading:root.playlist-loading;error:root.playlist-error;previous-page:root.previous-playlist-page;next-page:root.next-playlist-page;can-create:root.can-create-playlist;draft<=>root.playlist-draft;validated-draft:root.validated-playlist-draft;normalized-name:root.normalized-playlist-name;
+                    issue-request(session)=>{return root.issue-request(session);}append(s,k,t,r,q)=>{root.append(s,k,t,r,q);}create(s,k,n,q)=>{root.create(s,k,n,q);}draft-edited(s,k,n)=>{root.draft-edited(s,k,n);}page-requested(s,k,c,r)=>{root.page-requested(s,k,c,r);}reveal(x,w)=>{lane.reveal(x - lane.absolute-position.x - lane.scroll-x,w);}
+                }
+                right:=DestinationColumn {scroll-enabled: lane.enabled;x:left.width+16px;y:0px;width:left.width;height:left.height;title-font-size:root.title-font-size;projection-ready:root.source-ready;kind:DestinationKind.queue;first-actionable:root.first-queue-actionable;last-actionable:root.last-queue-actionable;session:root.session;revision:root.queue-revision;rows:root.queues;enabled:root.shown && root.enabled && root.source-ready;pending:root.pending;loading:root.queue-loading;error:root.queue-error;can-create:root.can-create-queue;draft<=>root.queue-draft;validated-draft:root.validated-queue-draft;normalized-name:root.normalized-queue-name;
+                    issue-request(session)=>{return root.issue-request(session);}append(s,k,t,r,q)=>{root.append(s,k,t,r,q);}create(s,k,n,q)=>{root.create(s,k,n,q);}draft-edited(s,k,n)=>{root.draft-edited(s,k,n);}page-requested(s,k,c,r)=>{root.page-requested(s,k,c,r);}reveal(x,w)=>{lane.reveal(x - lane.absolute-position.x - lane.scroll-x,w);}
+                }
+            }
+            close-button := PopupCloseFooter {
+                host-width: parent.width; host-height: parent.height;
+                enabled: root.shown && root.enabled;
+                dismissed => { root.dismiss(); }
+            }
+        }
+    }
+    metric:=Text {visible:false;text:"New Playlist";}
+    scrollbar-metric:=Text {visible:false;text:"Ag";}
+}
+
+
+
+

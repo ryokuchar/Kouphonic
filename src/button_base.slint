@@ -1,0 +1,15 @@
+// GPL-3.0-only. Shared ordinary-button visuals; callers retain input authority.
+import { UiColors } from "workspace.slint";
+import { FocusPolicy } from "focus_policy.slint";
+export component ButtonFrame inherits Rectangle {
+    in property <bool> enabled: true;
+    in property <bool> hovered;
+    in property <bool> focused;
+    in property <bool> destructive;
+    background: root.destructive
+        ? (root.enabled && root.hovered ? UiColors.danger-hover : UiColors.danger)
+        : (root.enabled && root.hovered ? UiColors.hover : UiColors.surface);
+    border-radius: 4px;
+    border-width: root.enabled && root.focused && FocusPolicy.keyboard-focus-visible ? 2px : 1px;
+    border-color: root.enabled && root.focused && FocusPolicy.keyboard-focus-visible ? UiColors.focus : UiColors.border;
+}

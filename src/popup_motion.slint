@@ -1,0 +1,66 @@
+// GPL-3.0-only. Finite popup transitions with separate visual and input lifetimes.
+export global PopupPolicy {
+    in-out property <bool> allowed: true;
+    in-out property <int> speed;
+    in-out property <int> open-count;
+    in-out property <int> active-count;
+    callback requested;
+    callback activity-changed;
+}
+export component PopupOpening inherits Rectangle {
+    width: 0px; height: 0px;
+    in property <bool> shown;
+    in property <bool> allowed: PopupPolicy.allowed;
+    in property <int> speed: PopupPolicy.speed;
+    in property <string> identity;
+    in property <bool> animate-dismissal: true;
+    private property <bool> settled;
+    private property <bool> observed-open;
+    private property <int> opening-speed;
+    private property <string> opening-identity;
+    private property <float> animated;
+    out property <float> progress: root.settled || !root.allowed || root.speed == 3 || (!root.shown && !root.animate-dismissal) ? (root.shown ? 1 : 0) : root.animated;
+    out property <bool> active: root.shown ? root.progress < 1 : root.progress > 0;
+    out property <bool> presented: root.shown || root.progress > 0;
+    private property <duration> duration: !root.allowed || root.settled || root.speed == 3 ? 0ms : root.speed == 0 ? 260ms : root.speed == 1 ? 182ms : 117ms;
+    public function settle() {
+        root.settled = true;
+        root.animated = 0; root.animated = root.shown ? 1 : 0;
+    }
+    function begin(resume: bool) {
+        root.opening-speed = root.speed; root.opening-identity = root.identity;
+        if !resume { root.settled = true; root.animated = 0; }
+        PopupPolicy.requested();
+        root.opening-speed = root.speed;
+        root.settled = !root.allowed || root.speed == 3;
+        root.animated = 1;
+    }
+    changed shown => {
+        if root.shown {
+            let resume = !root.settled && root.animated > 0 && root.opening-identity == root.identity && root.opening-speed == root.speed;
+            root.observed-open = true;
+            PopupPolicy.open-count += 1;
+            root.begin(resume);
+        }
+        else {
+            root.observed-open = false;
+            PopupPolicy.open-count = max(0,PopupPolicy.open-count - 1);
+            if root.animate-dismissal {
+                PopupPolicy.requested();
+                root.opening-speed = root.speed;
+                if root.settled { root.animated = 1; }
+                root.settled = !root.allowed || root.speed == 3;
+                root.animated = 0;
+            } else { root.settle(); }
+        }
+    }
+    changed active => {
+        PopupPolicy.active-count = max(0,PopupPolicy.active-count + (root.active ? 1 : -1));
+        PopupPolicy.activity-changed();
+    }
+    changed identity => { if root.observed-open && root.shown && root.identity != root.opening-identity { root.begin(false); } }
+    changed allowed => { if !root.allowed { root.settle(); } }
+    // A new speed applies to the next transition.
+    changed speed => { if root.speed != root.opening-speed { root.settle(); } }
+    animate animated { duration: root.duration; easing: cubic-bezier(0.333333,1,0.666667,1); }
+}

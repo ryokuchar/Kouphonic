@@ -1,0 +1,23 @@
+[package]
+name = "kouphonic-resampler"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+license = "GPL-3.0-only"
+publish = false
+autotests = false
+
+[workspace]
+exclude = ["vendor/rubato-0.16.2"]
+
+[features]
+default = ["qualification"]
+# Retains the exact accepted source's historical internal cfg. It exposes no
+# unqualified constructor through the production facade.
+qualification = []
+
+[dependencies]
+rubato = { version = "=0.16.2", path = "vendor/rubato-0.16.2", default-features = false }
+
+[lib]
+path = "src/lib.rs"

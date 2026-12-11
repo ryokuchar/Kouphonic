@@ -1,0 +1,18 @@
+// GPL-3.0-only. Owner-authorized SVGs shared by field and application UI.
+export global FieldIcons {
+    public pure function image(index: int) -> image {
+        return index == 9 ? @image-url("../assets/icons/custom-tag.svg") :
+            index == 1 ? @image-url("../assets/icons/artist-song.svg") :
+            index == 2 ? @image-url("../assets/icons/album.svg") :
+            index == 3 ? @image-url("../assets/icons/date.svg") :
+            index == 4 ? @image-url("../assets/icons/artist-album.svg") :
+            index == 5 ? @image-url("../assets/icons/track-number.svg") :
+            index == 6 ? @image-url("../assets/icons/disc-number.svg") :
+            index == 7 ? @image-url("../assets/icons/genre.svg") :
+            index == 8 ? @image-url("../assets/icons/composer.svg") :
+            index == 10 ? @image-url("../assets/icons/add-to-playlist.svg") :
+            index == 11 ? @image-url("../assets/icons/all-playlists.svg") :
+            index == 12 ? @image-url("../assets/icons/custom-playlist.svg") :
+            index == 13 ? @image-url("../assets/icons/equalizer.svg") : @image-url("../assets/icons/all-songs.svg");
+    }
+}

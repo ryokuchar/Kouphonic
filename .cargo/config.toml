@@ -1,0 +1,15 @@
+# Keep ordinary Cargo output inside the ignored destination-local development root.
+[build]
+target-dir = "local-private/build/target"
+
+# Keep build-only profiles outside the source-bound application manifest.
+[profile.public-x64]
+inherits = "release"
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "unwind"
+incremental = false
+
+[profile.public-x64-v3]
+inherits = "public-x64"

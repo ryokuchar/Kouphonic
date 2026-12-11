@@ -1,0 +1,20 @@
+diff --git a/libavcodec/flac_parser.c b/libavcodec/flac_parser.c
+index d9c4780..d5e9db0 100644
+--- a/libavcodec/flac_parser.c
++++ b/libavcodec/flac_parser.c
+@@ -768,15 +768,6 @@ static int flac_parse(AVCodecParserContext *s, AVCodecContext *avctx,
+                                               nb_desired * FLAC_AVG_FRAME_SIZE);
+         }
+ 
+-        if (!flac_fifo_space(&fpc->fifo_buf) &&
+-            flac_fifo_size(&fpc->fifo_buf) / FLAC_AVG_FRAME_SIZE >
+-            fpc->nb_headers_buffered * 20) {
+-            /* There is less than one valid flac header buffered for 20 headers
+-             * buffered. Therefore the fifo is most likely filled with invalid
+-             * data and the input is not a flac file. */
+-            goto handle_error;
+-        }
+-
+         /* Fill the buffer. */
+         if (buf_size) {
+             ret = flac_fifo_write(&fpc->fifo_buf, read_start,

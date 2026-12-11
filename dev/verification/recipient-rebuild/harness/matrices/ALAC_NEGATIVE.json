@@ -1,0 +1,102 @@
+[
+  {
+    "id": "alac-stereo32-late-compressed33-mutated",
+    "group": "D06_repaired_ALAC",
+    "media": {
+      "path": "dev\\target\\playback-generalization-20261102-r1\\decoder-provider-negative-r16\\alac-stereo32-late-compressed33-mutated.m4a",
+      "bytes": 213138,
+      "sha256": "9513695A79ACDDA30FBDE17C823714513C4E2DAFC71C837EB4762004FC2B9C90"
+    },
+    "original_integer_PCM": {
+      "path": "dev\\target\\playback-generalization-20261102-r1\\decoder-d06-fixtures-r2\\alac-c2-b32-r48000-n32777.i32",
+      "bytes": 262216,
+      "sha256": "B484E1858601EB2B8C73225628E3BB17F9943873848374A72E9E1653AD08F72F"
+    },
+    "expected_spec": {
+      "channels": 2,
+      "mask": 3,
+      "rate": 48000,
+      "valid_bits": 32,
+      "native": "I32",
+      "count": 32777,
+      "trim": "No invented trim; current selected ALAC no-media-offset policy"
+    },
+    "previous_escape_failure": true,
+    "precision_legs": [
+      "NativeI32",
+      "ForceF64",
+      "native_borrow_I32"
+    ],
+    "comparison": "Exact original aligned I32; F64 equals I32/2^31, preserving >24-bit low bits",
+    "seek_expectations": [
+      {
+        "target": 0,
+        "suffix_frames": 32777,
+        "I32_sha256": "B484E1858601EB2B8C73225628E3BB17F9943873848374A72E9E1653AD08F72F",
+        "F64_sha256": "8278234CC086B7F40294010129F29E82AEF78FDA9358A1BAEAB45A253686B7C4"
+      },
+      {
+        "target": 1,
+        "suffix_frames": 32776,
+        "I32_sha256": "9E37BAC9AF3686683CAC147A45183747D7C3F845619D1E49A6C558348D94461A",
+        "F64_sha256": "2A0EA150EA90850D1AAD681B1FD1DB6E647180BF3D4943B277A4E65040B585E7"
+      },
+      {
+        "target": 73,
+        "suffix_frames": 32704,
+        "I32_sha256": "F3D409FE77479CF936BE3A0245DCB2FB227704A9BDCD738845804F5F8DAAC12C",
+        "F64_sha256": "A02CD9843672490CFD62A6551FE6A13CE1C598ABFB7BB2901476879239335736"
+      },
+      {
+        "target": 1023,
+        "suffix_frames": 31754,
+        "I32_sha256": "BB3EA1EFBE7E7A2D51814D95E35CDF4B9EA203C28E8F47A0AF955D51587FBB5D",
+        "F64_sha256": "46BB8D25EEBB7BFDBDA7CE7EBD90BD576A9DDB0047E369D315D6A349CD389231"
+      },
+      {
+        "target": 4096,
+        "suffix_frames": 28681,
+        "I32_sha256": "A937DF2C5A159AC378C95B6A1C14CC34E8F7F8B936C570A1A96AE973E1B07533",
+        "F64_sha256": "1C70E46A1E110F4697FD7E55332F2689A6E4756488F8372595E168447B0DDAB5"
+      },
+      {
+        "target": 16388,
+        "suffix_frames": 16389,
+        "I32_sha256": "7522A5D3236A47E9EAE48E5CF2B793F3A46F1CC6F9FB988654ACB8E4DAE7C79B",
+        "F64_sha256": "7160F5275DB03E578FA7675E0E218528CC6334E61455FC74DE6574F08C1BAFB3"
+      },
+      {
+        "target": 32776,
+        "suffix_frames": 1,
+        "I32_sha256": "F84F91308ADE01E741DCD70C6FCB546E2433BCD99005AE6BFE89DEFCEBD7289B",
+        "F64_sha256": "57F8F6D5E4F17B3926C2B13E665CF1ED0C839143122EE456D40EBC3E795EAD29"
+      },
+      {
+        "target": 32777,
+        "suffix_frames": 0,
+        "I32_sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+        "F64_sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+      }
+    ],
+    "past_end": 32778,
+    "actual_ordinary_provider_executed": false,
+    "dependency": "I successor adapter including R14 narrow fence with exact repaired SDK and ordinary host binding",
+    "mutation": {
+      "source_media": {
+        "path": "dev\\target\\playback-generalization-20261102-r1\\decoder-d06-fixtures-r2\\alac-c2-b32-r48000-n32777.m4a",
+        "bytes": 213138,
+        "sha256": "FF8D8D41CEA9CEB58F4FE7A06AF62CA49281F9AF5E1A2A88A3936E5A0883ABC0"
+      },
+      "physical_packet_offset": 212331,
+      "packet_count": 9,
+      "packet_index": 8,
+      "last_packet_frames": 9,
+      "changed_absolute_bit": 1698670,
+      "before_escape": true,
+      "after_escape": false,
+      "stereo32_compressed_residual_width": 33,
+      "expected_prior_frames": 32768,
+      "classification": "Malformed compression-body mutation reaching retained compressed33 refusal; not a real compressed33producer or a claim all such encodings invalid"
+    }
+  }
+]

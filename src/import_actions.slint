@@ -1,0 +1,58 @@
+// GPL-3.0-only. Dedicated pickers; system glyphs are not redistributed.
+import { VerticalBox } from "std-widgets.slint";
+import { CardRect } from "workspace.slint";
+import { AdaptiveButton } from "adaptive_button.slint";
+
+export component ImportActions inherits VerticalBox {
+    in property <bool> ready;
+    in property <bool> closing;
+    in property <bool> active;
+    callback pick-file;
+    callback pick-folder;
+    callback cancel-import;
+    callback reveal(length, length);
+    out property <int> focused-index: !root.ready || root.closing ? -1 : file-action.has-focus ? 0 : folder-action.has-focus ? 1 : cancel-action.has-focus ? 2 : -1;
+    public function focus-field(index: int) {
+        if index == 0 && file-action.enabled { file-action.focus(); }
+        else if index == 1 && folder-action.enabled { folder-action.focus(); }
+        else if index == 2 && cancel-action.enabled { cancel-action.focus(); }
+    }
+    padding: 0px; spacing: 8px; min-width: 0px;
+    actions := Rectangle {
+        min-width: 0px;
+        private property <bool> stacked: root.width < file-action.natural-width + folder-action.natural-width + 8px;
+        height: self.stacked ? file-action.height + folder-action.height + 8px : max(file-action.height,folder-action.height);
+        file-action := AdaptiveButton {
+            x: 0px; y: 0px; width: min(root.width,self.natural-width);
+            label: "Add files"; glyph: "\u{e7c3}";
+            enabled: root.ready && !root.closing && !root.active;
+            changed has-focus => { if self.has-focus { root.reveal(self.absolute-position.y,self.height); } }
+            clicked => { root.pick-file(); }
+        }
+        folder-action := AdaptiveButton {
+            x: actions.stacked ? 0px : file-action.width + 8px;
+            y: actions.stacked ? file-action.height + 8px : 0px;
+            width: min(root.width,self.natural-width);
+            label: "Add folder"; glyph: "\u{f12b}";
+            enabled: root.ready && !root.closing && !root.active;
+            changed has-focus => { if self.has-focus { root.reveal(self.absolute-position.y,self.height); } }
+            clicked => { root.pick-folder(); }
+        }
+    }
+    cancel-slot := Rectangle {
+        height: root.active ? cancel-action.height : 0px; min-width: 0px;
+    cancel-action := AdaptiveButton {
+        visible: root.active;
+        width: min(root.width,self.natural-width); horizontal-stretch: 0;
+        label: "Cancel import"; enabled: root.ready && root.active && !root.closing;
+        changed has-focus => { if self.has-focus { root.reveal(self.absolute-position.y,self.height); } }
+        clicked => { root.cancel-import(); }
+    }
+    }
+    out property <bool> labels-contained: file-action.label-contained && folder-action.label-contained && (!root.active || cancel-action.label-contained);
+    out property <[CardRect]> control-rects: [
+        {x: file-action.x, y: actions.y + file-action.y, width: file-action.width, height: file-action.height},
+        {x: folder-action.x, y: actions.y + folder-action.y, width: folder-action.width, height: folder-action.height},
+        {x: cancel-action.x, y: cancel-slot.y + cancel-action.y, width: cancel-action.width, height: cancel-action.height}
+    ];
+}

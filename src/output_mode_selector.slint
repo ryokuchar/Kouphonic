@@ -1,0 +1,41 @@
+// GPL-3.0-only. Requests are separate from the owner's checked-state projection.
+import { Button, HorizontalBox } from "std-widgets.slint";
+
+export component OutputModeSelector inherits HorizontalBox {
+    in property <bool> enabled: true;
+    in property <bool> exclusive;
+    callback requested(bool);
+    padding: 0px;
+    horizontal-stretch: 0;
+    out property <bool> shared-checked: shared.checked;
+    out property <bool> exclusive-checked: exclusive-button.checked;
+    out property <bool> shared-accessible-checked: shared.accessible-checked;
+    out property <bool> exclusive-accessible-checked: exclusive-button.accessible-checked;
+    out property <bool> shared-accessible-checkable: shared.accessible-checkable;
+    out property <bool> exclusive-accessible-checkable: exclusive-button.accessible-checkable;
+    out property <float> shared-center-x: (shared.x + shared.width / 2) / 1px;
+    out property <float> exclusive-center-x: (exclusive-button.x + exclusive-button.width / 2) / 1px;
+    out property <float> button-center-y: (shared.y + shared.height / 2) / 1px;
+    public function focus-shared() { shared.focus(); }
+    public function focus-exclusive() { exclusive-button.focus(); }
+    public function invoke-shared-default() { shared.accessible-action-default(); }
+    public function invoke-exclusive-default() { exclusive-button.accessible-action-default(); }
+    shared := Button {
+        text: "Shared";
+        enabled: root.enabled;
+        checkable: false;
+        checked: !root.exclusive;
+        accessible-checkable: true;
+        accessible-checked: !root.exclusive;
+        clicked => { if root.enabled { root.requested(false); } }
+    }
+    exclusive-button := Button {
+        text: "Exclusive";
+        enabled: root.enabled;
+        checkable: false;
+        checked: root.exclusive;
+        accessible-checkable: true;
+        accessible-checked: root.exclusive;
+        clicked => { if root.enabled { root.requested(true); } }
+    }
+}

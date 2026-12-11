@@ -1,0 +1,1 @@
+/* GPL-3.0-only. Project-private selected WavPack immutable control identity. */

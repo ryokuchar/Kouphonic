@@ -1,0 +1,24 @@
+[package]
+name = "kouphonic-field-text-harness"
+version = "0.0.0"
+edition = "2024"
+license = "GPL-3.0-only"
+publish = false
+autotests = false
+
+[dependencies]
+kouphonic = { path = "../../.." }
+
+[dev-dependencies]
+lofty = "=0.25.4"
+
+[[test]]
+name = "field_text_public"
+path = "../field_text_public.rs"
+
+# Path dependency manifests do not propagate root patches to this harness.
+[patch.crates-io]
+symphonia-core = { path = "../../../crates/decoder-core/vendor/symphonia-core-0.6.1" }
+symphonia-format-ogg = { path = "../../../crates/decoder-core/vendor/symphonia-format-ogg-0.6.1" }
+i-slint-core = { path = "../../../crates/vendor/i-slint-core-1.18.1" }
+i-slint-compiler = { path = "../../../crates/vendor/i-slint-compiler-1.18.1" }

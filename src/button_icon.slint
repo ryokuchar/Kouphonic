@@ -1,0 +1,34 @@
+// GPL-3.0-only. Passive icon face; the surrounding control owns all input.
+import { UiColors } from "workspace.slint";
+export component ButtonIcon inherits Rectangle {
+    in property <length> face-width: 40px;
+    in property <length> face-height: 40px;
+    in property <image> source;
+    in property <string> glyph;
+    in property <color> tint: UiColors.primary;
+    in property <bool> colorize: true;
+    in property <bool> enabled: true;
+    in property <float> disabled-opacity: 0.45;
+    in property <length> icon-size: min(root.face-width,root.face-height) * 0.6;
+    out property <length> box-edge: max(0px,min(root.icon-size,min(root.face-width,root.face-height)));
+    width: root.face-width; height: root.face-height;
+    accessible-role: none;
+    opacity: root.enabled ? 1 : root.disabled-opacity;
+    Image {
+        visible: root.glyph == "";
+        source: root.source;
+        x: (root.width - self.width) / 2; y: (root.height - self.height) / 2;
+        width: root.box-edge; height: root.box-edge;
+        image-fit: contain;
+        colorize: root.colorize ? root.tint : transparent;
+        accessible-role: none;
+    }
+    Text {
+        visible: root.glyph != "";
+        text: root.glyph; font-family: "Segoe MDL2 Assets";
+        x: (root.width - self.width) / 2; y: (root.height - self.height) / 2;
+        width: root.box-edge; height: root.box-edge; font-size: root.box-edge;
+        horizontal-alignment: center; vertical-alignment: center;
+        color: root.tint; accessible-role: none;
+    }
+}

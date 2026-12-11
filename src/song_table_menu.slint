@@ -1,0 +1,145 @@
+import { PopupPolicy } from "popup_motion.slint";
+import { PopupBody, PopupCloseFooter, PopupFrame, PopupKeys, PopupPanel, PopupLayout } from "popup_style.slint";
+// GPL-3.0-only. Captured-target presentation; destinations and admission belong
+// to composition. Choosing an item never signals capture retirement.
+import { VerticalBox } from "std-widgets.slint";
+import { SongPress, SongIntentButton } from "song_press.slint";
+
+export component SongActionMenu inherits PopupFrame {
+    popup-open: root.shown;
+    interactive: root.shown && root.enabled;
+    opening-identity: root.capture;
+    opening-speed: root.motion-speed;
+    opening-allowed: root.motion-allowed && PopupPolicy.allowed;
+    preferred-surface-width: content.preferred-width;
+    action-width: close.natural-width;
+    request-dismiss => { root.dismiss-reason(4); }
+    in property <bool> diagnostic-enabled;
+    callback diagnostic-event(int,string,int,float,float,float,float);
+    public function diagnostic(reason:int) {if root.diagnostic-enabled {root.diagnostic-event(reason,root.capture,(root.shown ? 1 : 0) + (root.enabled ? 2 : 0) + (root.visible ? 4 : 0),root.surface-rect.x / 1px,root.surface-rect.y / 1px,root.surface-rect.width / 1px,root.surface-rect.height / 1px);}}
+    min-width: 0px; min-height: 0px;
+    in property <string> scope;
+    in property <string> display;
+    callback press-begin(SongPress) -> string;
+    callback press-consume(string,SongPress) -> SongPress;
+    callback press-validate(SongPress) -> SongPress;
+    callback press-cancel(string);
+    callback press-retired() -> string;
+    public function retire-presses() { root.press-retired(); }
+    changed display => { root.retire-presses();root.diagnostic(10); }
+    changed visible => { root.retire-presses(); }
+    public pure function choice(action: int) -> SongPress {
+        return {valid:root.enabled && root.visible && root.shown && root.scope == root.captured-scope && root.scope != "" && root.display != "" && root.capture != "",identity:"",scope:root.scope,display:root.display,capture:root.capture,index:-1,checked:false,shift:false,action:action + 5};
+    }
+
+    in property <bool> enabled: true;
+    in property <bool> detail;
+    in property <int> motion-speed;
+    in property <bool> motion-allowed: true;
+    in-out property <bool> shown;
+    out property <string> capture;
+    out property <bool> bulk;
+    out property <bool> motion-active: root.shown && root.opening-progress < 1;
+    callback chosen(string,int); // frozen capture serial; 0 Playlist,1 Queue,2 Play,3 Remove
+    callback dismissed(string);
+    callback return-focus;
+    private property <string> captured-scope;
+    changed scope => { root.retire-presses(); if root.shown && root.scope != root.captured-scope { root.dismiss-reason(1); } }
+    changed enabled => { root.retire-presses(); if !root.enabled { root.dismiss-reason(2); } }
+    public function open(capture: string, bulk: bool, x: length, y: length) {
+        root.diagnostic(20);
+        root.retire-presses();
+        if root.enabled && capture != "" {
+            root.dismiss-reason(3); root.capture = capture; root.bulk = bulk;
+            root.captured-scope = root.scope;
+            root.shown = true; scroll.reset-position(); playlist.focus-button();root.diagnostic(21);
+        } else {root.diagnostic(22);}
+    }
+    public function focus-first() { if root.shown && root.enabled { playlist.focus-button(); } }
+    public function dismiss() {
+        root.dismiss-reason(0);
+    }
+    public function dismiss-reason(reason:int) {
+        root.retire-presses();
+        if root.shown {root.diagnostic(reason); root.shown = false; root.dismissed(root.capture); root.return-focus();root.diagnostic(30 + reason); }
+    }
+    public function choose(action: int) {
+        root.retire-presses();
+        let current = root.choice(action);
+        if current.valid { root.choose-validated(root.press-validate(current)); }
+    }
+    public function choose-validated(intent: SongPress) {
+        let action = intent.action - 5;
+        let capture = intent.capture;
+        if intent.valid && root.shown && root.enabled && intent.scope == root.scope && intent.display == root.display && capture == root.capture && root.scope == root.captured-scope && action >= 0 && action <= 4 && (action != 3 || (root.detail && !root.bulk)) {
+            root.retire-presses();
+            if action == 4 { root.dismiss-reason(6); }
+            else {root.diagnostic(9); root.shown = false; root.chosen(capture,action);root.diagnostic(39); }
+        }
+    }
+    PopupPanel {
+        x: root.panel-x; y: root.panel-y;
+        width: root.surface-width; height: root.panel-height; opacity: root.surface-opacity;
+        PopupKeys {
+            width: parent.width; height: parent.height;
+            interactive: root.interactive;
+            dismiss => { root.dismiss-reason(5); }
+            handle-key(event) => {
+                if event.text == Key.Tab && !event.modifiers.control && !event.modifiers.alt && !event.modifiers.meta {
+                    if event.modifiers.shift && playlist.has-focus { close.focus(); return accept; }
+                    if event.modifiers.shift && close.has-focus {
+                        if remove.enabled { remove.focus-button(); } else { play.focus-button(); }
+                        return accept;
+                    }
+                    if !event.modifiers.shift && close.has-focus { playlist.focus-button(); return accept; }
+                }
+                reject
+            }
+            scroll := PopupBody {
+                enabled: root.shown;
+                width: parent.width; bottom: close.y;
+                body-height: content.preferred-height;
+                content := VerticalBox {
+                    y: scroll.body-y;
+                    width: scroll.visible-width; height: self.preferred-height; padding: PopupLayout.side-padding; padding-top: PopupLayout.top-padding; padding-bottom: 0px; spacing: 6px;
+                    playlist := SongIntentButton { enabled: root.shown; label: "Add Playlist"; preferred-width: self.natural-width; intent: root.choice(0); focus-after-invoke: false;
+                        changed has-focus => { if self.has-focus { scroll.reveal(self.absolute-position.y,self.height); } }
+                        begin(intent) => { return root.press-begin(intent); }
+                        consume(ticket,intent) => { return root.press-consume(ticket,intent); }
+                        validate(intent) => { return root.press-validate(intent); }
+                        cancelled(ticket) => { root.press-cancel(ticket); }
+                        invoked(intent) => { root.choose-validated(intent); }
+                    }
+                    SongIntentButton { enabled: root.shown; label: "Add Queue"; preferred-width: self.natural-width; intent: root.choice(1); focus-after-invoke: false;
+                        changed has-focus => { if self.has-focus { scroll.reveal(self.absolute-position.y,self.height); } }
+                        begin(intent) => { return root.press-begin(intent); }
+                        consume(ticket,intent) => { return root.press-consume(ticket,intent); }
+                        validate(intent) => { return root.press-validate(intent); }
+                        cancelled(ticket) => { root.press-cancel(ticket); }
+                        invoked(intent) => { root.choose-validated(intent); }
+                    }
+                    play := SongIntentButton { enabled: root.shown; label: "Play"; preferred-width: self.natural-width; intent: root.choice(2); focus-after-invoke: false;
+                        changed has-focus => { if self.has-focus { scroll.reveal(self.absolute-position.y,self.height); } }
+                        begin(intent) => { return root.press-begin(intent); }
+                        consume(ticket,intent) => { return root.press-consume(ticket,intent); }
+                        validate(intent) => { return root.press-validate(intent); }
+                        cancelled(ticket) => { root.press-cancel(ticket); }
+                        invoked(intent) => { root.choose-validated(intent); }
+                    }
+                    remove := SongIntentButton { visible:root.detail && !root.bulk; enabled:root.shown && root.detail && !root.bulk; label: "Remove from Playlist"; preferred-width: self.visible ? self.natural-width : 0px; intent: root.choice(3); focus-after-invoke: false;
+                        changed has-focus => { if self.has-focus { scroll.reveal(self.absolute-position.y,self.height); } }
+                        begin(intent) => { return root.press-begin(intent); }
+                        consume(ticket,intent) => { return root.press-consume(ticket,intent); }
+                        validate(intent) => { return root.press-validate(intent); }
+                        cancelled(ticket) => { root.press-cancel(ticket); }
+                        invoked(intent) => { root.choose-validated(intent); }
+                    }
+                }
+            }
+            close := PopupCloseFooter {
+                host-width: parent.width; host-height: parent.height; enabled: root.interactive;
+                dismissed => { root.dismiss-reason(6); }
+            }
+        }
+    }
+}

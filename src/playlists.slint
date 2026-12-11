@@ -1,0 +1,96 @@
+// GPL-3.0-only. One admitted page, scalar selection summary, no catalog owner.
+import { ScrollView, ListView } from "std-widgets.slint";
+import { UiColors, CardRect, Typography } from "workspace.slint";
+import { PlaylistButton, PlaylistCheckBox } from "playlist_gestures.slint";
+import { PlaylistRow, PlaylistAction } from "playlist_types.slint";
+import { TableMetrics, TableFooter } from "table_primitives.slint";
+import { CollectionOverviewSurface, CollectionOverviewRow, CollectionOverviewActionFace, CollectionHorizontalRow, CollectionOverview } from "collection_overview.slint";
+import { ButtonIcon } from "button_icon.slint";
+
+export component PlaylistActionButton inherits PlaylistButton {
+    in property <PlaylistAction> action;
+    private property <image> empty-icon;
+    label: root.action == PlaylistAction.add-queue ? "Add Queue" : root.action == PlaylistAction.add-playlist ? "Add Playlist" : root.action == PlaylistAction.play ? "Play" : root.action == PlaylistAction.shuffle ? "Shuffle" : "Delete";
+    icon: root.action == PlaylistAction.delete ? root.empty-icon : root.action == PlaylistAction.add-queue || root.action == PlaylistAction.add-playlist ? @image-url("../assets/icons/add-to-playlist.svg") : root.action == PlaylistAction.play ? @image-url("../assets/icons/play.svg") : @image-url("../assets/icons/shuffle-on.svg");
+    glyph: root.action == PlaylistAction.delete ? "\u{e74d}" : "";
+    colorize-icon: true;
+    icon-only: true;
+}
+
+// Icon-only row actions retain a full accessible label. Names and whitespace
+// have independent hit regions, so row actions never also open the detail.
+export component PlaylistEntry inherits CollectionOverviewRow {
+    in property <PlaylistRow> row-data;
+    in property <string> revision;
+    in property <bool> enabled: true;
+    in property <int> focus-sequence;
+    in property <bool> focus-requested;
+    callback opened;
+    callback checked(bool);
+    callback acted(PlaylistAction);
+    callback reveal(length,length);
+    selection-space: true;
+    selected: root.row-data.checked;
+    accessible-role: list-item; accessible-label: root.row-data.ready ? root.row-data.name : "Loading playlist";
+    accessible-item-selected: root.row-data.checked;
+    selection := PlaylistCheckBox {
+        target: root.row-data.token; revision: root.revision;
+        x: 0px; y: 0px; width: root.unit; height: root.unit;
+        checked: root.row-data.checked; enabled: root.enabled && root.row-data.ready;
+        label: "Select playlist " + root.row-data.name;
+        toggled(desired) => { root.checked(desired); }
+        changed has-focus => { if self.has-focus { root.reveal(root.absolute-position.y,root.height); } }
+    }
+    name := PlaylistButton {
+        target: root.row-data.token; revision: root.revision;
+        x: root.name-left; y: 0px;
+        width: root.name-width;
+        height: root.unit; label: ""; accessible-label: "Open playlist " + root.row-data.name;
+        enabled: root.enabled && root.row-data.ready;
+        background: transparent; border-width: self.has-focus ? 2px : 0px;
+        Text { x: 10px; width: max(0px,parent.width - 20px); height: parent.height; text: root.row-data.ready ? root.row-data.name : "Loading…"; overflow: elide; vertical-alignment: center; color: UiColors.primary; accessible-role: none; }
+        clicked => { root.opened(); }
+        changed has-focus => { if self.has-focus { root.reveal(root.absolute-position.y,root.height); } }
+    }
+    for action[index] in [PlaylistAction.add-queue,PlaylistAction.play,PlaylistAction.shuffle]: PlaylistButton {
+        target: root.row-data.token; revision: root.revision;
+        x: root.actions-left + index * (root.action-unit + 6px);
+        y: root.actions-top; width: root.action-unit; height: root.unit;
+        label: ""; accessible-label: (action == PlaylistAction.add-queue ? "Add Queue: " : action == PlaylistAction.play ? "Play playlist " : "Shuffle playlist ") + root.row-data.name;
+        enabled: root.enabled && root.row-data.ready;
+        border-width:0px;background:transparent;
+        CollectionOverviewActionFace {width:parent.width;height:parent.height;enabled:parent.enabled;focused:parent.has-focus;hovered:parent.hovered;}
+        ButtonIcon {
+            face-width: parent.width; face-height: parent.height;
+            source: action == PlaylistAction.add-queue ? @image-url("../assets/icons/add-to-playlist.svg") : action == PlaylistAction.play ? @image-url("../assets/icons/play.svg") : @image-url("../assets/icons/shuffle-on.svg");
+        }
+        clicked => { root.acted(action); }
+        changed has-focus => { if self.has-focus { root.reveal(root.absolute-position.y,root.height); } }
+    }
+    changed focus-sequence => { if root.focus-requested { name.focus(); } }
+    init => { if root.focus-requested { name.focus(); } }
+    out property <CardRect> name-rect: {x:name.x,y:name.y,width:name.width,height:name.height};
+    out property <CardRect> check-rect: {x:selection.x,y:selection.y,width:selection.width,height:selection.height};
+    out property <CardRect> actions-rect: {x:root.actions-left,y:root.actions-top,width:3 * root.action-unit + 12px,height:root.unit};
+}
+
+export component PlaylistsOverview inherits CollectionOverview {
+    in property <[PlaylistRow]> rows;
+    in property <string> revision;
+    callback opened(string,string);
+    callback checked(string,bool,string);
+    callback all-requested(bool,string);
+    callback row-action(PlaylistAction,string,string);
+    callback bulk-action(PlaylistAction,string,string);
+    callback page-requested(string,string);
+    playlist-rows:root.rows;heading-label:"Playlists";show-create:true;allow-delete:true;
+    scope:root.navigation=="" ? root.revision : root.navigation;display:root.revision;check-display:root.revision;
+    footer-label:(root.total-count<0 ? "Playlists" : root.total-count+(root.total-count==1 ? " playlist" : " playlists"))+(root.selected-count>0 ? " · "+root.selected-count+(root.selected-count==1 ? " playlist selected" : " playlists selected") : "")+(root.selection-pending ? " · Updating selection…" : "");
+    public function focus-playlist(index:int,token:string){if index>=0 && index<root.rows.length && root.rows[index].ready && root.rows[index].token==token {root.focus-control(index,0);}else{root.focus-create();root.focus-fallback();}}
+    item-opened(token,scope,display)=>{root.opened(token,root.revision);}
+    item-checked(token,value,display)=>{root.checked(token,value,root.revision);}
+    select-all(value,display)=>{root.all-requested(value,root.revision);}
+    item-action(action,token,scope,display)=>{root.row-action(action==0 ? PlaylistAction.add-queue : action==1 ? PlaylistAction.play : PlaylistAction.shuffle,token,root.revision);}
+    checked-action(action,capture,display)=>{root.bulk-action(action==0 ? PlaylistAction.add-queue : action==1 ? PlaylistAction.play : action==2 ? PlaylistAction.shuffle : PlaylistAction.delete,capture,root.revision);}
+    catalog-page(cursor,display)=>{root.page-requested(cursor,root.revision);}
+}

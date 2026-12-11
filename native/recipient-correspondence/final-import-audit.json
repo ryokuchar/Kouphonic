@@ -1,0 +1,8209 @@
+[
+  {
+    "audit": {
+      "code": 187,
+      "data": 1,
+      "exports": 188,
+      "method": "bounded short COFF import entries; independent linker/index/consumer checks required"
+    },
+    "dll": "avcodec-62.dll",
+    "dll_sha256": "34BC5828FAA5FD3D83837DCA3F1CF6C7E30972142281E609D8D60BA0574A5C66",
+    "exports": [
+      {
+        "kind": "CODE",
+        "name": "av_ac3_parse_header",
+        "ordinal": 1,
+        "rva": 186752,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_adts_header_parse",
+        "ordinal": 2,
+        "rva": 187456,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_bsf_alloc",
+        "ordinal": 3,
+        "rva": 206672,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_bsf_flush",
+        "ordinal": 4,
+        "rva": 207008,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_bsf_free",
+        "ordinal": 5,
+        "rva": 207072,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_bsf_get_by_name",
+        "ordinal": 6,
+        "rva": 204848,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_bsf_get_class",
+        "ordinal": 7,
+        "rva": 207216,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_bsf_get_null_filter",
+        "ordinal": 8,
+        "rva": 207232,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_bsf_init",
+        "ordinal": 9,
+        "rva": 207248,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_bsf_iterate",
+        "ordinal": 10,
+        "rva": 204944,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_bsf_list_alloc",
+        "ordinal": 11,
+        "rva": 207616,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_bsf_list_append",
+        "ordinal": 12,
+        "rva": 207632,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_bsf_list_append2",
+        "ordinal": 13,
+        "rva": 207648,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_bsf_list_finalize",
+        "ordinal": 14,
+        "rva": 207664,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_bsf_list_free",
+        "ordinal": 15,
+        "rva": 207792,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_bsf_list_parse_str",
+        "ordinal": 16,
+        "rva": 208032,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_bsf_receive_packet",
+        "ordinal": 17,
+        "rva": 208544,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_bsf_send_packet",
+        "ordinal": 18,
+        "rva": 208560,
+        "section": ".text"
+      },
+      {
+        "kind": "DATA",
+        "name": "av_codec_ffversion",
+        "ordinal": 19,
+        "rva": 858360,
+        "section": ".rdata"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_codec_is_decoder",
+        "ordinal": 20,
+        "rva": 388864,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_codec_is_encoder",
+        "ordinal": 21,
+        "rva": 388896,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_codec_iterate",
+        "ordinal": 22,
+        "rva": 195248,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_container_fifo_alloc_avpacket",
+        "ordinal": 23,
+        "rva": 327616,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_cpb_properties_alloc",
+        "ordinal": 24,
+        "rva": 388928,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_d3d11va_alloc_context",
+        "ordinal": 25,
+        "rva": 212000,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_dirac_parse_sequence_header",
+        "ordinal": 26,
+        "rva": 222928,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_dv_codec_profile",
+        "ordinal": 27,
+        "rva": 212000,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_dv_codec_profile2",
+        "ordinal": 28,
+        "rva": 212000,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_dv_frame_profile",
+        "ordinal": 29,
+        "rva": 212000,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_fast_padded_malloc",
+        "ordinal": 30,
+        "rva": 388992,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_fast_padded_mallocz",
+        "ordinal": 31,
+        "rva": 389104,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_get_audio_frame_duration",
+        "ordinal": 32,
+        "rva": 389200,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_get_audio_frame_duration2",
+        "ordinal": 33,
+        "rva": 389296,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_get_bits_per_sample",
+        "ordinal": 34,
+        "rva": 389392,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_get_exact_bits_per_sample",
+        "ordinal": 35,
+        "rva": 389504,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_get_pcm_codec",
+        "ordinal": 36,
+        "rva": 389840,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_get_profile_name",
+        "ordinal": 37,
+        "rva": 389888,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_grow_packet",
+        "ordinal": 38,
+        "rva": 327680,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_init_packet",
+        "ordinal": 39,
+        "rva": 328112,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_jni_get_java_vm",
+        "ordinal": 40,
+        "rva": 212000,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_jni_set_java_vm",
+        "ordinal": 41,
+        "rva": 186752,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_mediacodec_alloc_context",
+        "ordinal": 42,
+        "rva": 212000,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_mediacodec_default_free",
+        "ordinal": 43,
+        "rva": 78464,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_mediacodec_default_init",
+        "ordinal": 44,
+        "rva": 186752,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_mediacodec_release_buffer",
+        "ordinal": 45,
+        "rva": 186752,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_mediacodec_render_buffer_at_time",
+        "ordinal": 46,
+        "rva": 186752,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_new_packet",
+        "ordinal": 47,
+        "rva": 328208,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_packet_add_side_data",
+        "ordinal": 48,
+        "rva": 328416,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_packet_alloc",
+        "ordinal": 49,
+        "rva": 328592,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_packet_clone",
+        "ordinal": 50,
+        "rva": 328688,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_packet_copy_props",
+        "ordinal": 51,
+        "rva": 328848,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_packet_free",
+        "ordinal": 52,
+        "rva": 329760,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_packet_free_side_data",
+        "ordinal": 53,
+        "rva": 329808,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_packet_from_data",
+        "ordinal": 54,
+        "rva": 329936,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_packet_get_side_data",
+        "ordinal": 55,
+        "rva": 330080,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_packet_make_refcounted",
+        "ordinal": 56,
+        "rva": 330192,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_packet_make_writable",
+        "ordinal": 57,
+        "rva": 330272,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_packet_move_ref",
+        "ordinal": 58,
+        "rva": 330544,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_packet_new_side_data",
+        "ordinal": 59,
+        "rva": 330672,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_packet_pack_dictionary",
+        "ordinal": 60,
+        "rva": 330848,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_packet_ref",
+        "ordinal": 61,
+        "rva": 331136,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_packet_rescale_ts",
+        "ordinal": 62,
+        "rva": 331760,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_packet_shrink_side_data",
+        "ordinal": 63,
+        "rva": 331872,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_packet_side_data_add",
+        "ordinal": 64,
+        "rva": 331936,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_packet_side_data_free",
+        "ordinal": 65,
+        "rva": 331952,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_packet_side_data_get",
+        "ordinal": 66,
+        "rva": 333056,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_packet_side_data_name",
+        "ordinal": 67,
+        "rva": 333104,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_packet_side_data_new",
+        "ordinal": 68,
+        "rva": 333632,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_packet_side_data_remove",
+        "ordinal": 69,
+        "rva": 333776,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_packet_unpack_dictionary",
+        "ordinal": 70,
+        "rva": 334496,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_packet_unref",
+        "ordinal": 71,
+        "rva": 334640,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_parser_close",
+        "ordinal": 72,
+        "rva": 350016,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_parser_init",
+        "ordinal": 73,
+        "rva": 350080,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_parser_iterate",
+        "ordinal": 74,
+        "rva": 351712,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_parser_parse2",
+        "ordinal": 75,
+        "rva": 350368,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_qsv_alloc_context",
+        "ordinal": 76,
+        "rva": 212000,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_shrink_packet",
+        "ordinal": 77,
+        "rva": 334848,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_vorbis_parse_frame",
+        "ordinal": 78,
+        "rva": 399072,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_vorbis_parse_frame_flags",
+        "ordinal": 79,
+        "rva": 399264,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_vorbis_parse_free",
+        "ordinal": 80,
+        "rva": 399536,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_vorbis_parse_init",
+        "ordinal": 81,
+        "rva": 399552,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_vorbis_parse_reset",
+        "ordinal": 82,
+        "rva": 399904,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_xiphlacing",
+        "ordinal": 83,
+        "rva": 389936,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avcodec_align_dimensions",
+        "ordinal": 84,
+        "rva": 390032,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avcodec_align_dimensions2",
+        "ordinal": 85,
+        "rva": 390208,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avcodec_alloc_context3",
+        "ordinal": 86,
+        "rva": 322048,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avcodec_configuration",
+        "ordinal": 87,
+        "rva": 394672,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avcodec_dct_alloc",
+        "ordinal": 88,
+        "rva": 204480,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avcodec_dct_get_class",
+        "ordinal": 89,
+        "rva": 204544,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avcodec_dct_init",
+        "ordinal": 90,
+        "rva": 204560,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avcodec_decode_subtitle2",
+        "ordinal": 91,
+        "rva": 212016,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avcodec_default_execute",
+        "ordinal": 92,
+        "rva": 196608,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avcodec_default_execute2",
+        "ordinal": 93,
+        "rva": 196768,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avcodec_default_get_buffer2",
+        "ordinal": 94,
+        "rva": 264688,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avcodec_default_get_encode_buffer",
+        "ordinal": 95,
+        "rva": 227136,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avcodec_default_get_format",
+        "ordinal": 96,
+        "rva": 212800,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avcodec_descriptor_get",
+        "ordinal": 97,
+        "rva": 209664,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avcodec_descriptor_get_by_name",
+        "ordinal": 98,
+        "rva": 209728,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avcodec_descriptor_next",
+        "ordinal": 99,
+        "rva": 209872,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avcodec_encode_subtitle",
+        "ordinal": 100,
+        "rva": 227312,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avcodec_fill_audio_frame",
+        "ordinal": 101,
+        "rva": 391040,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avcodec_find_best_pix_fmt_of_list",
+        "ordinal": 102,
+        "rva": 281728,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avcodec_find_decoder",
+        "ordinal": 103,
+        "rva": 195632,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avcodec_find_decoder_by_name",
+        "ordinal": 104,
+        "rva": 195648,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avcodec_find_encoder",
+        "ordinal": 105,
+        "rva": 195664,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avcodec_find_encoder_by_name",
+        "ordinal": 106,
+        "rva": 195680,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avcodec_flush_buffers",
+        "ordinal": 107,
+        "rva": 196896,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avcodec_free_context",
+        "ordinal": 108,
+        "rva": 322144,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avcodec_get_class",
+        "ordinal": 109,
+        "rva": 322288,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avcodec_get_hw_config",
+        "ordinal": 110,
+        "rva": 391328,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avcodec_get_hw_frames_parameters",
+        "ordinal": 111,
+        "rva": 213168,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avcodec_get_name",
+        "ordinal": 112,
+        "rva": 391376,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avcodec_get_subtitle_rect_class",
+        "ordinal": 113,
+        "rva": 322304,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avcodec_get_supported_config",
+        "ordinal": 114,
+        "rva": 197104,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avcodec_get_type",
+        "ordinal": 115,
+        "rva": 209936,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avcodec_is_open",
+        "ordinal": 116,
+        "rva": 197200,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avcodec_license",
+        "ordinal": 117,
+        "rva": 394688,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avcodec_open2",
+        "ordinal": 118,
+        "rva": 197216,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avcodec_parameters_alloc",
+        "ordinal": 119,
+        "rva": 210032,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avcodec_parameters_copy",
+        "ordinal": 120,
+        "rva": 210080,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avcodec_parameters_free",
+        "ordinal": 121,
+        "rva": 210384,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avcodec_parameters_from_context",
+        "ordinal": 122,
+        "rva": 210432,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avcodec_parameters_to_context",
+        "ordinal": 123,
+        "rva": 210896,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avcodec_pix_fmt_to_codec_tag",
+        "ordinal": 124,
+        "rva": 361648,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avcodec_profile_name",
+        "ordinal": 125,
+        "rva": 391504,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avcodec_receive_frame",
+        "ordinal": 126,
+        "rva": 197248,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avcodec_receive_packet",
+        "ordinal": 127,
+        "rva": 227392,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avcodec_send_frame",
+        "ordinal": 128,
+        "rva": 227568,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avcodec_send_packet",
+        "ordinal": 129,
+        "rva": 213552,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avcodec_string",
+        "ordinal": 130,
+        "rva": 197360,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avcodec_version",
+        "ordinal": 131,
+        "rva": 394704,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avpriv_ac3_parse_header",
+        "ordinal": 132,
+        "rva": 186752,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avpriv_adts_header_parse",
+        "ordinal": 133,
+        "rva": 187600,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avpriv_codec_get_cap_skip_frame_fill_param",
+        "ordinal": 134,
+        "rva": 391584,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avpriv_find_start_code",
+        "ordinal": 135,
+        "rva": 391600,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avpriv_mpeg4audio_get_config2",
+        "ordinal": 136,
+        "rva": 320400,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avpriv_packet_list_free",
+        "ordinal": 137,
+        "rva": 334896,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avpriv_packet_list_get",
+        "ordinal": 138,
+        "rva": 335296,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avpriv_packet_list_put",
+        "ordinal": 139,
+        "rva": 335424,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avpriv_pix_fmt_find",
+        "ordinal": 140,
+        "rva": 361680,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avpriv_split_xiph_headers",
+        "ordinal": 141,
+        "rva": 423360,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avsubtitle_free",
+        "ordinal": 142,
+        "rva": 199328,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_aac_element_sizes_v1",
+        "ordinal": 143,
+        "rva": 156112,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_alac_scratch_sizes_v1",
+        "ordinal": 144,
+        "rva": 193392,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_av_new_packet_owned_v1",
+        "ordinal": 145,
+        "rva": 336176,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_avcodec_open2_owned_v1",
+        "ordinal": 146,
+        "rva": 203760,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_avcodec_open2_owned_v2",
+        "ordinal": 147,
+        "rva": 204080,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_codec_common_sizes_v1",
+        "ordinal": 148,
+        "rva": 221728,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_codec_common_sizes_v2",
+        "ordinal": 149,
+        "rva": 221808,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_codec_private_sizes_v1",
+        "ordinal": 150,
+        "rva": 322768,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_flac_frame_pool_ref_v1",
+        "ordinal": 151,
+        "rva": 265264,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_flac_pcm_sizes_v1",
+        "ordinal": 152,
+        "rva": 266096,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_flac_scratch_sizes_v1",
+        "ordinal": 153,
+        "rva": 259296,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_libopus_allocator_v1",
+        "ordinal": 154,
+        "rva": 320128,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_libopus_bind",
+        "ordinal": 155,
+        "rva": 320144,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_libopus_control_size",
+        "ordinal": 156,
+        "rva": 320272,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_libopus_frame_pool_ref_v1",
+        "ordinal": 157,
+        "rva": 266192,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_libopus_frame_pool_size_v1",
+        "ordinal": 158,
+        "rva": 266320,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_libopus_pool_sizes_v1",
+        "ordinal": 159,
+        "rva": 266336,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_libopus_state_size",
+        "ordinal": 160,
+        "rva": 320288,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_libopus_test_fail_init",
+        "ordinal": 161,
+        "rva": 320304,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_mov_frame_pool_ref_v1",
+        "ordinal": 162,
+        "rva": 266384,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_mov_pcm_frame_v1",
+        "ordinal": 163,
+        "rva": 267104,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_mov_pcm_sizes_v1",
+        "ordinal": 164,
+        "rva": 266096,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_packet_properties_codec_last_v1",
+        "ordinal": 165,
+        "rva": 222208,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_packet_properties_copy_sizes_v1",
+        "ordinal": 166,
+        "rva": 340464,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_packet_properties_frame_array_control_v1",
+        "ordinal": 167,
+        "rva": 340560,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_packet_properties_frame_new_v1",
+        "ordinal": 168,
+        "rva": 340832,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_packet_properties_frame_owner_v1",
+        "ordinal": 169,
+        "rva": 341120,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_packet_properties_registry_cleanup_v1",
+        "ordinal": 170,
+        "rva": 341712,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_packet_properties_registry_probe_v1",
+        "ordinal": 171,
+        "rva": 342672,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_packet_properties_registry_sizes_v1",
+        "ordinal": 172,
+        "rva": 343072,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_packet_properties_registry_view_v1",
+        "ordinal": 173,
+        "rva": 343168,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_packet_properties_sizes_v2",
+        "ordinal": 174,
+        "rva": 344128,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_packet_properties_skip_sizes_v1",
+        "ordinal": 175,
+        "rva": 344224,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_stream_context_alloc_v1",
+        "ordinal": 176,
+        "rva": 322912,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_stream_context_free_v1",
+        "ordinal": 177,
+        "rva": 323232,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_stream_context_request_v1",
+        "ordinal": 178,
+        "rva": 323488,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_stream_parameters_alloc_v1",
+        "ordinal": 179,
+        "rva": 211712,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_stream_parameters_free_v1",
+        "ordinal": 180,
+        "rva": 211808,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_stream_parameters_request_v1",
+        "ordinal": 181,
+        "rva": 211984,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_wavpack_block_sizes_v1",
+        "ordinal": 182,
+        "rva": 402288,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_wavpack_frame_pool_ref_v1",
+        "ordinal": 183,
+        "rva": 268048,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_wavpack_pcm_frame_v1",
+        "ordinal": 184,
+        "rva": 268144,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_wavpack_pcm_sizes_v1",
+        "ordinal": 185,
+        "rva": 268320,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_wavpack_table_grow_v1",
+        "ordinal": 186,
+        "rva": 402352,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_wavpack_table_sizes_v1",
+        "ordinal": 187,
+        "rva": 402464,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_wavpack_table_view_v1",
+        "ordinal": 188,
+        "rva": 402544,
+        "section": ".text"
+      }
+    ],
+    "library_sha256": "A43A0ED6D1D365BD4F1BABED7E6E4DEB9DC4355E33F374615FECE602E83EACE4"
+  },
+  {
+    "audit": {
+      "code": 186,
+      "data": 1,
+      "exports": 187,
+      "method": "bounded short COFF import entries; independent linker/index/consumer checks required"
+    },
+    "dll": "avformat-62.dll",
+    "dll_sha256": "3EA81D46F319816FBB92182559A641B9D61235FD7E0A60FBBDF8F19C3A1BBEEA",
+    "exports": [
+      {
+        "kind": "CODE",
+        "name": "av_add_index_entry",
+        "ordinal": 1,
+        "rva": 285808,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_append_packet",
+        "ordinal": 2,
+        "rva": 294720,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_codec_get_id",
+        "ordinal": 3,
+        "rva": 294832,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_codec_get_tag",
+        "ordinal": 4,
+        "rva": 295008,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_codec_get_tag2",
+        "ordinal": 5,
+        "rva": 295088,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_demuxer_iterate",
+        "ordinal": 6,
+        "rva": 5264,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_disposition_from_string",
+        "ordinal": 7,
+        "rva": 266576,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_disposition_to_string",
+        "ordinal": 8,
+        "rva": 266688,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_dump_format",
+        "ordinal": 9,
+        "rva": 71424,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_filename_number_test",
+        "ordinal": 10,
+        "rva": 295168,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_find_best_stream",
+        "ordinal": 11,
+        "rva": 6448,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_find_default_stream_index",
+        "ordinal": 12,
+        "rva": 7136,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_find_input_format",
+        "ordinal": 13,
+        "rva": 92480,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_find_program_from_stream",
+        "ordinal": 14,
+        "rva": 7392,
+        "section": ".text"
+      },
+      {
+        "kind": "DATA",
+        "name": "av_format_ffversion",
+        "ordinal": 15,
+        "rva": 540528,
+        "section": ".rdata"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_get_frame_filename",
+        "ordinal": 16,
+        "rva": 295296,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_get_frame_filename2",
+        "ordinal": 17,
+        "rva": 295328,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_get_output_timestamp",
+        "ordinal": 18,
+        "rva": 226304,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_get_packet",
+        "ordinal": 19,
+        "rva": 295344,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_guess_codec",
+        "ordinal": 20,
+        "rva": 92592,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_guess_format",
+        "ordinal": 21,
+        "rva": 92912,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_guess_frame_rate",
+        "ordinal": 22,
+        "rva": 7504,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_guess_sample_aspect_ratio",
+        "ordinal": 23,
+        "rva": 7856,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_hex_dump",
+        "ordinal": 24,
+        "rva": 72992,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_hex_dump_log",
+        "ordinal": 25,
+        "rva": 73456,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_index_search_timestamp",
+        "ordinal": 26,
+        "rva": 286032,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_interleaved_write_frame",
+        "ordinal": 27,
+        "rva": 226352,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_interleaved_write_uncoded_frame",
+        "ordinal": 28,
+        "rva": 226464,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_match_ext",
+        "ordinal": 29,
+        "rva": 93200,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_muxer_iterate",
+        "ordinal": 30,
+        "rva": 5328,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_new_program",
+        "ordinal": 31,
+        "rva": 8080,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_pkt_dump2",
+        "ordinal": 32,
+        "rva": 73744,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_pkt_dump_log2",
+        "ordinal": 33,
+        "rva": 74832,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_probe_input_buffer",
+        "ordinal": 34,
+        "rva": 93264,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_probe_input_buffer2",
+        "ordinal": 35,
+        "rva": 93312,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_probe_input_format",
+        "ordinal": 36,
+        "rva": 94032,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_probe_input_format2",
+        "ordinal": 37,
+        "rva": 94064,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_probe_input_format3",
+        "ordinal": 38,
+        "rva": 94112,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_program_add_stream_index",
+        "ordinal": 39,
+        "rva": 8304,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_read_frame",
+        "ordinal": 40,
+        "rva": 35920,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_read_pause",
+        "ordinal": 41,
+        "rva": 69904,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_read_play",
+        "ordinal": 42,
+        "rva": 69952,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_sdp_create",
+        "ordinal": 43,
+        "rva": 83856,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_seek_frame",
+        "ordinal": 44,
+        "rva": 286064,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_stream_get_class",
+        "ordinal": 45,
+        "rva": 266800,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_stream_get_codec_timebase",
+        "ordinal": 46,
+        "rva": 8480,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_stream_get_parser",
+        "ordinal": 47,
+        "rva": 70000,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_stream_group_get_class",
+        "ordinal": 48,
+        "rva": 266816,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_url_split",
+        "ordinal": 49,
+        "rva": 295440,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_write_frame",
+        "ordinal": 50,
+        "rva": 226480,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_write_trailer",
+        "ordinal": 51,
+        "rva": 226704,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_write_uncoded_frame",
+        "ordinal": 52,
+        "rva": 227088,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_write_uncoded_frame_query",
+        "ordinal": 53,
+        "rva": 227104,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avformat_alloc_context",
+        "ordinal": 54,
+        "rva": 266832,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avformat_alloc_output_context2",
+        "ordinal": 55,
+        "rva": 227216,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avformat_close_input",
+        "ordinal": 56,
+        "rva": 36560,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avformat_configuration",
+        "ordinal": 57,
+        "rva": 297376,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avformat_find_stream_info",
+        "ordinal": 58,
+        "rva": 36736,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avformat_flush",
+        "ordinal": 59,
+        "rva": 286496,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avformat_free_context",
+        "ordinal": 60,
+        "rva": 8512,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avformat_get_class",
+        "ordinal": 61,
+        "rva": 266976,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avformat_get_mov_audio_tags",
+        "ordinal": 62,
+        "rva": 120704,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avformat_get_mov_video_tags",
+        "ordinal": 63,
+        "rva": 120720,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avformat_get_riff_audio_tags",
+        "ordinal": 64,
+        "rva": 283440,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avformat_get_riff_video_tags",
+        "ordinal": 65,
+        "rva": 283456,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avformat_index_get_entries_count",
+        "ordinal": 66,
+        "rva": 286512,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avformat_index_get_entry",
+        "ordinal": 67,
+        "rva": 286528,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avformat_index_get_entry_from_timestamp",
+        "ordinal": 68,
+        "rva": 286576,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avformat_init_output",
+        "ordinal": 69,
+        "rva": 227536,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avformat_license",
+        "ordinal": 70,
+        "rva": 297392,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avformat_match_stream_specifier",
+        "ordinal": 71,
+        "rva": 9552,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avformat_network_deinit",
+        "ordinal": 72,
+        "rva": 83872,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avformat_network_init",
+        "ordinal": 73,
+        "rva": 83872,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avformat_new_stream",
+        "ordinal": 74,
+        "rva": 266992,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avformat_open_input",
+        "ordinal": 75,
+        "rva": 44000,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avformat_query_codec",
+        "ordinal": 76,
+        "rva": 237184,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avformat_queue_attached_pictures",
+        "ordinal": 77,
+        "rva": 70016,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avformat_seek_file",
+        "ordinal": 78,
+        "rva": 286640,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avformat_stream_group_add_stream",
+        "ordinal": 79,
+        "rva": 268064,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avformat_stream_group_create",
+        "ordinal": 80,
+        "rva": 268240,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avformat_stream_group_name",
+        "ordinal": 81,
+        "rva": 10000,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avformat_transfer_internal_stream_timing_info",
+        "ordinal": 82,
+        "rva": 10064,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avformat_version",
+        "ordinal": 83,
+        "rva": 297408,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avformat_write_header",
+        "ordinal": 84,
+        "rva": 227648,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avio_accept",
+        "ordinal": 85,
+        "rva": 14576,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avio_alloc_context",
+        "ordinal": 86,
+        "rva": 20512,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avio_check",
+        "ordinal": 87,
+        "rva": 14656,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avio_close",
+        "ordinal": 88,
+        "rva": 14816,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avio_close_dir",
+        "ordinal": 89,
+        "rva": 15040,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avio_close_dyn_buf",
+        "ordinal": 90,
+        "rva": 20640,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avio_closep",
+        "ordinal": 91,
+        "rva": 15200,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avio_context_free",
+        "ordinal": 92,
+        "rva": 20976,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avio_enum_protocols",
+        "ordinal": 93,
+        "rva": 281616,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avio_feof",
+        "ordinal": 94,
+        "rva": 20992,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avio_find_protocol_name",
+        "ordinal": 95,
+        "rva": 15456,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avio_flush",
+        "ordinal": 96,
+        "rva": 21056,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avio_free_directory_entry",
+        "ordinal": 97,
+        "rva": 15488,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avio_get_dyn_buf",
+        "ordinal": 98,
+        "rva": 21152,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avio_get_str",
+        "ordinal": 99,
+        "rva": 21296,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avio_get_str16be",
+        "ordinal": 100,
+        "rva": 21536,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avio_get_str16le",
+        "ordinal": 101,
+        "rva": 22080,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avio_handshake",
+        "ordinal": 102,
+        "rva": 15536,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avio_open",
+        "ordinal": 103,
+        "rva": 15584,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avio_open2",
+        "ordinal": 104,
+        "rva": 15616,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avio_open_dir",
+        "ordinal": 105,
+        "rva": 16064,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avio_open_dyn_buf",
+        "ordinal": 106,
+        "rva": 22608,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avio_pause",
+        "ordinal": 107,
+        "rva": 22624,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avio_print_string_array",
+        "ordinal": 108,
+        "rva": 22656,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avio_printf",
+        "ordinal": 109,
+        "rva": 22896,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avio_protocol_get_class",
+        "ordinal": 110,
+        "rva": 281744,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avio_put_str",
+        "ordinal": 111,
+        "rva": 23088,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avio_put_str16be",
+        "ordinal": 112,
+        "rva": 23216,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avio_put_str16le",
+        "ordinal": 113,
+        "rva": 23232,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avio_r8",
+        "ordinal": 114,
+        "rva": 23248,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avio_rb16",
+        "ordinal": 115,
+        "rva": 23312,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avio_rb24",
+        "ordinal": 116,
+        "rva": 23440,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avio_rb32",
+        "ordinal": 117,
+        "rva": 23536,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avio_rb64",
+        "ordinal": 118,
+        "rva": 23584,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avio_read",
+        "ordinal": 119,
+        "rva": 23680,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avio_read_dir",
+        "ordinal": 120,
+        "rva": 16480,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avio_read_partial",
+        "ordinal": 121,
+        "rva": 24352,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avio_read_to_bprint",
+        "ordinal": 122,
+        "rva": 24576,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avio_rl16",
+        "ordinal": 123,
+        "rva": 25360,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avio_rl24",
+        "ordinal": 124,
+        "rva": 25488,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avio_rl32",
+        "ordinal": 125,
+        "rva": 25584,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avio_rl64",
+        "ordinal": 126,
+        "rva": 25632,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avio_seek",
+        "ordinal": 127,
+        "rva": 25728,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avio_seek_time",
+        "ordinal": 128,
+        "rva": 26464,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avio_size",
+        "ordinal": 129,
+        "rva": 26592,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avio_skip",
+        "ordinal": 130,
+        "rva": 26752,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avio_vprintf",
+        "ordinal": 131,
+        "rva": 26768,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avio_w8",
+        "ordinal": 132,
+        "rva": 26944,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avio_wb16",
+        "ordinal": 133,
+        "rva": 26976,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avio_wb24",
+        "ordinal": 134,
+        "rva": 27072,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avio_wb32",
+        "ordinal": 135,
+        "rva": 27216,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avio_wb64",
+        "ordinal": 136,
+        "rva": 27392,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avio_wl16",
+        "ordinal": 137,
+        "rva": 27440,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avio_wl24",
+        "ordinal": 138,
+        "rva": 27536,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avio_wl32",
+        "ordinal": 139,
+        "rva": 27680,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avio_wl64",
+        "ordinal": 140,
+        "rva": 27856,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avio_write",
+        "ordinal": 141,
+        "rva": 27904,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avio_write_marker",
+        "ordinal": 142,
+        "rva": 28112,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avpriv_dv_get_packet",
+        "ordinal": 143,
+        "rva": 83856,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avpriv_dv_init_demux",
+        "ordinal": 144,
+        "rva": 83872,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avpriv_dv_produce_packet",
+        "ordinal": 145,
+        "rva": 83856,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avpriv_new_chapter",
+        "ordinal": 146,
+        "rva": 70160,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avpriv_register_devices",
+        "ordinal": 147,
+        "rva": 5376,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avpriv_set_pts_info",
+        "ordinal": 148,
+        "rva": 10864,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avpriv_stream_set_need_parsing",
+        "ordinal": 149,
+        "rva": 70480,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avpriv_update_cur_dts",
+        "ordinal": 150,
+        "rva": 287136,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_avformat_alloc_context_default_owned_v1",
+        "ordinal": 151,
+        "rva": 272672,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_avformat_alloc_context_owned_v1",
+        "ordinal": 152,
+        "rva": 273104,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_avformat_bind_packet_owner_v1",
+        "ordinal": 153,
+        "rva": 273312,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_avformat_open_input_empty_url_owned_v1",
+        "ordinal": 154,
+        "rva": 56464,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_avformat_packet_roots_sizes_v1",
+        "ordinal": 155,
+        "rva": 273408,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_avformat_packet_sizes_v1",
+        "ordinal": 156,
+        "rva": 273520,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_avio_buffer_bind",
+        "ordinal": 157,
+        "rva": 32432,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_avio_buffer_control",
+        "ordinal": 158,
+        "rva": 32464,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_avio_buffer_initial",
+        "ordinal": 159,
+        "rva": 32976,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_avio_buffer_initial_free",
+        "ordinal": 160,
+        "rva": 33024,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_avio_buffer_release",
+        "ordinal": 161,
+        "rva": 33184,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_format_default_sizes_v1",
+        "ordinal": 162,
+        "rva": 277008,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_format_private_sizes_v1",
+        "ordinal": 163,
+        "rva": 242752,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_format_url_sizes_v1",
+        "ordinal": 164,
+        "rva": 277120,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_mov_index_sizes_v1",
+        "ordinal": 165,
+        "rva": 187456,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_mov_stream_private_alias_control_v1",
+        "ordinal": 166,
+        "rva": 187712,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_mov_stream_private_sizes_v1",
+        "ordinal": 167,
+        "rva": 188256,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_ogg_assembly_control_v1",
+        "ordinal": 168,
+        "rva": 243296,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_ogg_assembly_sizes_v1",
+        "ordinal": 169,
+        "rva": 243584,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_ogg_controls_sizes_v1",
+        "ordinal": 170,
+        "rva": 243920,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_ogg_extradata_sizes_v1",
+        "ordinal": 171,
+        "rva": 244016,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_ogg_readout_control_v1",
+        "ordinal": 172,
+        "rva": 244592,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_ogg_readout_sizes_v1",
+        "ordinal": 173,
+        "rva": 245072,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_ogg_structures_sizes_v1",
+        "ordinal": 174,
+        "rva": 246896,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_reqopt_format_sizes_v1",
+        "ordinal": 175,
+        "rva": 278288,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_reqopt_open_empty_url_v1",
+        "ordinal": 176,
+        "rva": 56768,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_reqopt_sizes_v1",
+        "ordinal": 177,
+        "rva": 278656,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_stream_format_bind_v1",
+        "ordinal": 178,
+        "rva": 279280,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_stream_format_unbind_v1",
+        "ordinal": 179,
+        "rva": 279552,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_stream_objects_sizes_v1",
+        "ordinal": 180,
+        "rva": 279776,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpx_format_api_apply_v1",
+        "ordinal": 181,
+        "rva": 279936,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpx_format_api_layout_v1",
+        "ordinal": 182,
+        "rva": 57920,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpx_format_api_open_v1",
+        "ordinal": 183,
+        "rva": 58016,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpx_format_mov_bool_one_v1",
+        "ordinal": 184,
+        "rva": 188336,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpx_format_owned_absence_v1",
+        "ordinal": 185,
+        "rva": 280784,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpx_format_owned_open_v1",
+        "ordinal": 186,
+        "rva": 58880,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpx_format_probe_v1",
+        "ordinal": 187,
+        "rva": 86784,
+        "section": ".text"
+      }
+    ],
+    "library_sha256": "D5F1DBD2B742749C260D2296B59AE13771523BD4CE8943CE5E26AE117505B08B"
+  },
+  {
+    "audit": {
+      "code": 754,
+      "data": 13,
+      "exports": 767,
+      "method": "bounded short COFF import entries; independent linker/index/consumer checks required"
+    },
+    "dll": "avutil-60.dll",
+    "dll_sha256": "FF27B662EC9B931B31B841E261A4FA65AB57D101CC4DE8C3D1B89A217E3F77AA",
+    "exports": [
+      {
+        "kind": "CODE",
+        "name": "av_add_i",
+        "ordinal": 1,
+        "rva": 368768,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_add_q",
+        "ordinal": 2,
+        "rva": 464976,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_add_stable",
+        "ordinal": 3,
+        "rva": 397664,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_adler32_update",
+        "ordinal": 4,
+        "rva": 170576,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_aes_alloc",
+        "ordinal": 5,
+        "rva": 173888,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_aes_crypt",
+        "ordinal": 6,
+        "rva": 173904,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_aes_ctr_alloc",
+        "ordinal": 7,
+        "rva": 175760,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_aes_ctr_crypt",
+        "ordinal": 8,
+        "rva": 175776,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_aes_ctr_free",
+        "ordinal": 9,
+        "rva": 176144,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_aes_ctr_get_iv",
+        "ordinal": 10,
+        "rva": 176160,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_aes_ctr_increment_iv",
+        "ordinal": 11,
+        "rva": 176176,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_aes_ctr_init",
+        "ordinal": 12,
+        "rva": 176208,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_aes_ctr_set_full_iv",
+        "ordinal": 13,
+        "rva": 176256,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_aes_ctr_set_iv",
+        "ordinal": 14,
+        "rva": 176272,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_aes_ctr_set_random_iv",
+        "ordinal": 15,
+        "rva": 176288,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_aes_init",
+        "ordinal": 16,
+        "rva": 173936,
+        "section": ".text"
+      },
+      {
+        "kind": "DATA",
+        "name": "av_aes_size",
+        "ordinal": 17,
+        "rva": 980096,
+        "section": ".rdata"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_ambient_viewing_environment_alloc",
+        "ordinal": 18,
+        "rva": 176352,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_ambient_viewing_environment_create_side_data",
+        "ordinal": 19,
+        "rva": 176448,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_append_path_component",
+        "ordinal": 20,
+        "rva": 187712,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_asprintf",
+        "ordinal": 21,
+        "rva": 187968,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_assert0_fpu",
+        "ordinal": 22,
+        "rva": 250336,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_audio_fifo_alloc",
+        "ordinal": 23,
+        "rva": 176560,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_audio_fifo_drain",
+        "ordinal": 24,
+        "rva": 176832,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_audio_fifo_free",
+        "ordinal": 25,
+        "rva": 176976,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_audio_fifo_peek",
+        "ordinal": 26,
+        "rva": 177072,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_audio_fifo_peek_at",
+        "ordinal": 27,
+        "rva": 177280,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_audio_fifo_read",
+        "ordinal": 28,
+        "rva": 177504,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_audio_fifo_realloc",
+        "ordinal": 29,
+        "rva": 177696,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_audio_fifo_reset",
+        "ordinal": 30,
+        "rva": 177856,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_audio_fifo_size",
+        "ordinal": 31,
+        "rva": 177952,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_audio_fifo_space",
+        "ordinal": 32,
+        "rva": 177968,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_audio_fifo_write",
+        "ordinal": 33,
+        "rva": 177984,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_base64_decode",
+        "ordinal": 34,
+        "rva": 191392,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_base64_encode",
+        "ordinal": 35,
+        "rva": 191872,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_basename",
+        "ordinal": 36,
+        "rva": 188176,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_bessel_i0",
+        "ordinal": 37,
+        "rva": 397968,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_blowfish_alloc",
+        "ordinal": 38,
+        "rva": 192192,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_blowfish_crypt",
+        "ordinal": 39,
+        "rva": 192208,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_blowfish_crypt_ecb",
+        "ordinal": 40,
+        "rva": 192672,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_blowfish_init",
+        "ordinal": 41,
+        "rva": 194848,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_bmg_get",
+        "ordinal": 42,
+        "rva": 389296,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_bprint_append_data",
+        "ordinal": 43,
+        "rva": 195696,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_bprint_chars",
+        "ordinal": 44,
+        "rva": 195856,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_bprint_clear",
+        "ordinal": 45,
+        "rva": 196016,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_bprint_escape",
+        "ordinal": 46,
+        "rva": 196048,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_bprint_finalize",
+        "ordinal": 47,
+        "rva": 196576,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_bprint_get_buffer",
+        "ordinal": 48,
+        "rva": 196736,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_bprint_init",
+        "ordinal": 49,
+        "rva": 196928,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_bprint_init_for_buffer",
+        "ordinal": 50,
+        "rva": 196992,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_bprint_strftime",
+        "ordinal": 51,
+        "rva": 197056,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_bprintf",
+        "ordinal": 52,
+        "rva": 197440,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_buffer_alloc",
+        "ordinal": 53,
+        "rva": 197840,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_buffer_allocz",
+        "ordinal": 54,
+        "rva": 198048,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_buffer_create",
+        "ordinal": 55,
+        "rva": 198128,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_buffer_default_free",
+        "ordinal": 56,
+        "rva": 198272,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_buffer_get_opaque",
+        "ordinal": 57,
+        "rva": 198288,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_buffer_get_ref_count",
+        "ordinal": 58,
+        "rva": 198304,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_buffer_is_writable",
+        "ordinal": 59,
+        "rva": 198320,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_buffer_make_writable",
+        "ordinal": 60,
+        "rva": 198352,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_buffer_pool_buffer_get_opaque",
+        "ordinal": 61,
+        "rva": 198480,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_buffer_pool_get",
+        "ordinal": 62,
+        "rva": 198560,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_buffer_pool_init",
+        "ordinal": 63,
+        "rva": 198912,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_buffer_pool_init2",
+        "ordinal": 64,
+        "rva": 199040,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_buffer_pool_uninit",
+        "ordinal": 65,
+        "rva": 199152,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_buffer_realloc",
+        "ordinal": 66,
+        "rva": 199264,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_buffer_ref",
+        "ordinal": 67,
+        "rva": 199696,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_buffer_replace",
+        "ordinal": 68,
+        "rva": 200048,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_buffer_unref",
+        "ordinal": 69,
+        "rva": 200544,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_calloc",
+        "ordinal": 70,
+        "rva": 404240,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_camellia_alloc",
+        "ordinal": 71,
+        "rva": 215360,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_camellia_crypt",
+        "ordinal": 72,
+        "rva": 215376,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_camellia_init",
+        "ordinal": 73,
+        "rva": 215616,
+        "section": ".text"
+      },
+      {
+        "kind": "DATA",
+        "name": "av_camellia_size",
+        "ordinal": 74,
+        "rva": 985456,
+        "section": ".rdata"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_cast5_alloc",
+        "ordinal": 75,
+        "rva": 227120,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_cast5_crypt",
+        "ordinal": 76,
+        "rva": 227136,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_cast5_crypt2",
+        "ordinal": 77,
+        "rva": 227264,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_cast5_init",
+        "ordinal": 78,
+        "rva": 227504,
+        "section": ".text"
+      },
+      {
+        "kind": "DATA",
+        "name": "av_cast5_size",
+        "ordinal": 79,
+        "rva": 986496,
+        "section": ".rdata"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_channel_description",
+        "ordinal": 80,
+        "rva": 233008,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_channel_description_bprint",
+        "ordinal": 81,
+        "rva": 233312,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_channel_from_string",
+        "ordinal": 82,
+        "rva": 233472,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_channel_layout_ambisonic_order",
+        "ordinal": 83,
+        "rva": 233856,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_channel_layout_channel_from_index",
+        "ordinal": 84,
+        "rva": 234256,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_channel_layout_channel_from_string",
+        "ordinal": 85,
+        "rva": 234528,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_channel_layout_check",
+        "ordinal": 86,
+        "rva": 234880,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_channel_layout_compare",
+        "ordinal": 87,
+        "rva": 235296,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_channel_layout_copy",
+        "ordinal": 88,
+        "rva": 235472,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_channel_layout_custom_init",
+        "ordinal": 89,
+        "rva": 235616,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_channel_layout_default",
+        "ordinal": 90,
+        "rva": 235744,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_channel_layout_describe",
+        "ordinal": 91,
+        "rva": 235824,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_channel_layout_describe_bprint",
+        "ordinal": 92,
+        "rva": 235952,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_channel_layout_from_mask",
+        "ordinal": 93,
+        "rva": 236640,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_channel_layout_from_string",
+        "ordinal": 94,
+        "rva": 236816,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_channel_layout_index_from_channel",
+        "ordinal": 95,
+        "rva": 238368,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_channel_layout_index_from_string",
+        "ordinal": 96,
+        "rva": 238816,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_channel_layout_retype",
+        "ordinal": 97,
+        "rva": 239136,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_channel_layout_standard",
+        "ordinal": 98,
+        "rva": 240192,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_channel_layout_subset",
+        "ordinal": 99,
+        "rva": 240240,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_channel_layout_uninit",
+        "ordinal": 100,
+        "rva": 240400,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_channel_name",
+        "ordinal": 101,
+        "rva": 240448,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_channel_name_bprint",
+        "ordinal": 102,
+        "rva": 240752,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_chroma_location_enum_to_pos",
+        "ordinal": 103,
+        "rva": 457296,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_chroma_location_from_name",
+        "ordinal": 104,
+        "rva": 457360,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_chroma_location_name",
+        "ordinal": 105,
+        "rva": 457472,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_chroma_location_pos_to_enum",
+        "ordinal": 106,
+        "rva": 457504,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_cmp_i",
+        "ordinal": 107,
+        "rva": 368976,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_color_primaries_from_name",
+        "ordinal": 108,
+        "rva": 457616,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_color_primaries_name",
+        "ordinal": 109,
+        "rva": 457728,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_color_range_from_name",
+        "ordinal": 110,
+        "rva": 457760,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_color_range_name",
+        "ordinal": 111,
+        "rva": 457872,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_color_space_from_name",
+        "ordinal": 112,
+        "rva": 457904,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_color_space_name",
+        "ordinal": 113,
+        "rva": 458016,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_color_transfer_from_name",
+        "ordinal": 114,
+        "rva": 458048,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_color_transfer_name",
+        "ordinal": 115,
+        "rva": 458160,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_compare_mod",
+        "ordinal": 116,
+        "rva": 398560,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_compare_ts",
+        "ordinal": 117,
+        "rva": 398592,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_container_fifo_alloc",
+        "ordinal": 118,
+        "rva": 241440,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_container_fifo_alloc_avframe",
+        "ordinal": 119,
+        "rva": 241776,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_container_fifo_can_read",
+        "ordinal": 120,
+        "rva": 242128,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_container_fifo_drain",
+        "ordinal": 121,
+        "rva": 242144,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_container_fifo_free",
+        "ordinal": 122,
+        "rva": 242336,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_container_fifo_peek",
+        "ordinal": 123,
+        "rva": 242464,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_container_fifo_read",
+        "ordinal": 124,
+        "rva": 242528,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_container_fifo_write",
+        "ordinal": 125,
+        "rva": 242640,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_content_light_metadata_alloc",
+        "ordinal": 126,
+        "rva": 397072,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_content_light_metadata_create_side_data",
+        "ordinal": 127,
+        "rva": 397120,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_cpu_count",
+        "ordinal": 128,
+        "rva": 242992,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_cpu_force_count",
+        "ordinal": 129,
+        "rva": 243280,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_cpu_max_align",
+        "ordinal": 130,
+        "rva": 243296,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_crc",
+        "ordinal": 131,
+        "rva": 248384,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_crc_get_table",
+        "ordinal": 132,
+        "rva": 248592,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_crc_init",
+        "ordinal": 133,
+        "rva": 249168,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_csp_approximate_trc_gamma",
+        "ordinal": 134,
+        "rva": 256832,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_csp_itu_eotf",
+        "ordinal": 135,
+        "rva": 256880,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_csp_itu_eotf_inv",
+        "ordinal": 136,
+        "rva": 256912,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_csp_luma_coeffs_from_avcsp",
+        "ordinal": 137,
+        "rva": 256944,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_csp_primaries_desc_from_id",
+        "ordinal": 138,
+        "rva": 256992,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_csp_primaries_id_from_desc",
+        "ordinal": 139,
+        "rva": 257040,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_csp_trc_func_from_id",
+        "ordinal": 140,
+        "rva": 257520,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_csp_trc_func_inv_from_id",
+        "ordinal": 141,
+        "rva": 257552,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_d2q",
+        "ordinal": 142,
+        "rva": 465072,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_default_get_category",
+        "ordinal": 143,
+        "rva": 392512,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_default_item_name",
+        "ordinal": 144,
+        "rva": 392528,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_des_alloc",
+        "ordinal": 145,
+        "rva": 257584,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_des_crypt",
+        "ordinal": 146,
+        "rva": 257600,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_des_init",
+        "ordinal": 147,
+        "rva": 257968,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_des_mac",
+        "ordinal": 148,
+        "rva": 258112,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_detection_bbox_alloc",
+        "ordinal": 149,
+        "rva": 260480,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_detection_bbox_create_side_data",
+        "ordinal": 150,
+        "rva": 260608,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_dict_copy",
+        "ordinal": 151,
+        "rva": 260832,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_dict_count",
+        "ordinal": 152,
+        "rva": 261072,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_dict_free",
+        "ordinal": 153,
+        "rva": 261120,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_dict_get",
+        "ordinal": 154,
+        "rva": 261264,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_dict_get_string",
+        "ordinal": 155,
+        "rva": 261616,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_dict_iterate",
+        "ordinal": 156,
+        "rva": 262192,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_dict_parse_string",
+        "ordinal": 157,
+        "rva": 262304,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_dict_set",
+        "ordinal": 158,
+        "rva": 262736,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_dict_set_int",
+        "ordinal": 159,
+        "rva": 263504,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_dirname",
+        "ordinal": 160,
+        "rva": 188320,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_display_matrix_flip",
+        "ordinal": 161,
+        "rva": 264272,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_display_rotation_get",
+        "ordinal": 162,
+        "rva": 264400,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_display_rotation_set",
+        "ordinal": 163,
+        "rva": 264608,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_div_i",
+        "ordinal": 164,
+        "rva": 369104,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_div_q",
+        "ordinal": 165,
+        "rva": 465296,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_dovi_alloc",
+        "ordinal": 166,
+        "rva": 264784,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_dovi_find_level",
+        "ordinal": 167,
+        "rva": 264832,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_dovi_metadata_alloc",
+        "ordinal": 168,
+        "rva": 264896,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_downmix_info_update_side_data",
+        "ordinal": 169,
+        "rva": 264992,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_dynamic_hdr_plus_alloc",
+        "ordinal": 170,
+        "rva": 345904,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_dynamic_hdr_plus_create_side_data",
+        "ordinal": 171,
+        "rva": 345952,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_dynamic_hdr_plus_from_t35",
+        "ordinal": 172,
+        "rva": 346016,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_dynamic_hdr_plus_to_t35",
+        "ordinal": 173,
+        "rva": 348704,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_dynamic_hdr_vivid_alloc",
+        "ordinal": 174,
+        "rva": 353680,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_dynamic_hdr_vivid_create_side_data",
+        "ordinal": 175,
+        "rva": 353728,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_dynarray2_add",
+        "ordinal": 176,
+        "rva": 404352,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_dynarray_add",
+        "ordinal": 177,
+        "rva": 404912,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_dynarray_add_nofree",
+        "ordinal": 178,
+        "rva": 405440,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_encryption_info_add_side_data",
+        "ordinal": 179,
+        "rva": 265088,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_encryption_info_alloc",
+        "ordinal": 180,
+        "rva": 265376,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_encryption_info_clone",
+        "ordinal": 181,
+        "rva": 265536,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_encryption_info_free",
+        "ordinal": 182,
+        "rva": 265680,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_encryption_info_get_side_data",
+        "ordinal": 183,
+        "rva": 265744,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_encryption_init_info_add_side_data",
+        "ordinal": 184,
+        "rva": 266000,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_encryption_init_info_alloc",
+        "ordinal": 185,
+        "rva": 266352,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_encryption_init_info_free",
+        "ordinal": 186,
+        "rva": 266688,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_encryption_init_info_get_side_data",
+        "ordinal": 187,
+        "rva": 266800,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_escape",
+        "ordinal": 188,
+        "rva": 188464,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_executor_alloc",
+        "ordinal": 189,
+        "rva": 321440,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_executor_execute",
+        "ordinal": 190,
+        "rva": 321856,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_executor_free",
+        "ordinal": 191,
+        "rva": 322144,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_expr_count_func",
+        "ordinal": 192,
+        "rva": 267472,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_expr_count_vars",
+        "ordinal": 193,
+        "rva": 267664,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_expr_eval",
+        "ordinal": 194,
+        "rva": 267824,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_expr_free",
+        "ordinal": 195,
+        "rva": 267952,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_expr_parse",
+        "ordinal": 196,
+        "rva": 268048,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_expr_parse_and_eval",
+        "ordinal": 197,
+        "rva": 268816,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_fast_malloc",
+        "ordinal": 198,
+        "rva": 405968,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_fast_mallocz",
+        "ordinal": 199,
+        "rva": 406016,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_fast_realloc",
+        "ordinal": 200,
+        "rva": 406064,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_fifo_alloc2",
+        "ordinal": 201,
+        "rva": 322704,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_fifo_auto_grow_limit",
+        "ordinal": 202,
+        "rva": 322864,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_fifo_can_read",
+        "ordinal": 203,
+        "rva": 322880,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_fifo_can_write",
+        "ordinal": 204,
+        "rva": 322928,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_fifo_drain2",
+        "ordinal": 205,
+        "rva": 322992,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_fifo_elem_size",
+        "ordinal": 206,
+        "rva": 323152,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_fifo_freep2",
+        "ordinal": 207,
+        "rva": 323168,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_fifo_grow2",
+        "ordinal": 208,
+        "rva": 323216,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_fifo_peek",
+        "ordinal": 209,
+        "rva": 323472,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_fifo_peek_to_cb",
+        "ordinal": 210,
+        "rva": 323520,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_fifo_read",
+        "ordinal": 211,
+        "rva": 323568,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_fifo_read_to_cb",
+        "ordinal": 212,
+        "rva": 323648,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_fifo_reset2",
+        "ordinal": 213,
+        "rva": 323728,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_fifo_write",
+        "ordinal": 214,
+        "rva": 323760,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_fifo_write_from_cb",
+        "ordinal": 215,
+        "rva": 323968,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_file_map",
+        "ordinal": 216,
+        "rva": 324960,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_file_unmap",
+        "ordinal": 217,
+        "rva": 325520,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_film_grain_params_alloc",
+        "ordinal": 218,
+        "rva": 326400,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_film_grain_params_create_side_data",
+        "ordinal": 219,
+        "rva": 326448,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_film_grain_params_select",
+        "ordinal": 220,
+        "rva": 326720,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_find_best_pix_fmt_of_2",
+        "ordinal": 221,
+        "rva": 458192,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_find_info_tag",
+        "ordinal": 222,
+        "rva": 452560,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_find_nearest_q_idx",
+        "ordinal": 223,
+        "rva": 465376,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_force_cpu_flags",
+        "ordinal": 224,
+        "rva": 243312,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_fourcc_make_string",
+        "ordinal": 225,
+        "rva": 770288,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_frame_alloc",
+        "ordinal": 226,
+        "rva": 332768,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_frame_apply_cropping",
+        "ordinal": 227,
+        "rva": 332816,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_frame_clone",
+        "ordinal": 228,
+        "rva": 333408,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_frame_copy",
+        "ordinal": 229,
+        "rva": 333504,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_frame_copy_props",
+        "ordinal": 230,
+        "rva": 334016,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_frame_free",
+        "ordinal": 231,
+        "rva": 334032,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_frame_get_buffer",
+        "ordinal": 232,
+        "rva": 334080,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_frame_get_plane_buffer",
+        "ordinal": 233,
+        "rva": 334192,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_frame_get_side_data",
+        "ordinal": 234,
+        "rva": 334432,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_frame_is_writable",
+        "ordinal": 235,
+        "rva": 334464,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_frame_make_writable",
+        "ordinal": 236,
+        "rva": 334784,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_frame_move_ref",
+        "ordinal": 237,
+        "rva": 335488,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_frame_new_side_data",
+        "ordinal": 238,
+        "rva": 335552,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_frame_new_side_data_from_buf",
+        "ordinal": 239,
+        "rva": 335648,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_frame_ref",
+        "ordinal": 240,
+        "rva": 335680,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_frame_remove_side_data",
+        "ordinal": 241,
+        "rva": 336368,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_frame_replace",
+        "ordinal": 242,
+        "rva": 336400,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_frame_side_data_add",
+        "ordinal": 243,
+        "rva": 530480,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_frame_side_data_clone",
+        "ordinal": 244,
+        "rva": 530864,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_frame_side_data_desc",
+        "ordinal": 245,
+        "rva": 531472,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_frame_side_data_free",
+        "ordinal": 246,
+        "rva": 531520,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_frame_side_data_get_c",
+        "ordinal": 247,
+        "rva": 531984,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_frame_side_data_name",
+        "ordinal": 248,
+        "rva": 532080,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_frame_side_data_new",
+        "ordinal": 249,
+        "rva": 532112,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_frame_side_data_remove",
+        "ordinal": 250,
+        "rva": 532416,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_frame_side_data_remove_by_props",
+        "ordinal": 251,
+        "rva": 532560,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_frame_unref",
+        "ordinal": 252,
+        "rva": 337280,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_free",
+        "ordinal": 253,
+        "rva": 406224,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_freep",
+        "ordinal": 254,
+        "rva": 406528,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_gcd",
+        "ordinal": 255,
+        "rva": 398784,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_gcd_q",
+        "ordinal": 256,
+        "rva": 465824,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_get_alt_sample_fmt",
+        "ordinal": 257,
+        "rva": 491920,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_get_bits_per_pixel",
+        "ordinal": 258,
+        "rva": 458608,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_get_bytes_per_sample",
+        "ordinal": 259,
+        "rva": 491968,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_get_cpu_flags",
+        "ordinal": 260,
+        "rva": 243408,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_get_known_color_name",
+        "ordinal": 261,
+        "rva": 452848,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_get_media_type_string",
+        "ordinal": 262,
+        "rva": 770464,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_get_packed_sample_fmt",
+        "ordinal": 263,
+        "rva": 492000,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_get_padded_bits_per_pixel",
+        "ordinal": 264,
+        "rva": 458720,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_get_picture_type_char",
+        "ordinal": 265,
+        "rva": 770544,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_get_pix_fmt",
+        "ordinal": 266,
+        "rva": 458896,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_get_pix_fmt_loss",
+        "ordinal": 267,
+        "rva": 459200,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_get_pix_fmt_name",
+        "ordinal": 268,
+        "rva": 459248,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_get_pix_fmt_string",
+        "ordinal": 269,
+        "rva": 459280,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_get_planar_sample_fmt",
+        "ordinal": 270,
+        "rva": 492048,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_get_random_seed",
+        "ordinal": 271,
+        "rva": 464032,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_get_sample_fmt",
+        "ordinal": 272,
+        "rva": 492096,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_get_sample_fmt_name",
+        "ordinal": 273,
+        "rva": 492208,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_get_sample_fmt_string",
+        "ordinal": 274,
+        "rva": 492240,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_get_time_base_q",
+        "ordinal": 275,
+        "rva": 770640,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_get_token",
+        "ordinal": 276,
+        "rva": 188640,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_gettime",
+        "ordinal": 277,
+        "rva": 543296,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_gettime_relative",
+        "ordinal": 278,
+        "rva": 543376,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_gettime_relative_is_monotonic",
+        "ordinal": 279,
+        "rva": 209168,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_hash_alloc",
+        "ordinal": 280,
+        "rva": 343872,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_hash_final",
+        "ordinal": 281,
+        "rva": 344176,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_hash_final_b64",
+        "ordinal": 282,
+        "rva": 344336,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_hash_final_bin",
+        "ordinal": 283,
+        "rva": 344672,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_hash_final_hex",
+        "ordinal": 284,
+        "rva": 344960,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_hash_freep",
+        "ordinal": 285,
+        "rva": 345280,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_hash_get_name",
+        "ordinal": 286,
+        "rva": 345328,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_hash_get_size",
+        "ordinal": 287,
+        "rva": 345360,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_hash_init",
+        "ordinal": 288,
+        "rva": 345392,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_hash_names",
+        "ordinal": 289,
+        "rva": 345664,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_hash_update",
+        "ordinal": 290,
+        "rva": 345696,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_hmac_alloc",
+        "ordinal": 291,
+        "rva": 353792,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_hmac_calc",
+        "ordinal": 292,
+        "rva": 354160,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_hmac_final",
+        "ordinal": 293,
+        "rva": 354560,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_hmac_free",
+        "ordinal": 294,
+        "rva": 354768,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_hmac_init",
+        "ordinal": 295,
+        "rva": 354800,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_hmac_update",
+        "ordinal": 296,
+        "rva": 355024,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_hwdevice_ctx_alloc",
+        "ordinal": 297,
+        "rva": 209168,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_hwdevice_ctx_create",
+        "ordinal": 298,
+        "rva": 355232,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_hwdevice_ctx_create_derived",
+        "ordinal": 299,
+        "rva": 355280,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_hwdevice_ctx_create_derived_opts",
+        "ordinal": 300,
+        "rva": 355392,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_hwdevice_ctx_init",
+        "ordinal": 301,
+        "rva": 355504,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_hwdevice_find_type_by_name",
+        "ordinal": 302,
+        "rva": 355536,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_hwdevice_get_hwframe_constraints",
+        "ordinal": 303,
+        "rva": 355648,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_hwdevice_get_type_name",
+        "ordinal": 304,
+        "rva": 355856,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_hwdevice_hwconfig_alloc",
+        "ordinal": 305,
+        "rva": 355888,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_hwdevice_iterate_types",
+        "ordinal": 306,
+        "rva": 209168,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_hwframe_constraints_free",
+        "ordinal": 307,
+        "rva": 355920,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_hwframe_ctx_alloc",
+        "ordinal": 308,
+        "rva": 355968,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_hwframe_ctx_create_derived",
+        "ordinal": 309,
+        "rva": 356256,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_hwframe_ctx_init",
+        "ordinal": 310,
+        "rva": 356848,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_hwframe_get_buffer",
+        "ordinal": 311,
+        "rva": 357248,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_hwframe_map",
+        "ordinal": 312,
+        "rva": 357968,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_hwframe_transfer_data",
+        "ordinal": 313,
+        "rva": 358384,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_hwframe_transfer_get_formats",
+        "ordinal": 314,
+        "rva": 358704,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_i2int",
+        "ordinal": 315,
+        "rva": 369168,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_iamf_audio_element_add_layer",
+        "ordinal": 316,
+        "rva": 359680,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_iamf_audio_element_alloc",
+        "ordinal": 317,
+        "rva": 359808,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_iamf_audio_element_free",
+        "ordinal": 318,
+        "rva": 359872,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_iamf_audio_element_get_class",
+        "ordinal": 319,
+        "rva": 360032,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_iamf_mix_presentation_add_submix",
+        "ordinal": 320,
+        "rva": 360048,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_iamf_mix_presentation_alloc",
+        "ordinal": 321,
+        "rva": 360176,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_iamf_mix_presentation_free",
+        "ordinal": 322,
+        "rva": 360240,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_iamf_mix_presentation_get_class",
+        "ordinal": 323,
+        "rva": 360512,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_iamf_param_definition_alloc",
+        "ordinal": 324,
+        "rva": 360528,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_iamf_param_definition_get_class",
+        "ordinal": 325,
+        "rva": 360912,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_iamf_submix_add_element",
+        "ordinal": 326,
+        "rva": 360928,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_iamf_submix_add_layout",
+        "ordinal": 327,
+        "rva": 361056,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_image_alloc",
+        "ordinal": 328,
+        "rva": 361184,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_image_check_sar",
+        "ordinal": 329,
+        "rva": 362096,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_image_check_size",
+        "ordinal": 330,
+        "rva": 362208,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_image_check_size2",
+        "ordinal": 331,
+        "rva": 362400,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_image_copy",
+        "ordinal": 332,
+        "rva": 362688,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_image_copy_plane",
+        "ordinal": 333,
+        "rva": 362912,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_image_copy_plane_uc_from",
+        "ordinal": 334,
+        "rva": 362944,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_image_copy_to_buffer",
+        "ordinal": 335,
+        "rva": 363056,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_image_copy_uc_from",
+        "ordinal": 336,
+        "rva": 363648,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_image_fill_arrays",
+        "ordinal": 337,
+        "rva": 363712,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_image_fill_black",
+        "ordinal": 338,
+        "rva": 363888,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_image_fill_color",
+        "ordinal": 339,
+        "rva": 364480,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_image_fill_linesizes",
+        "ordinal": 340,
+        "rva": 365360,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_image_fill_max_pixsteps",
+        "ordinal": 341,
+        "rva": 365968,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_image_fill_plane_sizes",
+        "ordinal": 342,
+        "rva": 366176,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_image_fill_pointers",
+        "ordinal": 343,
+        "rva": 366544,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_image_get_buffer_size",
+        "ordinal": 344,
+        "rva": 367104,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_image_get_linesize",
+        "ordinal": 345,
+        "rva": 367504,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_int2i",
+        "ordinal": 346,
+        "rva": 369216,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_int_list_length_for_size",
+        "ordinal": 347,
+        "rva": 770656,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_lfg_init",
+        "ordinal": 348,
+        "rva": 389600,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_lfg_init_from_data",
+        "ordinal": 349,
+        "rva": 389760,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_log",
+        "ordinal": 350,
+        "rva": 392544,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_log2",
+        "ordinal": 351,
+        "rva": 372080,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_log2_16bit",
+        "ordinal": 352,
+        "rva": 372080,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_log2_i",
+        "ordinal": 353,
+        "rva": 369296,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_log_default_callback",
+        "ordinal": 354,
+        "rva": 391648,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_log_format_line",
+        "ordinal": 355,
+        "rva": 392640,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_log_format_line2",
+        "ordinal": 356,
+        "rva": 392832,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_log_get_flags",
+        "ordinal": 357,
+        "rva": 393024,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_log_get_level",
+        "ordinal": 358,
+        "rva": 393040,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_log_once",
+        "ordinal": 359,
+        "rva": 393056,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_log_set_callback",
+        "ordinal": 360,
+        "rva": 393152,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_log_set_flags",
+        "ordinal": 361,
+        "rva": 393168,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_log_set_level",
+        "ordinal": 362,
+        "rva": 393184,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_lzo1x_decode",
+        "ordinal": 363,
+        "rva": 395744,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_malloc",
+        "ordinal": 364,
+        "rva": 406560,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_malloc_array",
+        "ordinal": 365,
+        "rva": 406896,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_mallocz",
+        "ordinal": 366,
+        "rva": 406960,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_mastering_display_metadata_alloc",
+        "ordinal": 367,
+        "rva": 397184,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_mastering_display_metadata_alloc_size",
+        "ordinal": 368,
+        "rva": 397328,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_mastering_display_metadata_create_side_data",
+        "ordinal": 369,
+        "rva": 397488,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_match_list",
+        "ordinal": 370,
+        "rva": 188960,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_match_name",
+        "ordinal": 371,
+        "rva": 189136,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_max_alloc",
+        "ordinal": 372,
+        "rva": 407024,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_md5_alloc",
+        "ordinal": 373,
+        "rva": 400256,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_md5_final",
+        "ordinal": 374,
+        "rva": 400272,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_md5_init",
+        "ordinal": 375,
+        "rva": 400640,
+        "section": ".text"
+      },
+      {
+        "kind": "DATA",
+        "name": "av_md5_size",
+        "ordinal": 376,
+        "rva": 1024728,
+        "section": ".rdata"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_md5_sum",
+        "ordinal": 377,
+        "rva": 400688,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_md5_update",
+        "ordinal": 378,
+        "rva": 401456,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_memcpy_backptr",
+        "ordinal": 379,
+        "rva": 407040,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_memdup",
+        "ordinal": 380,
+        "rva": 407680,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_mod_i",
+        "ordinal": 381,
+        "rva": 369440,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_mul_i",
+        "ordinal": 382,
+        "rva": 370992,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_mul_q",
+        "ordinal": 383,
+        "rva": 465968,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_murmur3_alloc",
+        "ordinal": 384,
+        "rva": 421968,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_murmur3_final",
+        "ordinal": 385,
+        "rva": 421984,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_murmur3_init",
+        "ordinal": 386,
+        "rva": 422240,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_murmur3_init_seeded",
+        "ordinal": 387,
+        "rva": 422304,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_murmur3_update",
+        "ordinal": 388,
+        "rva": 422352,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_nearer_q",
+        "ordinal": 389,
+        "rva": 466048,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_opt_child_class_iterate",
+        "ordinal": 390,
+        "rva": 422912,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_opt_child_next",
+        "ordinal": 391,
+        "rva": 422928,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_opt_copy",
+        "ordinal": 392,
+        "rva": 422960,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_opt_eval_double",
+        "ordinal": 393,
+        "rva": 423568,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_opt_eval_flags",
+        "ordinal": 394,
+        "rva": 423632,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_opt_eval_float",
+        "ordinal": 395,
+        "rva": 423696,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_opt_eval_int",
+        "ordinal": 396,
+        "rva": 423760,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_opt_eval_int64",
+        "ordinal": 397,
+        "rva": 423824,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_opt_eval_q",
+        "ordinal": 398,
+        "rva": 423888,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_opt_eval_uint",
+        "ordinal": 399,
+        "rva": 423952,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_opt_find",
+        "ordinal": 400,
+        "rva": 424016,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_opt_find2",
+        "ordinal": 401,
+        "rva": 424048,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_opt_flag_is_set",
+        "ordinal": 402,
+        "rva": 424496,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_opt_free",
+        "ordinal": 403,
+        "rva": 425008,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_opt_freep_ranges",
+        "ordinal": 404,
+        "rva": 425168,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_opt_get",
+        "ordinal": 405,
+        "rva": 425312,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_opt_get_array",
+        "ordinal": 406,
+        "rva": 425952,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_opt_get_array_size",
+        "ordinal": 407,
+        "rva": 427376,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_opt_get_chlayout",
+        "ordinal": 408,
+        "rva": 427776,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_opt_get_dict_val",
+        "ordinal": 409,
+        "rva": 428208,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_opt_get_double",
+        "ordinal": 410,
+        "rva": 428624,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_opt_get_image_size",
+        "ordinal": 411,
+        "rva": 428752,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_opt_get_int",
+        "ordinal": 412,
+        "rva": 429200,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_opt_get_key_value",
+        "ordinal": 413,
+        "rva": 429360,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_opt_get_pixel_fmt",
+        "ordinal": 414,
+        "rva": 429664,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_opt_get_q",
+        "ordinal": 415,
+        "rva": 429712,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_opt_get_sample_fmt",
+        "ordinal": 416,
+        "rva": 429952,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_opt_get_video_rate",
+        "ordinal": 417,
+        "rva": 429712,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_opt_is_set_to_default",
+        "ordinal": 418,
+        "rva": 430000,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_opt_is_set_to_default_by_name",
+        "ordinal": 419,
+        "rva": 431136,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_opt_next",
+        "ordinal": 420,
+        "rva": 431216,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_opt_ptr",
+        "ordinal": 421,
+        "rva": 431280,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_opt_query_ranges",
+        "ordinal": 422,
+        "rva": 431392,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_opt_query_ranges_default",
+        "ordinal": 423,
+        "rva": 431472,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_opt_serialize",
+        "ordinal": 424,
+        "rva": 432080,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_opt_set",
+        "ordinal": 425,
+        "rva": 432336,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_opt_set_array",
+        "ordinal": 426,
+        "rva": 432480,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_opt_set_bin",
+        "ordinal": 427,
+        "rva": 434416,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_opt_set_chlayout",
+        "ordinal": 428,
+        "rva": 434624,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_opt_set_defaults",
+        "ordinal": 429,
+        "rva": 434720,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_opt_set_defaults2",
+        "ordinal": 430,
+        "rva": 434736,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_opt_set_dict",
+        "ordinal": 431,
+        "rva": 434752,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_opt_set_dict2",
+        "ordinal": 432,
+        "rva": 435280,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_opt_set_dict_val",
+        "ordinal": 433,
+        "rva": 435680,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_opt_set_double",
+        "ordinal": 434,
+        "rva": 435776,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_opt_set_from_string",
+        "ordinal": 435,
+        "rva": 435888,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_opt_set_image_size",
+        "ordinal": 436,
+        "rva": 436912,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_opt_set_int",
+        "ordinal": 437,
+        "rva": 437088,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_opt_set_pixel_fmt",
+        "ordinal": 438,
+        "rva": 437216,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_opt_set_q",
+        "ordinal": 439,
+        "rva": 437264,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_opt_set_sample_fmt",
+        "ordinal": 440,
+        "rva": 437392,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_opt_set_video_rate",
+        "ordinal": 441,
+        "rva": 437440,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_opt_show2",
+        "ordinal": 442,
+        "rva": 437568,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_parse_color",
+        "ordinal": 443,
+        "rva": 452896,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_parse_cpu_caps",
+        "ordinal": 444,
+        "rva": 243456,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_parse_ratio",
+        "ordinal": 445,
+        "rva": 453648,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_parse_time",
+        "ordinal": 446,
+        "rva": 453872,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_parse_video_rate",
+        "ordinal": 447,
+        "rva": 455216,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_parse_video_size",
+        "ordinal": 448,
+        "rva": 455744,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_pix_fmt_count_planes",
+        "ordinal": 449,
+        "rva": 459504,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_pix_fmt_desc_get",
+        "ordinal": 450,
+        "rva": 459712,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_pix_fmt_desc_get_id",
+        "ordinal": 451,
+        "rva": 459744,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_pix_fmt_desc_next",
+        "ordinal": 452,
+        "rva": 459808,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_pix_fmt_get_chroma_sub_sample",
+        "ordinal": 453,
+        "rva": 459936,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_pix_fmt_swap_endianness",
+        "ordinal": 454,
+        "rva": 459984,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_pixelutils_get_sad_fn",
+        "ordinal": 455,
+        "rva": 464000,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_q2intfloat",
+        "ordinal": 456,
+        "rva": 466352,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_random_bytes",
+        "ordinal": 457,
+        "rva": 464144,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_rc4_alloc",
+        "ordinal": 458,
+        "rva": 467376,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_rc4_crypt",
+        "ordinal": 459,
+        "rva": 467392,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_rc4_init",
+        "ordinal": 460,
+        "rva": 467520,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_read_image_line",
+        "ordinal": 461,
+        "rva": 460256,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_read_image_line2",
+        "ordinal": 462,
+        "rva": 460976,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_realloc",
+        "ordinal": 463,
+        "rva": 407776,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_realloc_array",
+        "ordinal": 464,
+        "rva": 408192,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_realloc_f",
+        "ordinal": 465,
+        "rva": 408256,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_reallocp",
+        "ordinal": 466,
+        "rva": 408384,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_reallocp_array",
+        "ordinal": 467,
+        "rva": 408736,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_reduce",
+        "ordinal": 468,
+        "rva": 466688,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_refstruct_alloc_ext_c",
+        "ordinal": 469,
+        "rva": 468240,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_refstruct_exclusive",
+        "ordinal": 470,
+        "rva": 468368,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_refstruct_pool_alloc",
+        "ordinal": 471,
+        "rva": 468384,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_refstruct_pool_alloc_ext_c",
+        "ordinal": 472,
+        "rva": 468640,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_refstruct_pool_get",
+        "ordinal": 473,
+        "rva": 468944,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_refstruct_ref",
+        "ordinal": 474,
+        "rva": 469216,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_refstruct_ref_c",
+        "ordinal": 475,
+        "rva": 469216,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_refstruct_replace",
+        "ordinal": 476,
+        "rva": 469232,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_refstruct_unref",
+        "ordinal": 477,
+        "rva": 469360,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_rescale",
+        "ordinal": 478,
+        "rva": 398912,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_rescale_delta",
+        "ordinal": 479,
+        "rva": 398928,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_rescale_q",
+        "ordinal": 480,
+        "rva": 399536,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_rescale_q_rnd",
+        "ordinal": 481,
+        "rva": 399584,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_rescale_rnd",
+        "ordinal": 482,
+        "rva": 399632,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_ripemd_alloc",
+        "ordinal": 483,
+        "rva": 473040,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_ripemd_final",
+        "ordinal": 484,
+        "rva": 473056,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_ripemd_init",
+        "ordinal": 485,
+        "rva": 473552,
+        "section": ".text"
+      },
+      {
+        "kind": "DATA",
+        "name": "av_ripemd_size",
+        "ordinal": 486,
+        "rva": 1069232,
+        "section": ".rdata"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_ripemd_update",
+        "ordinal": 487,
+        "rva": 473744,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_sample_fmt_is_planar",
+        "ordinal": 488,
+        "rva": 492384,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_samples_alloc",
+        "ordinal": 489,
+        "rva": 492416,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_samples_alloc_array_and_samples",
+        "ordinal": 490,
+        "rva": 492736,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_samples_copy",
+        "ordinal": 491,
+        "rva": 493184,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_samples_fill_arrays",
+        "ordinal": 492,
+        "rva": 493488,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_samples_get_buffer_size",
+        "ordinal": 493,
+        "rva": 493904,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_samples_set_silence",
+        "ordinal": 494,
+        "rva": 494160,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_set_options_string",
+        "ordinal": 495,
+        "rva": 437680,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_sha512_alloc",
+        "ordinal": 496,
+        "rva": 510752,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_sha512_final",
+        "ordinal": 497,
+        "rva": 510768,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_sha512_init",
+        "ordinal": 498,
+        "rva": 511216,
+        "section": ".text"
+      },
+      {
+        "kind": "DATA",
+        "name": "av_sha512_size",
+        "ordinal": 499,
+        "rva": 1069520,
+        "section": ".rdata"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_sha512_update",
+        "ordinal": 500,
+        "rva": 511872,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_sha_alloc",
+        "ordinal": 501,
+        "rva": 494384,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_sha_final",
+        "ordinal": 502,
+        "rva": 494400,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_sha_init",
+        "ordinal": 503,
+        "rva": 494896,
+        "section": ".text"
+      },
+      {
+        "kind": "DATA",
+        "name": "av_sha_size",
+        "ordinal": 504,
+        "rva": 1069516,
+        "section": ".rdata"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_sha_update",
+        "ordinal": 505,
+        "rva": 495152,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_shr_i",
+        "ordinal": 506,
+        "rva": 371472,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_size_mult",
+        "ordinal": 507,
+        "rva": 408880,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_small_strptime",
+        "ordinal": 508,
+        "rva": 455936,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_spherical_alloc",
+        "ordinal": 509,
+        "rva": 540112,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_spherical_from_name",
+        "ordinal": 510,
+        "rva": 540176,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_spherical_projection_name",
+        "ordinal": 511,
+        "rva": 540288,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_spherical_tile_bounds",
+        "ordinal": 512,
+        "rva": 540320,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_sscanf",
+        "ordinal": 513,
+        "rva": 178304,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_stereo3d_alloc",
+        "ordinal": 514,
+        "rva": 540480,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_stereo3d_alloc_size",
+        "ordinal": 515,
+        "rva": 540544,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_stereo3d_create_side_data",
+        "ordinal": 516,
+        "rva": 540624,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_stereo3d_from_name",
+        "ordinal": 517,
+        "rva": 540720,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_stereo3d_primary_eye_from_name",
+        "ordinal": 518,
+        "rva": 540832,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_stereo3d_primary_eye_name",
+        "ordinal": 519,
+        "rva": 540944,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_stereo3d_type_name",
+        "ordinal": 520,
+        "rva": 540976,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_stereo3d_view_from_name",
+        "ordinal": 521,
+        "rva": 541008,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_stereo3d_view_name",
+        "ordinal": 522,
+        "rva": 541120,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_strcasecmp",
+        "ordinal": 523,
+        "rva": 189440,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_strdup",
+        "ordinal": 524,
+        "rva": 408944,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_strerror",
+        "ordinal": 525,
+        "rva": 267344,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_strireplace",
+        "ordinal": 526,
+        "rva": 189536,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_stristart",
+        "ordinal": 527,
+        "rva": 189888,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_stristr",
+        "ordinal": 528,
+        "rva": 190000,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_strlcat",
+        "ordinal": 529,
+        "rva": 190144,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_strlcatf",
+        "ordinal": 530,
+        "rva": 190288,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_strlcpy",
+        "ordinal": 531,
+        "rva": 190432,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_strncasecmp",
+        "ordinal": 532,
+        "rva": 190496,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_strndup",
+        "ordinal": 533,
+        "rva": 409040,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_strnstr",
+        "ordinal": 534,
+        "rva": 190592,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_strstart",
+        "ordinal": 535,
+        "rva": 190704,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_strtod",
+        "ordinal": 536,
+        "rva": 269232,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_strtok",
+        "ordinal": 537,
+        "rva": 190752,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_sub_i",
+        "ordinal": 538,
+        "rva": 371872,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_sub_q",
+        "ordinal": 539,
+        "rva": 467280,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_tdrdi_alloc",
+        "ordinal": 540,
+        "rva": 541152,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_tea_alloc",
+        "ordinal": 541,
+        "rva": 541264,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_tea_crypt",
+        "ordinal": 542,
+        "rva": 541280,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_tea_init",
+        "ordinal": 543,
+        "rva": 541872,
+        "section": ".text"
+      },
+      {
+        "kind": "DATA",
+        "name": "av_tea_size",
+        "ordinal": 544,
+        "rva": 1071456,
+        "section": ".rdata"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_thread_message_flush",
+        "ordinal": 545,
+        "rva": 542208,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_thread_message_queue_alloc",
+        "ordinal": 546,
+        "rva": 542320,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_thread_message_queue_free",
+        "ordinal": 547,
+        "rva": 542512,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_thread_message_queue_nb_elems",
+        "ordinal": 548,
+        "rva": 542656,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_thread_message_queue_recv",
+        "ordinal": 549,
+        "rva": 542720,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_thread_message_queue_send",
+        "ordinal": 550,
+        "rva": 542896,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_thread_message_queue_set_err_recv",
+        "ordinal": 551,
+        "rva": 543072,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_thread_message_queue_set_err_send",
+        "ordinal": 552,
+        "rva": 543152,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_thread_message_queue_set_free_func",
+        "ordinal": 553,
+        "rva": 322864,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_timecode_adjust_ntsc_framenum2",
+        "ordinal": 554,
+        "rva": 543488,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_timecode_check_frame_rate",
+        "ordinal": 555,
+        "rva": 543616,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_timecode_get_smpte",
+        "ordinal": 556,
+        "rva": 543712,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_timecode_get_smpte_from_framenum",
+        "ordinal": 557,
+        "rva": 544160,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_timecode_init",
+        "ordinal": 558,
+        "rva": 544384,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_timecode_init_from_components",
+        "ordinal": 559,
+        "rva": 544480,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_timecode_init_from_string",
+        "ordinal": 560,
+        "rva": 544736,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_timecode_make_mpeg_tc_string",
+        "ordinal": 561,
+        "rva": 545136,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_timecode_make_smpte_tc_string",
+        "ordinal": 562,
+        "rva": 545248,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_timecode_make_smpte_tc_string2",
+        "ordinal": 563,
+        "rva": 545408,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_timecode_make_string",
+        "ordinal": 564,
+        "rva": 545552,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_timegm",
+        "ordinal": 565,
+        "rva": 457072,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_tree_destroy",
+        "ordinal": 566,
+        "rva": 546832,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_tree_enumerate",
+        "ordinal": 567,
+        "rva": 546880,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_tree_find",
+        "ordinal": 568,
+        "rva": 547040,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_tree_insert",
+        "ordinal": 569,
+        "rva": 547184,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_tree_node_alloc",
+        "ordinal": 570,
+        "rva": 547808,
+        "section": ".text"
+      },
+      {
+        "kind": "DATA",
+        "name": "av_tree_node_size",
+        "ordinal": 571,
+        "rva": 1071840,
+        "section": ".rdata"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_ts_make_time_string2",
+        "ordinal": 572,
+        "rva": 546496,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_twofish_alloc",
+        "ordinal": 573,
+        "rva": 547824,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_twofish_crypt",
+        "ordinal": 574,
+        "rva": 547840,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_twofish_init",
+        "ordinal": 575,
+        "rva": 548080,
+        "section": ".text"
+      },
+      {
+        "kind": "DATA",
+        "name": "av_twofish_size",
+        "ordinal": 576,
+        "rva": 1071856,
+        "section": ".rdata"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_tx_init",
+        "ordinal": 577,
+        "rva": 558176,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_tx_uninit",
+        "ordinal": 578,
+        "rva": 558288,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_usleep",
+        "ordinal": 579,
+        "rva": 543456,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_utf8_decode",
+        "ordinal": 580,
+        "rva": 190912,
+        "section": ".text"
+      },
+      {
+        "kind": "DATA",
+        "name": "av_util_ffversion",
+        "ordinal": 581,
+        "rva": 1108152,
+        "section": ".rdata"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_uuid_parse",
+        "ordinal": 582,
+        "rva": 770848,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_uuid_parse_range",
+        "ordinal": 583,
+        "rva": 771088,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_uuid_unparse",
+        "ordinal": 584,
+        "rva": 771312,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_uuid_urn_parse",
+        "ordinal": 585,
+        "rva": 771872,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_vbprintf",
+        "ordinal": 586,
+        "rva": 197648,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_version_info",
+        "ordinal": 587,
+        "rva": 772144,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_video_enc_params_alloc",
+        "ordinal": 588,
+        "rva": 772208,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_video_enc_params_create_side_data",
+        "ordinal": 589,
+        "rva": 772304,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_video_hint_alloc",
+        "ordinal": 590,
+        "rva": 772496,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_video_hint_create_side_data",
+        "ordinal": 591,
+        "rva": 772624,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_vk_frame_alloc",
+        "ordinal": 592,
+        "rva": 209168,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_vkfmt_from_pixfmt",
+        "ordinal": 593,
+        "rva": 209168,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_vlog",
+        "ordinal": 594,
+        "rva": 393200,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_write_image_line",
+        "ordinal": 595,
+        "rva": 461664,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_write_image_line2",
+        "ordinal": 596,
+        "rva": 461744,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_xtea_alloc",
+        "ordinal": 597,
+        "rva": 776640,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_xtea_crypt",
+        "ordinal": 598,
+        "rva": 776656,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_xtea_init",
+        "ordinal": 599,
+        "rva": 776704,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_xtea_le_crypt",
+        "ordinal": 600,
+        "rva": 776736,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "av_xtea_le_init",
+        "ordinal": 601,
+        "rva": 776784,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avpriv_alloc_fixed_dsp",
+        "ordinal": 602,
+        "rva": 327120,
+        "section": ".text"
+      },
+      {
+        "kind": "DATA",
+        "name": "avpriv_cga_font",
+        "ordinal": 603,
+        "rva": 1116816,
+        "section": ".rdata"
+      },
+      {
+        "kind": "CODE",
+        "name": "avpriv_cga_font_get",
+        "ordinal": 604,
+        "rva": 776608,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avpriv_emms_asm",
+        "ordinal": 605,
+        "rva": 5216,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avpriv_float_dsp_alloc",
+        "ordinal": 606,
+        "rva": 328976,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avpriv_init_lls",
+        "ordinal": 607,
+        "rva": 389968,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avpriv_report_missing_feature",
+        "ordinal": 608,
+        "rva": 393264,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avpriv_request_sample",
+        "ordinal": 609,
+        "rva": 393392,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avpriv_set_systematic_pal2",
+        "ordinal": 610,
+        "rva": 367808,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avpriv_slicethread_create",
+        "ordinal": 611,
+        "rva": 538544,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avpriv_slicethread_execute",
+        "ordinal": 612,
+        "rva": 539136,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avpriv_slicethread_free",
+        "ordinal": 613,
+        "rva": 539568,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avpriv_solve_lls",
+        "ordinal": 614,
+        "rva": 390048,
+        "section": ".text"
+      },
+      {
+        "kind": "DATA",
+        "name": "avpriv_vga16_font",
+        "ordinal": 615,
+        "rva": 1118864,
+        "section": ".rdata"
+      },
+      {
+        "kind": "CODE",
+        "name": "avpriv_vga16_font_get",
+        "ordinal": 616,
+        "rva": 776624,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avutil_configuration",
+        "ordinal": 617,
+        "rva": 772160,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avutil_license",
+        "ordinal": 618,
+        "rva": 772176,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "avutil_version",
+        "ordinal": 619,
+        "rva": 772192,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_av_buffer_cow_sizes_v1",
+        "ordinal": 620,
+        "rva": 203728,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_av_buffer_create_owned_v1",
+        "ordinal": 621,
+        "rva": 203808,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_av_buffer_frame_property_sizes_v1",
+        "ordinal": 622,
+        "rva": 204256,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_av_buffer_packet_alloc_v1",
+        "ordinal": 623,
+        "rva": 204352,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_av_buffer_packet_owner_v1",
+        "ordinal": 624,
+        "rva": 204752,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_av_buffer_packet_successor_sizes_v1",
+        "ordinal": 625,
+        "rva": 204880,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_av_buffer_packet_successor_v1",
+        "ordinal": 626,
+        "rva": 204960,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_av_buffer_pool_init2_owned_v1",
+        "ordinal": 627,
+        "rva": 205520,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_av_buffer_pool_sizes_v1",
+        "ordinal": 628,
+        "rva": 205968,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_av_buffer_reference_sizes_v1",
+        "ordinal": 629,
+        "rva": 206032,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_av_opt_defaults_without_dump_separator_v1",
+        "ordinal": 630,
+        "rva": 439632,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_av_refstruct_alloc_owned_v1",
+        "ordinal": 631,
+        "rva": 469456,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_av_refstruct_sizes_v1",
+        "ordinal": 632,
+        "rva": 470016,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_demux_fast_realloc_v1",
+        "ordinal": 633,
+        "rva": 413760,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_demux_free_v1",
+        "ordinal": 634,
+        "rva": 414016,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_demux_freep_v1",
+        "ordinal": 635,
+        "rva": 414272,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_demux_malloc_array_v1",
+        "ordinal": 636,
+        "rva": 414528,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_demux_realloc_array_v1",
+        "ordinal": 637,
+        "rva": 414656,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_fast_malloc_owned_v1",
+        "ordinal": 638,
+        "rva": 414784,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_flac_control_buffer_create_v1",
+        "ordinal": 639,
+        "rva": 207888,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_flac_control_pool_init_v1",
+        "ordinal": 640,
+        "rva": 208464,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_flac_control_sizes_v1",
+        "ordinal": 641,
+        "rva": 208976,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_flac_frame_pool_alloc_v1",
+        "ordinal": 642,
+        "rva": 470096,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_flac_frame_pool_sizes_v1",
+        "ordinal": 643,
+        "rva": 470880,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_frame_array_control_v1",
+        "ordinal": 644,
+        "rva": 535920,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_frame_array_sizes_v1",
+        "ordinal": 645,
+        "rva": 536032,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_frame_array_view_v1",
+        "ordinal": 646,
+        "rva": 536128,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_frame_property_new_v1",
+        "ordinal": 647,
+        "rva": 537520,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_frame_property_sizes_v1",
+        "ordinal": 648,
+        "rva": 537776,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_frame_property_view_v1",
+        "ordinal": 649,
+        "rva": 537872,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_heap_external_cancel_v1",
+        "ordinal": 650,
+        "rva": 414864,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_heap_external_commit_v1",
+        "ordinal": 651,
+        "rva": 415120,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_heap_external_credit_v1",
+        "ordinal": 652,
+        "rva": 415312,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_heap_external_reserve_v1",
+        "ordinal": 653,
+        "rva": 415472,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_heap_stats_v1",
+        "ordinal": 654,
+        "rva": 415632,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_heap_task_begin_v1",
+        "ordinal": 655,
+        "rva": 416096,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_heap_task_end_v1",
+        "ordinal": 656,
+        "rva": 416272,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_idx_call_v1",
+        "ordinal": 657,
+        "rva": 416400,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_idx_duration_v1",
+        "ordinal": 658,
+        "rva": 416480,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_idx_fast_v1",
+        "ordinal": 659,
+        "rva": 416688,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_idx_free_v1",
+        "ordinal": 660,
+        "rva": 417440,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_idx_freep_v1",
+        "ordinal": 661,
+        "rva": 417984,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_idx_fresh_v1",
+        "ordinal": 662,
+        "rva": 418544,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_idx_reallocp_v1",
+        "ordinal": 663,
+        "rva": 419808,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_mov_control_buffer_create_v1",
+        "ordinal": 664,
+        "rva": 209696,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_mov_control_pool_init_v1",
+        "ordinal": 665,
+        "rva": 210272,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_mov_control_sizes_v1",
+        "ordinal": 666,
+        "rva": 210784,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_mov_frame_pool_alloc_v1",
+        "ordinal": 667,
+        "rva": 470976,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_mov_frame_pool_sizes_v1",
+        "ordinal": 668,
+        "rva": 470880,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_reqopt_apply_global_v1",
+        "ordinal": 669,
+        "rva": 294240,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_reqopt_apply_mov_bool_v1",
+        "ordinal": 670,
+        "rva": 295440,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_reqopt_bootstrap_v1",
+        "ordinal": 671,
+        "rva": 296464,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_reqopt_copy_v1",
+        "ordinal": 672,
+        "rva": 296672,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_reqopt_dict_sizes_v1",
+        "ordinal": 673,
+        "rva": 263808,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_reqopt_finish_v1",
+        "ordinal": 674,
+        "rva": 297008,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_reqopt_free_v1",
+        "ordinal": 675,
+        "rva": 297216,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_reqopt_move_residual_v1",
+        "ordinal": 676,
+        "rva": 297552,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_reqopt_set_literal_v1",
+        "ordinal": 677,
+        "rva": 298128,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_stream_alloc_v1",
+        "ordinal": 678,
+        "rva": 421440,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_stream_credit_v1",
+        "ordinal": 679,
+        "rva": 421872,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_stream_snapshot_v1",
+        "ordinal": 680,
+        "rva": 421936,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_wv_array_alloc_v1",
+        "ordinal": 681,
+        "rva": 340512,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_wv_array_sizes_v1",
+        "ordinal": 682,
+        "rva": 342848,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_wv_array_view_v1",
+        "ordinal": 683,
+        "rva": 343216,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_wv_control_buffer_create_v1",
+        "ordinal": 684,
+        "rva": 212144,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_wv_control_pool_init_v1",
+        "ordinal": 685,
+        "rva": 212720,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_wv_control_sizes_v1",
+        "ordinal": 686,
+        "rva": 213232,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_wv_frame_pool_alloc_v1",
+        "ordinal": 687,
+        "rva": 471872,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kp_wv_frame_pool_sizes_v1",
+        "ordinal": 688,
+        "rva": 470880,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpt_after_init",
+        "ordinal": 689,
+        "rva": 373280,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpt_array_alloc",
+        "ordinal": 690,
+        "rva": 373840,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpt_array_free",
+        "ordinal": 691,
+        "rva": 373968,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpt_array_nodes",
+        "ordinal": 692,
+        "rva": 374016,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpt_buffer_alloc",
+        "ordinal": 693,
+        "rva": 374448,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpt_buffer_array",
+        "ordinal": 694,
+        "rva": 374720,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpt_buffer_free",
+        "ordinal": 695,
+        "rva": 375072,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpt_call_begin",
+        "ordinal": 696,
+        "rva": 375248,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpt_call_end",
+        "ordinal": 697,
+        "rva": 375792,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpt_candidate_begin",
+        "ordinal": 698,
+        "rva": 376336,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpt_candidate_end",
+        "ordinal": 699,
+        "rva": 376960,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpt_codelets",
+        "ordinal": 700,
+        "rva": 563248,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpt_conversion_alloc",
+        "ordinal": 701,
+        "rva": 377472,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpt_conversion_free",
+        "ordinal": 702,
+        "rva": 377568,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpt_emit",
+        "ordinal": 703,
+        "rva": 377648,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpt_event",
+        "ordinal": 704,
+        "rva": 377792,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpt_fault",
+        "ordinal": 705,
+        "rva": 377952,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpt_footer_serial",
+        "ordinal": 706,
+        "rva": 378416,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpt_healthy",
+        "ordinal": 707,
+        "rva": 378448,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpt_match_free",
+        "ordinal": 708,
+        "rva": 378928,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpt_match_realloc",
+        "ordinal": 709,
+        "rva": 379616,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpt_observe_boundary",
+        "ordinal": 710,
+        "rva": 250336,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpt_observe_collision",
+        "ordinal": 711,
+        "rva": 250336,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpt_observe_identity",
+        "ordinal": 712,
+        "rva": 250336,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpt_observe_reset",
+        "ordinal": 713,
+        "rva": 250336,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpt_offsets",
+        "ordinal": 714,
+        "rva": 389264,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpt_reset_done",
+        "ordinal": 715,
+        "rva": 381888,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpt_root_begin",
+        "ordinal": 716,
+        "rva": 382512,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpt_root_finish",
+        "ordinal": 717,
+        "rva": 383184,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpt_root_free",
+        "ordinal": 718,
+        "rva": 383712,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpt_sizes",
+        "ordinal": 719,
+        "rva": 383920,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpt_test_choice",
+        "ordinal": 720,
+        "rva": 250336,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpt_test_configure",
+        "ordinal": 721,
+        "rva": 384144,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpt_test_event",
+        "ordinal": 722,
+        "rva": 384176,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpt_test_filter",
+        "ordinal": 723,
+        "rva": 209168,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpt_test_mode",
+        "ordinal": 724,
+        "rva": 209168,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpt_test_numeric",
+        "ordinal": 725,
+        "rva": 384256,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpt_test_reset_stats",
+        "ordinal": 726,
+        "rva": 250336,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpt_test_stats",
+        "ordinal": 727,
+        "rva": 385328,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpt_test_work",
+        "ordinal": 728,
+        "rva": 385376,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpt_tx_init_owned",
+        "ordinal": 729,
+        "rva": 567328,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpt_tx_uninit",
+        "ordinal": 730,
+        "rva": 558288,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpx_util_advance_v1",
+        "ordinal": 731,
+        "rva": 298496,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpx_util_attach_v1",
+        "ordinal": 732,
+        "rva": 299456,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpx_util_bool_one_v1",
+        "ordinal": 733,
+        "rva": 440928,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpx_util_bootstrap_v1",
+        "ordinal": 734,
+        "rva": 300240,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpx_util_callback_stats_v1",
+        "ordinal": 735,
+        "rva": 300560,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpx_util_cancel_claim_v1",
+        "ordinal": 736,
+        "rva": 300880,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpx_util_cap_invoke_v1",
+        "ordinal": 737,
+        "rva": 301056,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpx_util_cap_layout_v1",
+        "ordinal": 738,
+        "rva": 302064,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpx_util_claim_v1",
+        "ordinal": 739,
+        "rva": 302160,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpx_util_diag_v1",
+        "ordinal": 740,
+        "rva": 302848,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpx_util_end_v1",
+        "ordinal": 741,
+        "rva": 303200,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpx_util_finish_v1",
+        "ordinal": 742,
+        "rva": 303536,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpx_util_format_abort_v1",
+        "ordinal": 743,
+        "rva": 303552,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpx_util_format_api_layout_v1",
+        "ordinal": 744,
+        "rva": 303744,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpx_util_format_apply_v1",
+        "ordinal": 745,
+        "rva": 303840,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpx_util_format_apply_v2",
+        "ordinal": 746,
+        "rva": 303920,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpx_util_format_outputs_v1",
+        "ordinal": 747,
+        "rva": 305024,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpx_util_format_prepare_v1",
+        "ordinal": 748,
+        "rva": 305472,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpx_util_guard_cost_v1",
+        "ordinal": 749,
+        "rva": 306960,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpx_util_guard_stats_v1",
+        "ordinal": 750,
+        "rva": 308112,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpx_util_init_v1",
+        "ordinal": 751,
+        "rva": 308592,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpx_util_layout_v1",
+        "ordinal": 752,
+        "rva": 308976,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpx_util_lookup_v1",
+        "ordinal": 753,
+        "rva": 309136,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpx_util_open_authorize_url_v1",
+        "ordinal": 754,
+        "rva": 309808,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpx_util_open_authorize_v1",
+        "ordinal": 755,
+        "rva": 310896,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpx_util_open_cancel_v1",
+        "ordinal": 756,
+        "rva": 311776,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpx_util_open_end_v1",
+        "ordinal": 757,
+        "rva": 311952,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpx_util_open_enter_v1",
+        "ordinal": 758,
+        "rva": 312112,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpx_util_open_stage_v1",
+        "ordinal": 759,
+        "rva": 312384,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpx_util_open_stats_v1",
+        "ordinal": 760,
+        "rva": 312784,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpx_util_owned_api_invoke_v1",
+        "ordinal": 761,
+        "rva": 313120,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpx_util_owned_api_layout_v1",
+        "ordinal": 762,
+        "rva": 314144,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpx_util_owned_inspect_v1",
+        "ordinal": 763,
+        "rva": 314240,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpx_util_owned_sizes_v1",
+        "ordinal": 764,
+        "rva": 314736,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpx_util_owned_v1",
+        "ordinal": 765,
+        "rva": 314928,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpx_util_readback_v1",
+        "ordinal": 766,
+        "rva": 317328,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "kpx_util_retire_v1",
+        "ordinal": 767,
+        "rva": 317712,
+        "section": ".text"
+      }
+    ],
+    "library_sha256": "5A5F6223AE647F16D0E8F2CDF0C25BE5973457A3B4590AC4CB1C75593FAEB68B"
+  },
+  {
+    "audit": {
+      "code": 22,
+      "data": 1,
+      "exports": 23,
+      "method": "bounded short COFF import entries; independent linker/index/consumer checks required"
+    },
+    "dll": "swresample-6.dll",
+    "dll_sha256": "E7122DD9915B6D97CCD0610699C26C3E88C9D0D2268A431D456DEBB0C644319A",
+    "exports": [
+      {
+        "kind": "CODE",
+        "name": "swr_alloc",
+        "ordinal": 1,
+        "rva": 46080,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "swr_alloc_set_opts2",
+        "ordinal": 2,
+        "rva": 79392,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "swr_build_matrix2",
+        "ordinal": 3,
+        "rva": 55824,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "swr_close",
+        "ordinal": 4,
+        "rva": 79872,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "swr_config_frame",
+        "ordinal": 5,
+        "rva": 88368,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "swr_convert",
+        "ordinal": 6,
+        "rva": 79888,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "swr_convert_frame",
+        "ordinal": 7,
+        "rva": 88704,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "swr_drop_output",
+        "ordinal": 8,
+        "rva": 83152,
+        "section": ".text"
+      },
+      {
+        "kind": "DATA",
+        "name": "swr_ffversion",
+        "ordinal": 9,
+        "rva": 175112,
+        "section": ".rdata"
+      },
+      {
+        "kind": "CODE",
+        "name": "swr_free",
+        "ordinal": 10,
+        "rva": 83264,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "swr_get_class",
+        "ordinal": 11,
+        "rva": 46160,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "swr_get_delay",
+        "ordinal": 12,
+        "rva": 83376,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "swr_get_out_samples",
+        "ordinal": 13,
+        "rva": 83440,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "swr_init",
+        "ordinal": 14,
+        "rva": 83616,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "swr_inject_silence",
+        "ordinal": 15,
+        "rva": 86272,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "swr_is_initialized",
+        "ordinal": 16,
+        "rva": 86752,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "swr_next_pts",
+        "ordinal": 17,
+        "rva": 86768,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "swr_set_channel_mapping",
+        "ordinal": 18,
+        "rva": 87648,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "swr_set_compensation",
+        "ordinal": 19,
+        "rva": 87680,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "swr_set_matrix",
+        "ordinal": 20,
+        "rva": 57168,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "swresample_configuration",
+        "ordinal": 21,
+        "rva": 89536,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "swresample_license",
+        "ordinal": 22,
+        "rva": 89552,
+        "section": ".text"
+      },
+      {
+        "kind": "CODE",
+        "name": "swresample_version",
+        "ordinal": 23,
+        "rva": 89568,
+        "section": ".text"
+      }
+    ],
+    "library_sha256": "F0C09CB5C8EC64C1282DA3B3AF75FEA7A79DA7C38CDB49305809232991A92BA7"
+  }
+]

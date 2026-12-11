@@ -1,0 +1,83 @@
+// Copyright © SixtyFPS GmbH <info@slint.dev>
+// SPDX-License-Identifier: GPL-3.0-only
+// Vertical presentation/input adapted from Slint 1.18.1 fluent/scrollview.slint.
+// Same palette, geometry and arrow SVGs; wheel is an explicit owner intent.
+// No widget-private state or second logical scrolling/animation owner.
+import { Palette } from "std-widgets.slint";
+
+component ScrollArrow inherits TouchArea {
+    in property <image> icon;
+    in property <duration> motion;
+    width:8px;height:6px;
+    icon-image := Image {
+        x:(parent.width - self.width)/2;y:(parent.height - self.height)/2;
+        width:parent.width;
+        height:self.width*0.75;source:root.icon;
+        colorize:Palette.border;
+        animate colorize {duration:root.motion;}
+        animate width,height {duration:root.motion;easing:ease-out;}
+        accessible-role:none;
+    }
+    states [
+        pressed when root.pressed : {opacity:1;icon-image.width:root.width - 2px;}
+        hover when root.has-hover : {opacity:1;icon-image.colorize:Palette.foreground == #ffffff ? #ffffffc9 : #00000099;}
+    ]
+}
+
+export component LyricScrollBar inherits Rectangle {
+    in property <bool> enabled:true;
+    in property <bool> motion-allowed:true;
+    in property <int> motion-speed;
+    in property <float> position;
+    in property <float> content-height;
+    in property <float> page-size;
+    callback wheel(float);
+    callback positioned(float);
+    private property <float> maximum:max(0,root.content-height - root.page-size);
+    private property <duration> motion:!root.motion-allowed || root.motion-speed==3 ? 0ms : 150ms;
+    private property <length> track:max(0px,root.height - 32px);
+    private property <length> size:root.enabled && touch.has-hover ? 6px : 2px;
+    private property <length> thumb-height:root.maximum<=0 ? 0px : max(min(16px,root.height),root.track * root.page-size / max(1,root.content-height));
+    private property <length> thumb-travel:max(0px,root.track - root.thumb-height);
+    out property <length> thumb-top:16px + root.thumb-travel*clamp(root.position/max(1,root.maximum),0,1);
+    out property <length> thumb-extent:root.thumb-height;
+    width:14px;clip:true;border-width:1px;border-radius:7px;
+    background:root.enabled && touch.has-hover ? Palette.alternate-background : transparent;
+    animate size {duration:root.motion;easing:ease-out;}
+    Rectangle {
+        x:root.width - 4px - self.width;y:root.thumb-top;
+        width:root.size;height:root.thumb-height;border-radius:self.width/2;
+        background:Palette.border;accessible-role:none;
+        animate width,height {duration:root.motion;easing:ease-out;}
+    }
+    touch := TouchArea {
+        width:parent.width;height:parent.height;
+        private property <length> press-y;
+        private property <float> press-value;
+        private property <float> press-maximum;
+        private property <length> press-travel;
+        public function anchor() {self.press-y=self.mouse-y;self.press-value=root.position;self.press-maximum=root.maximum;self.press-travel=root.thumb-travel;}
+        pointer-event(event)=>{if root.enabled && event.kind==PointerEventKind.down && event.button==PointerEventButton.left {self.anchor();}}
+        moved=>{
+            if root.enabled && self.pressed {
+                if self.press-maximum!=root.maximum || self.press-travel!=root.thumb-travel {self.anchor();}
+                root.positioned(clamp(self.press-value + (self.mouse-y - self.press-y)/max(1px,root.thumb-travel)*root.maximum,0,root.maximum));
+            }
+        }
+        // Descendant arrow areas reject Wheel, so every bar location follows
+        // this same smooth owner intent while pointer actions remain direct.
+        scroll-event(event)=>{if event.delta-y!=0px {if root.enabled {root.wheel(-event.delta-y/1px);}return accept;}reject}
+        ScrollArrow {
+            x:(parent.width - self.width)/2;y:4px;enabled:root.enabled;
+            opacity:root.enabled && touch.has-hover ? 1 : 0;motion:root.motion;
+            icon:@image-url("../assets/icons/slint-scrollbar-up.svg");
+            clicked=>{root.positioned(max(0,root.position - 10));}
+        }
+        ScrollArrow {
+            x:(parent.width - self.width)/2;y:parent.height - self.height - 4px;enabled:root.enabled;
+            opacity:root.enabled && touch.has-hover ? 1 : 0;motion:root.motion;
+            icon:@image-url("../assets/icons/slint-scrollbar-down.svg");
+            clicked=>{root.positioned(min(root.maximum,root.position + 10));}
+        }
+    }
+}

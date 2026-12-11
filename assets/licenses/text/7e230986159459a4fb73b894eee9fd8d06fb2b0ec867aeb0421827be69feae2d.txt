@@ -1,0 +1,3 @@
+/* GPL-3.0-only. Private diagnostic helper, never called by ordinary playback.
+ * Synthetic aliases exercise original refcount contents-close and generic death;
+ * this is not a natural IAMF/cover/HEIF fixture or an aggregate heap witness. */

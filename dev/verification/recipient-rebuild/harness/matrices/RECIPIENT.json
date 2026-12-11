@@ -1,0 +1,25 @@
+[
+  {
+    "id": "recipient-verbatim-flac-stereo",
+    "media": {
+      "path": "recipient.flac",
+      "bytes": 32830,
+      "sha256": "6E6D91399A36FD37BF83C7A4851E12C1B76C2B9D51C6B944094935CA66D68ECE"
+    },
+    "oracle": {
+      "path": "recipient.s16",
+      "bytes": 32768,
+      "sha256": "117497CE4E4D1F10E47F5479501D370E52C0FA9B86E92E1992232BB3171A5FD0"
+    },
+    "rate": 48000,
+    "channels": 2,
+    "bits": 16,
+    "repr": "S16",
+    "tolerance": 0.0,
+    "targets": [
+      0,
+      4096,
+      8192
+    ]
+  }
+]

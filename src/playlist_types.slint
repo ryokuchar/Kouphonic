@@ -1,0 +1,5 @@
+// GPL-3.0-only. Borrowed-owner projections; tokens are never playlist names.
+export struct PlaylistRow { token: string, name: string, count: string, checked: bool, ready: bool }
+export enum PlaylistAction { add-queue, play, shuffle, delete, add-playlist }
+export enum PlaylistDialogKind { create, rename, destination, delete }
+export enum PlaylistSubmission { create, rename, append, create-and-append, delete }

@@ -1,0 +1,45 @@
+// GPL-3.0-only. System glyphs are rendered locally; no font is redistributed.
+import { UiColors } from "workspace.slint";
+import { ButtonFrame } from "button_base.slint";
+import { ButtonIcon } from "button_icon.slint";
+
+export component EqIconButton inherits ButtonFrame {
+    in property <string> glyph;
+    in property <string> label;
+    in property <bool> repeat-activation: true;
+    callback clicked;
+    callback pointer-down;
+    callback pointer-cancelled;
+    callback pointer-release() -> bool;
+    callback pointer-focus-allowed() -> bool;
+    pointer-release => { return true; }
+    pointer-focus-allowed => { return true; }
+    out property <bool> has-focus: keys.has-focus;
+    public function focus-button() { keys.focus(); }
+    forward-focus: keys;
+    width: 40px; height: 40px; horizontal-stretch: 0;
+    hovered: touch.has-hover; focused: keys.has-focus;
+    accessible-role: button; accessible-label: root.label; accessible-enabled: root.enabled;
+    accessible-action-default => { if root.enabled { keys.focus(); root.clicked(); } }
+    Tooltip { text: @markdown("\{root.label}"); }
+    ButtonIcon { face-width:root.width;face-height:root.height;glyph: root.glyph; enabled: root.enabled; }
+    keys := FocusScope {
+        enabled: root.enabled;
+        key-pressed(event) => {
+            if event.text == Key.Return || event.text == Key.Space {
+                if !event.repeat || root.repeat-activation { root.clicked(); }
+                return accept;
+            }
+            reject
+        }
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        pointer-event(event) => {
+            if event.kind == PointerEventKind.down && event.button == PointerEventButton.left { root.pointer-down(); }
+            if event.kind == PointerEventKind.cancel { root.pointer-cancelled(); }
+            if event.kind == PointerEventKind.up { root.pointer-cancelled(); }
+        }
+        clicked => { if root.pointer-focus-allowed() { keys.focus(); if root.pointer-release() { root.clicked(); } } else { root.pointer-cancelled(); } }
+    }
+}

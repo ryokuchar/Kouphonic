@@ -1,0 +1,1 @@
+/* GPL-3.0-only. Fixed NULL-filename original open; explicit consuming-entry result. */

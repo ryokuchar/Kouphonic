@@ -1,0 +1,39 @@
+{
+  "baseline": {
+    "path": "dev/validation/src-grid-invariants-20261109/before/fixed_grid.rs",
+    "bytes": 4594,
+    "sha256": "356a183e82bada1a0d0b5ea0c1b4ce6474b54090391dd0c93bf5e7a0865e206f"
+  },
+  "current": {
+    "path": "dev/validation/src-grid-invariants-20261109/after/fixed_grid.rs",
+    "bytes": 4928,
+    "sha256": "6d3b96070f8af3a98c829acf9fc00a3c870177f17e1fe6096811fe3eaddc6a0e"
+  },
+  "patch": {
+    "path": "crates/resampler/provenance/grid-invariants-20261109.patch",
+    "bytes": 1630,
+    "sha256": "0bc92500c693439e06ae06bb892066a6eae1d6a9d2402f2e6b5fdbc5f109ddfd"
+  },
+  "historical_provenance_preserved": [
+    {
+      "path": "crates/resampler/provenance/PATCH.md",
+      "bytes": 3600,
+      "sha256": "551c06faf523b1530865ac3fda990fb5d449405ccc3ee17dd9f68ff2d52e0eda"
+    },
+    {
+      "path": "crates/resampler/provenance/vendor.patch",
+      "bytes": 15437,
+      "sha256": "ffc44aaf1d19af9dc03696d14a7ed4d7767c40e3a6eedfb59be143c1110dd5ba"
+    },
+    {
+      "path": "crates/resampler/provenance/patch-manifest.json",
+      "bytes": 24829,
+      "sha256": "b7a2a5ad6fd2ae87d7085fc93d4d202de73086fccdf38e1e0d41995e47430d79"
+    },
+    {
+      "path": "crates/resampler/provenance/rubato-0.16.2.crate",
+      "bytes": 55477,
+      "sha256": "5258099699851cfd0082aeb645feb9c084d9a5e1f1b8d5372086b989fc5e56a1"
+    }
+  ]
+}

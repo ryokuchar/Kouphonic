@@ -1,0 +1,130 @@
+import { PopupBody, PopupCloseFooter, PopupFrame, PopupKeys, PopupPanel, PopupLayout, PopupText } from "popup_style.slint";
+// GPL-3.0-only. Intrinsic table: only the Settings page owns its scroll.
+import { VerticalBox } from "std-widgets.slint";
+import { UiColors, Typography, CardRect } from "workspace.slint";
+import { ButtonFrame } from "button_base.slint";
+import { AdaptiveButton } from "adaptive_button.slint";
+import { FocusPolicy } from "focus_policy.slint";
+export struct OssRow { name: string, license: string }
+
+component NoticeRow inherits ButtonFrame {
+    in property <OssRow> row-data;
+    callback opened;
+    // The pinned FocusScope ignores FocusOut after disabling. Do not publish
+    // that stale flag as active background focus; last-focused-index survives.
+    out property <bool> has-focus: root.enabled && keys.has-focus;
+    forward-focus: keys;
+    min-width: 0px;
+    height: max(32px,max(name.preferred-height,license.preferred-height) + 16px);
+    focused: keys.has-focus; hovered: touch.has-hover;
+    accessible-role: button; accessible-enabled: root.enabled; accessible-label: root.row-data.name + ", " + root.row-data.license + ". Open license text";
+    accessible-action-default => { if root.enabled { keys.focus(); root.opened(); } }
+    name-words := Text { text: root.row-data.name; wrap: word-wrap; visible: false; }
+    license-words := Text { text: root.row-data.license; wrap: word-wrap; visible: false; }
+    name := Text { x: 8px; y: 8px; width: max(0px,(root.width - 24px) * 0.45); height: self.preferred-height; text: root.row-data.name; wrap: name-words.min-width > self.width ? char-wrap : word-wrap; color: UiColors.primary; accessible-role: none; }
+    license := Text { x: name.x + name.width + 8px; y: 8px; width: max(0px,root.width - self.x - 8px); height: self.preferred-height; text: root.row-data.license; wrap: license-words.min-width > self.width ? char-wrap : word-wrap; color: UiColors.secondary; accessible-role: none; }
+    keys := FocusScope {
+        enabled: root.enabled;
+        key-pressed(event) => {
+            if event.text == Key.Return || event.text == Key.Space {
+                if !event.repeat { root.opened(); }
+                return accept;
+            }
+            reject
+        }
+    }
+    touch := TouchArea { enabled: root.enabled; clicked => { keys.focus(); root.opened(); } }
+}
+export component OssTable inherits VerticalBox {
+    in property <[OssRow]> rows;
+    in property <bool> available;
+    callback opened(int);
+    callback reveal(length,length);
+    out property <int> focused-index: -1;
+    out property <int> last-focused-index: -1;
+    private property <int> focus-index: -1;
+    private property <int> focus-serial;
+    public function focus-row(index: int) { if root.available && index >= 0 && index < root.rows.length { root.focus-index = index; root.focus-serial += 1; } }
+    public function tab(reverse: bool) -> bool { let next = root.focused-index + (reverse ? -1 : 1); if next < 0 || next >= root.rows.length { return false; } root.focus-row(next); return true; }
+    min-width: 0px; padding: 0px; spacing: 4px;
+    Rectangle {
+        min-width: 0px; height: max(component.preferred-height,license.preferred-height) + 12px;
+        component := Text { x: 8px; y: 6px; width: max(0px,(parent.width - 24px) * 0.45); height: self.preferred-height; text: "Component"; wrap: word-wrap; color: UiColors.primary; font-weight: 600; }
+        license := Text { x: component.x + component.width + 8px; y: 6px; width: max(0px,parent.width - self.x - 8px); height: self.preferred-height; text: "License"; wrap: word-wrap; color: UiColors.primary; font-weight: 600; }
+    }
+    for row[index] in root.rows: NoticeRow {
+        row-data: row; enabled: root.available;
+        private property <int> request: root.focus-index == index ? root.focus-serial : 0;
+        changed request => { if self.request > 0 { self.focus(); } }
+        changed has-focus => { if self.has-focus { root.focused-index = index; root.last-focused-index = index; root.reveal(self.absolute-position.y,self.height); } else if root.focused-index == index { root.focused-index = -1; } }
+        opened => { if root.available { root.opened(index); } }
+    }
+}
+export component LicenseViewer inherits PopupFrame {
+    popup-open: root.shown;
+    interactive: root.shown && root.available;
+    request-dismiss => { root.dismissed(); }
+    action-width: close.natural-width;
+    preserved-line-width: text.intrinsic-width;
+    content-width-insets: 2 * (PopupLayout.side-padding - root.reader-padding) + root.reader-padding + PopupLayout.scrollbar-allowance;
+    maximum-surface-width: 980px;
+    in property <bool> shown;
+    in property <bool> available: true;
+    in property <string> title;
+    in property <string> text;
+    out property <length> text-viewport-height: body.visible-height;
+    out property <length> text-scroll-y: body.content-y;
+    out property <CardRect> text-viewport-rect: {x:body.absolute-position.x,y:body.absolute-position.y,width:body.visible-width,height:body.visible-height};
+    callback dismissed;
+    public function focus-close() { if root.shown && root.available { close.focus(); } }
+    accessible-role: groupbox; accessible-enabled: root.shown; accessible-label: root.title + " license";
+    private property <string> displayed-text;
+    private property <bool> presented: root.presenting;
+    private property <length> reader-padding: 12px;
+    changed shown => { if root.shown { root.displayed-text = root.text; close.focus(); body.reset-position(); } }
+    changed text => { if root.shown { root.displayed-text = root.text; } }
+    changed presented => { if !root.presented { root.displayed-text = ""; } }
+    PopupPanel {
+        x: root.panel-x; y: root.panel-y;
+        width: root.surface-width; height: root.panel-height; opacity: root.surface-opacity;
+        PopupKeys {
+            // Keep focus scopes alive through hiding so FocusOut can clear
+            // their flags. Visibility and actual controls still gate input.
+            width: parent.width; height: parent.height;
+            interactive: root.shown && root.available;
+            dismiss => { root.dismissed(); }
+            handle-key(event) => {
+                if event.modifiers.control || event.modifiers.alt || event.modifiers.meta { return reject; }
+                if event.text == Key.Tab { if close.has-focus { reader.focus(); } else { close.focus(); } return accept; }
+                if body.scroll-key(event) { return accept; }
+                reject
+            }
+            close := PopupCloseFooter {
+                host-width: parent.width; host-height: parent.height;
+                enabled: root.shown && root.available;
+                dismissed => { root.dismissed(); }
+            }
+            // The full name remains the modal's accessible label. Elision
+            // keeps long component names from displacing the text viewport.
+            heading := Text { x: PopupLayout.side-padding; y: PopupLayout.top-padding; width: max(0px,parent.width - 2 * self.x); height: self.preferred-height; text: root.title; overflow: elide; font-size: Typography.large; color: UiColors.primary; }
+            Rectangle { x: body.x; y: body.y; width: body.width; height: body.height; background: UiColors.surface; border-radius: 4px; accessible-role: none; }
+            body := PopupBody {
+                enabled: root.shown && root.available;
+                x: PopupLayout.side-padding - root.reader-padding; y: heading.y + heading.height + 8px;
+                width: max(0px,parent.width - 2 * self.x); bottom: close.y;
+                body-height: text.preferred-height + 24px;
+                reader := FocusScope {
+                    y: body.body-y; width: body.visible-width; height: max(body.visible-height,text.preferred-height + 24px);
+                    accessible-role: groupbox; accessible-enabled: root.shown && root.available; accessible-label: "Read-only license text";
+                    text := PopupText {
+                        x: root.reader-padding; y: root.reader-padding;
+                        width: max(0px,body.visible-width - self.x - PopupLayout.scrollbar-allowance); height: self.preferred-height;
+                        text: root.displayed-text; preserve-line-breaks: true;
+                        text-color: UiColors.primary;
+                    }
+                    Rectangle { y: -body.content-y; width: body.visible-width; height: body.visible-height; border-width: reader.has-focus && FocusPolicy.keyboard-focus-visible ? 2px : 0px; border-color: UiColors.focus; background: transparent; accessible-role: none; }
+                }
+            }
+        }
+    }
+}

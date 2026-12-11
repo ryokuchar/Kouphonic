@@ -1,0 +1,68 @@
+// GPL-3.0-only. Thumbnail disk policy is independent from artwork visibility.
+import { VerticalBox } from "std-widgets.slint";
+import { Typography, UiColors } from "workspace.slint";
+import { SettingsCheck, SettingsNumberRow } from "settings_controls.slint";
+import { AdaptiveButton } from "adaptive_button.slint";
+
+export component ThumbnailSettings inherits VerticalBox {
+    in property <bool> available;
+    in property <bool> cache-enabled;
+    in property <int> maximum-edge: 256;
+    in property <int> card-edge: 1024;
+    in property <bool> busy;
+    in property <string> cache-size;
+    in property <string> message;
+    in property <length> section-spacing:16px;
+    callback caching(bool);
+    callback resolution(int);
+    callback card-resolution(int);
+    callback clear;
+    callback reveal(length,length);
+    padding:0px; spacing:root.section-spacing; min-width:0px;
+    out property <int> focused-index: toggle.has-focus ? 0 : edge.has-focus ? 1 : erase.has-focus ? 2 : card.has-focus ? 3 : -1;
+    out property <bool> can-focus:root.available && !root.busy;
+    public function focus-field(index:int) {
+        if !root.can-focus {return;}
+        if index==0 {toggle.focus();}else if index==1 {edge.focus();}else if index==2 {erase.focus();}else if index==3 {card.focus();}
+    }
+    out property <bool> label-contained:erase.label-contained;
+    VerticalBox {
+        padding:0px; spacing:12px; min-width:0px;
+        Text { text:"Thumbnail cache"; font-size:Typography.large; color:UiColors.primary; wrap:word-wrap; }
+        toggle := SettingsCheck {
+            label:"Save thumbnails on disk"; checked:root.cache-enabled; enabled:root.available && !root.busy;
+            toggled(value)=>{if root.available && !root.busy {root.caching(value);}}
+            reveal(y,h)=>{root.reveal(y,h);}
+        }
+        edge := SettingsNumberRow {
+            label:"Maximum thumbnail long edge (pixels)"; minimum:32; maximum:256; value:root.maximum-edge;
+            enabled:root.available && !root.busy;
+            edited(value)=>{if root.available && !root.busy {root.resolution(value);}}
+            reveal(y,h)=>{root.reveal(y,h);}
+        }
+        Text { text:"Caching and resolution changes apply immediately and are saved on exit. Smaller displays and available memory can use a lower resolution. Disabling disk caching keeps existing files."; color:UiColors.secondary;wrap:word-wrap; }
+        Text { text:"Cache size: " + root.cache-size; color:UiColors.secondary;wrap:word-wrap; }
+        Rectangle {
+            min-width:0px; height:erase.height;
+            erase := AdaptiveButton {
+                x:0px;
+                label:root.busy ? "Deleting cached thumbnails…" : "Delete cached thumbnails";
+                width:min(root.width,self.natural-width); horizontal-stretch:0;
+                enabled:root.available && !root.busy;
+                clicked=>{if root.available && !root.busy {root.clear();}}
+                changed has-focus=>{if self.has-focus {root.reveal(self.absolute-position.y,self.height);}}
+            }
+        }
+    }
+    VerticalBox {
+        padding:0px; spacing:12px; min-width:0px;
+        Text { text:"Artwork card"; font-size:Typography.large; color:UiColors.primary; wrap:word-wrap; }
+        card := SettingsNumberRow {
+            label:"Maximum Artwork long edge (pixels)"; minimum:128; maximum:1024; value:root.card-edge;
+            enabled:root.available && !root.busy;
+            edited(value)=>{if root.available && !root.busy {root.card-resolution(value);}}
+            reveal(y,h)=>{root.reveal(y,h);}
+        }
+        Text { text:"Applies immediately and is saved on exit. Aspect ratio is preserved. Available memory can use a lower resolution.";color:UiColors.secondary;wrap:word-wrap; }
+    }
+}

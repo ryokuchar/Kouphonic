@@ -1,0 +1,100 @@
+// GPL-3.0-only. Bounded settings controls with wrapping labels.
+import { CheckBox, SpinBox, VerticalBox } from "std-widgets.slint";
+import { UiColors } from "workspace.slint";
+
+// Comparable neighbouring actions share only their own shaped-label maximum.
+// A narrow viewport stacks them without shrinking fonts or losing a control.
+export component SettingsActionPair inherits Rectangle {
+    in property <length> first-natural;
+    in property <length> second-natural;
+    in property <bool> fill-width: false;
+    in property <length> first-height;
+    in property <length> second-height;
+    metric := Text { visible: false; text: "Ag"; }
+    out property <length> gap: max(8px,metric.preferred-height * 0.4);
+    private property <length> natural-cell-width: min(root.width,max(root.first-natural,root.second-natural));
+    out property <bool> stacked: root.width < root.natural-cell-width * 2 + root.gap;
+    out property <length> cell-width: root.fill-width ? (root.stacked ? root.width : max(0px,(root.width - root.gap) / 2)) : root.natural-cell-width;
+    out property <length> second-x: root.stacked ? 0px : root.cell-width + root.gap;
+    out property <length> second-y: root.stacked ? root.first-height + root.gap : 0px;
+    min-width: 0px; vertical-stretch: 0;
+    height: root.stacked ? root.first-height + root.gap + root.second-height : max(root.first-height,root.second-height);
+}
+
+export component SettingsCheck inherits Rectangle {
+    in property <string> label;
+    in property <bool> checked;
+    in property <bool> enabled;
+    callback toggled(bool);
+    callback reveal(length, length);
+    min-width: 0px; height: max(32px,max(control.preferred-height, label.preferred-height));
+    out property <bool> has-focus: control.has-focus;
+    forward-focus: control;
+    // Fluent writes checked locally before toggled, replacing its input binding.
+    // Reconcile owner resets and equal-value refusals without another edit event.
+    function project-checked() { if control.checked != root.checked { control.checked = root.checked; } }
+    changed checked => { root.project-checked(); }
+    control := CheckBox {
+        x: 0px; y: (root.height - self.height) / 2;
+        width: self.preferred-width; height: self.preferred-height;
+        checked: root.checked; enabled: root.enabled;
+        accessible-label: root.label;
+        toggled => { root.toggled(self.checked); root.project-checked(); }
+        // An accepted edit followed by a reset before a frame can coalesce the
+        // owner's changed callback. The leaf's change still needs reconciliation.
+        changed checked => { root.project-checked(); }
+        changed has-focus => { if self.has-focus { root.reveal(root.absolute-position.y, root.height); } }
+    }
+    TouchArea {
+        x: control.width + 8px; y: 0px; width: max(0px,root.width - self.x); height: root.height; enabled: root.enabled;
+        clicked => { control.focus(); root.toggled(!root.checked); }
+    }
+    label := Text {
+        y: (root.height - self.height) / 2;
+        x: control.width + 8px; width: max(0px, root.width - self.x); height: self.preferred-height;
+        text: root.label; wrap: word-wrap; color: UiColors.primary;
+        opacity: root.enabled ? 1 : 0.5;
+        accessible-role: none;
+    }
+}
+
+export component SettingsNumberRow inherits Rectangle {
+    in property <string> label;
+    in property <int> minimum;
+    in property <int> maximum;
+    in property <int> value;
+    in property <bool> clamp-input;
+    in property <bool> enabled;
+    callback edited(int);
+    callback reveal(length, length);
+    private property <bool> compact: root.width < max(480px, label-metric.preferred-width + 184px);
+    min-width: 0px;
+    height: root.compact ? label.preferred-height + 8px + input.height : max(label.preferred-height, input.height);
+    out property <length> field-width: input.width;
+    out property <bool> has-focus: input.has-focus;
+    forward-focus: input;
+    // An accepted edit may be clamped back to an unchanged owner value.
+    // Reconcile that result immediately and keep later owner resets visible.
+    function project-value() { if input.value != root.value { input.value = root.value; } }
+    changed value => { root.project-value(); }
+    label-metric := Text { text: root.label; visible: false; }
+    label := Text {
+        x: 0px; y: 0px; width: root.compact ? root.width : max(0px, root.width - 184px); height: self.preferred-height;
+        text: root.label; color: UiColors.primary; wrap: word-wrap;
+    }
+    input := SpinBox {
+        x: root.compact ? 0px : root.width - self.width;
+        y: root.compact ? label.height + 8px : 0px;
+        width: min(root.width, 160px); height: max(32px,self.preferred-height);
+        minimum: root.minimum; maximum: root.maximum; value: root.value; enabled: root.enabled;
+        clamp-input: root.clamp-input;
+        accessible-label: root.label;
+        // The pinned SpinBox can dispatch an accessibility edit while disabled.
+        // Preserve the owner projection instead of accepting that stale action.
+        edited(value) => { if root.enabled { root.edited(value); } root.project-value(); }
+        // The owner can return to its old value within the same event turn,
+        // coalescing its changed callback while this leaf still holds an edit.
+        changed value => { root.project-value(); }
+        changed has-focus => { if self.has-focus { root.reveal(self.absolute-position.y, self.height); } }
+    }
+}

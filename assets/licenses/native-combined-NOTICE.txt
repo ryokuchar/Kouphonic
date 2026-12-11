@@ -1,0 +1,24 @@
+Kouphonic patched FFmpeg native work
+
+Upstream FFmpeg 8.0.3 license expression: LGPL-2.1-or-later.
+The original upstream LICENSE.md, LGPL text, per-file license/copyright notices and optional-license descriptions remain unchanged and must be preserved.
+Some upstream files carry other notices; this summary does not replace those notices.
+
+Kouphonic project additions embedded into the preferred FFmpeg source declare GPL-3.0-only.
+The selected terms for the patched combined native work are GPL-3.0-only, not solely the upstream LGPL expression.
+This selection preserves the original upstream permissions and ownership; it does not relicense every upstream source file as GPL-3.0-only or change Opus's original BSD notices.
+The full GPL text and exact project source notice ranges accompany this entry.
+
+The preferred source unconditionally appends kpt_native.o, kpt_offsets.o and exec_util.o to avutil, and exec_format.o to avformat.
+The source files for all four objects declare GPL-3.0-only.
+exec_util.c also directly includes GPL project implementation files; other modified native files include additional GPL project declarations/sections.
+Comments describing diagnostic-only dispatch or an unavailable runtime path do not remove these unconditional compilation edges.
+The reviewed native-source-notices.json records exact source hashes, original GPL notice spans and build-rule bindings.
+
+Stock CONFIG_GPL and FFMPEG_LICENSE output describes upstream configure selections and does not account for all unconditional project additions in this preferred tree.
+CONFIG_GPL=0 or an LGPL runtime/configuration string therefore does not establish LGPL-only terms for this patched combination.
+A successor build must review and reconcile its source, configuration and runtime license reporting without silently enabling additional codec code or discarding original notices.
+
+This is source notice accounting and a recorded combined-work license selection.
+It is not complete binary/source/configuration correspondence, an exhaustive component/license audit, a tested recipient rebuild/relink route, Microsoft CRT redistribution clearance or legal compliance approval.
+No original project author, copyright holder or historical modification date is invented by this notice.

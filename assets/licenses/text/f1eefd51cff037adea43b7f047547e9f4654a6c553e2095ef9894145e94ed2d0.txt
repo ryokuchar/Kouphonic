@@ -1,0 +1,1 @@
+/* GPL-3.0-only. Disabled diagnostic cross-DLL ABI; no production dispatch. */

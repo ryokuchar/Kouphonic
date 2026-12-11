@@ -1,0 +1,111 @@
+// GPL-3.0-only. Independent profile dialog surface above the retained EQ editor.
+import { VerticalBox, LineEdit, CheckBox } from "std-widgets.slint";
+import { UiColors, Typography } from "workspace.slint";
+import { AdaptiveButton } from "adaptive_button.slint";
+import { PopupActionFooter, PopupBody, PopupKeys, PopupLayout, PopupLine, PopupText } from "popup_style.slint";
+
+export component EqProfileDialog inherits Rectangle {
+    in property <int> kind;
+    in property <bool> available: true;
+    in property <string> name;
+    in property <string> profile;
+    in property <bool> copy-current;
+    in property <string> notice;
+    callback name-edited(string);
+    callback copy-edited(bool);
+    callback confirmed;
+    callback cancel;
+    private property <bool> full-size: root.kind == 3;
+    private property <string> delete-question: "Delete “" + root.profile + "”?";
+    // Called once by the root's changed dialog-opening identity. Ordinary
+    // focus-first calls preserve the live draft's selection.
+    public function open-editor() {
+        name-input.text = root.name;
+        copy-input.checked = root.copy-current;
+        scroll.reset-position();
+        root.focus-first();
+        name-input.set-selection-offsets(2147483647,2147483647);
+    }
+    changed name => { if name-input.text != root.name { name-input.text = root.name; } }
+    public function focus-first() {
+        if !root.available { return; }
+        if root.kind == 2 { cancel-button.focus(); }
+        else { name-input.focus(); }
+    }
+    function reveal(y: length, h: length) {
+        scroll.reveal(y,h);
+    }
+    out property <bool> name-focused: name-input.has-focus;
+    out property <bool> cancel-focused: cancel-button.has-focus;
+    out property <length> content-height: content.preferred-height;
+    out property <length> actions-height: footer.height;
+    out property <length> actions-width: footer.natural-width;
+    out property <length> preferred-popup-width: max(content.preferred-width,root.kind == 2 ? 0px : 280px);
+    out property <length> popup-reading-width: notice-text.intrinsic-width;
+    out property <length> compact-content-line-width: max(title.intrinsic-width,delete-text.intrinsic-width,notice-text.intrinsic-width);
+    out property <[PopupLine]> compact-lines: [title.sizing-line,delete-text.sizing-line,notice-text.sizing-line];
+    keys := PopupKeys {
+        width: parent.width; height: parent.height;
+        interactive: root.available;
+        simple: !root.full-size; can-confirm: confirmation.enabled;
+        dismiss => { root.cancel(); }
+        confirm => { root.confirmed(); }
+        handle-key(event) => {
+            if event.text == Key.Tab && !event.modifiers.control && !event.modifiers.alt && !event.modifiers.meta {
+                if root.kind == 2 {
+                    if cancel-button.has-focus { confirmation.focus(); } else { cancel-button.focus(); }
+                    return accept;
+                }
+                if !event.modifiers.shift && confirmation.has-focus { root.focus-first(); return accept; }
+                if event.modifiers.shift && name-input.has-focus { confirmation.focus(); return accept; }
+            }
+            if root.kind == 2 && scroll.scroll-key(event) { return accept; }
+            reject
+        }
+        scroll := PopupBody {
+            enabled: root.available;
+            width: parent.width; bottom: footer.y;
+
+            body-height: content.preferred-height;
+            content := VerticalBox {
+                y: scroll.body-y;
+                width: scroll.visible-width; height: self.preferred-height; spacing: 12px;
+                padding: PopupLayout.side-padding;
+                padding-top: PopupLayout.top-padding; padding-bottom: 0px;
+                title := PopupText { height: self.preferred-height; text: root.kind == 1 ? "Edit profile" : root.kind == 2 ? "Delete profile" : "New profile"; font-size: Typography.large; }
+                delete-text := PopupText { height: root.kind == 2 ? self.preferred-height : 0px; visible: root.kind == 2; measurement-limit: 320px; text: self.visible ? root.delete-question : ""; }
+                name-input := LineEdit {
+                    min-width: 0px; preferred-width: 0px; visible: root.kind != 2; height: root.kind == 2 ? 0px : max(36px,self.preferred-height);
+                    text: root.name; accessible-label: "Profile name"; enabled: root.available && root.kind != 2;
+                    edited(value) => { if self.enabled { root.name-edited(value); } if name-input.text != root.name { name-input.text = root.name; } }
+                    changed has-focus => { if self.has-focus { root.reveal(self.absolute-position.y,self.height); } }
+                }
+                copy-input := CheckBox {
+                    visible: root.kind == 3; height: root.kind == 3 ? self.preferred-height : 0px;
+                    text: "Copy current profile"; checked: root.copy-current; enabled: root.available && root.kind == 3;
+                    toggled => { if self.enabled { root.copy-edited(self.checked); } self.checked = root.copy-current; }
+                    changed has-focus => { if self.has-focus { root.reveal(self.absolute-position.y,self.height); } }
+                }
+                notice-text := PopupText { visible: root.notice != ""; height: self.visible ? self.preferred-height : 0px; measurement-limit: 0px; text: root.notice; text-color: UiColors.error-text; }
+            }
+        }
+        footer := PopupActionFooter {
+            host-width: parent.width; host-height: parent.height;
+            first-natural: cancel-button.natural-width; second-natural: confirmation.natural-width;
+            first-height: cancel-button.height; second-height: confirmation.height;
+            cancel-button := AdaptiveButton {
+                x: 0px; y: footer.first-y; width: footer.first-width;
+                retain-focus-scope: true; repeat-activation: false;
+                enabled: root.available; label: root.kind == 3 ? "Close" : "Cancel";
+                clicked => { if root.available { root.cancel(); } }
+            }
+            confirmation := AdaptiveButton {
+                x: footer.second-x; y: footer.second-y; width: footer.second-width;
+                retain-focus-scope: true; repeat-activation: false;
+                enabled: root.available; destructive: root.kind == 2;
+                label: root.kind == 1 ? "Save" : root.kind == 2 ? "Delete profile" : "Create";
+                clicked => { if root.available { root.confirmed(); } }
+            }
+        }
+    }
+}

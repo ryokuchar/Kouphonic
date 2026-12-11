@@ -1,0 +1,69 @@
+import { PopupActionFooter, PopupBody, PopupFrame, PopupKeys, PopupPanel, PopupLayout, PopupText } from "popup_style.slint";
+import { VerticalBox } from "std-widgets.slint";
+import { UiColors } from "workspace.slint";
+import { AdaptiveButton } from "adaptive_button.slint";
+
+// Presentation only: dismissal never acknowledges or retires recovery owners.
+export component RecoveryNotice inherits PopupFrame {
+    compact: true;
+    popup-open: root.shown;
+    content-height: content.preferred-height;
+    footer-height: actions.height;
+    action-width: actions.natural-width;
+    compact-content-line-width: max(title.intrinsic-width,message-label.intrinsic-width,explanation.intrinsic-width);
+    compact-lines: [title.sizing-line,message-label.sizing-line,explanation.sizing-line];
+    request-dismiss => { root.dismissed(); }
+    in property <bool> shown;
+    in property <bool> retry-available;
+    in property <string> message;
+    callback dismissed;
+    callback retry;
+    callback focus-covered(bool);
+    accessible-role: groupbox;
+    accessible-label: "Action recovery";
+    changed shown => { root.focus-covered(root.shown); if root.shown { scroll.reset-position(); dismiss-button.focus(); } }
+    PopupPanel {
+        x: root.panel-x; y: root.panel-y;
+        width: root.surface-width; height: root.panel-height; opacity: root.surface-opacity;
+        PopupKeys {
+            width: parent.width; height: parent.height;
+            interactive: root.shown;
+            simple: true; can-confirm: retry-button.enabled;
+            dismiss => { root.dismissed(); }
+            confirm => { root.retry(); }
+            handle-key(event) => {
+                if event.modifiers.control || event.modifiers.alt || event.modifiers.meta { return reject; }
+                if event.text == Key.Tab { if dismiss-button.has-focus && root.retry-available { retry-button.focus(); } else { dismiss-button.focus(); } return accept; }
+                if scroll.scroll-key(event) { return accept; }
+                reject
+            }
+            scroll := PopupBody { enabled: root.shown;
+                width: parent.width; bottom: actions.y;
+                body-height: content.preferred-height;
+                content := VerticalBox {
+                    y: scroll.body-y;
+                    width: scroll.visible-width; height: self.preferred-height;
+                    padding: PopupLayout.side-padding; padding-top: PopupLayout.top-padding; padding-bottom: 0px; spacing: 12px;
+                    title := PopupText { text: "Action recovery"; font-weight: 600; }
+                    message-label := PopupText { text: root.message; text-color: UiColors.error-text; }
+                    explanation := PopupText { text: "Dismiss closes this notice. The pending action and recovery records stay protected. Retry cleanup when it becomes available."; text-color: UiColors.secondary; }
+                }
+            }
+            actions := PopupActionFooter {
+                host-width: parent.width; host-height: parent.height;
+                first-natural: dismiss-button.natural-width; second-natural: retry-button.natural-width;
+                first-height: dismiss-button.required-height; second-height: retry-button.required-height;
+                dismiss-button := AdaptiveButton {
+                    x: 0px; y: actions.first-y; width: actions.first-width;
+                    retain-focus-scope: true; repeat-activation: false; label: "Dismiss"; enabled: root.shown;
+                    clicked => { if root.shown { root.dismissed(); } }
+                }
+                retry-button := AdaptiveButton {
+                    x: actions.second-x; y: actions.second-y; width: actions.second-width;
+                    retain-focus-scope: true; repeat-activation: false; label: "Retry cleanup"; enabled: root.shown && root.retry-available;
+                    clicked => { if self.enabled { root.retry(); } }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,1 @@
+/* GPL-3.0-only. Closed empty input URL ownership, no AV layouts. */

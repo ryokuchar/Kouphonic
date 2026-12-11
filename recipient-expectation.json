@@ -1,0 +1,8 @@
+{
+  "decoder_policy_sha256": "2254DBC1A435007FAAE333D52E59290CF5BBC18A7EADAE886DF14933A0C3A296",
+  "policy_revision": 1112,
+  "production_mask": 31,
+  "runtime_set_sha256": "68683C269C6385F57AABF7832595582EDE3D29AF36EADE9B8F42F596F0011ACB",
+  "schema": 1,
+  "set_id": "kouphonic-1.0.0-windows-x64-source-r2"
+}

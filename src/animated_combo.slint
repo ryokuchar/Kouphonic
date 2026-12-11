@@ -1,0 +1,71 @@
+// GPL-3.0-only. Application-owned presentation around the pinned Slint input
+// owner. ComboBoxBase retains original selection, wheel and hydration semantics.
+import { ChoiceInput as ComboBoxBase } from "choice_input.slint";
+import { UiColors } from "workspace.slint";
+import { FocusPolicy } from "focus_policy.slint";
+import { DropdownList } from "choice_popup.slint";
+
+export component AnimatedComboBox inherits Rectangle {
+    in property <[string]> model <=> base.model;
+    in property <bool> enabled <=> base.enabled;
+    out property <bool> has-focus <=> base.has-focus;
+    in-out property <int> current-index <=> base.current-index;
+    in-out property <string> current-value <=> base.current-value;
+    in property <bool> open-on-space <=> base.open-on-space;
+    in property <bool> wrap-value: false;
+    in-out property <length> page-scroll-y <=> popup.page-scroll-y;
+    in property <length> page-scroll-min <=> popup.page-scroll-min;
+    callback selected <=> base.selected;
+    // Focus can move within an open popup, and toolkit dismissal need not send
+    // FocusOut. The actual popup owner is the sole open-state authority.
+    private property <bool> expanded: popup.expanded;
+    private property <[string]> opening-model;
+    metric := Text { text: root.current-value; visible: false; }
+    line := Text { text: "Ag"; visible: false; }
+    out property <length> natural-width: max(32px,metric.preferred-width + line.preferred-height * 2.5);
+    min-width: 0px; preferred-width: root.natural-width;
+    height: max(32px, (root.wrap-value ? value-text.preferred-height : line.preferred-height) + 12px);
+    vertical-stretch: 0;
+    horizontal-stretch: 1; forward-focus: base;
+    background: root.enabled && base.has-hover ? UiColors.hover : UiColors.surface;
+    border-radius: 4px;
+    border-width: root.has-focus && FocusPolicy.keyboard-focus-visible ? 2px : 1px;
+    border-color: root.has-focus && FocusPolicy.keyboard-focus-visible ? UiColors.focus : UiColors.border;
+    accessible-role: combobox; accessible-enabled: root.enabled;
+    accessible-expandable: true; accessible-expanded: root.expanded;
+    accessible-value: root.current-value;
+    accessible-action-expand => { root.show-choices(); }
+    accessible-action-default => { root.show-choices(); }
+    public function show-choices() {
+        if root.enabled && !root.expanded && root.model.length > 0 {
+            base.focus();
+            root.opening-model = root.model;
+            popup.open();
+        }
+    }
+    public function close-choices() { popup.close(); }
+    changed expanded => { if !root.expanded { root.opening-model = []; } }
+    base := ComboBoxBase {
+        width: parent.width; height: parent.height;
+        popup-has-focus: root.expanded;
+        show-popup => { root.show-choices(); }
+    }
+    value-text := Text {
+        x: 11px; width: max(0px, parent.width - 40px); height: parent.height;
+        text: root.current-value;
+        wrap: root.wrap-value ? word-wrap : no-wrap;
+        overflow: root.wrap-value ? clip : elide;
+        vertical-alignment: center; color: UiColors.primary;
+        opacity: root.enabled ? 1 : 0.5; accessible-role: none;
+    }
+    Path { x: max(0px,root.width - 24px); y: (root.height - 4px) / 2; width: 8px; height: 4px; commands: "M 0 0 L 8 0 L 4 4 Z"; fill: UiColors.secondary; accessible-role: none; }
+    popup := DropdownList {
+        width: root.width; height: root.height;
+        available: root.enabled;
+        model-current: root.model == root.opening-model;
+        choices: root.opening-model; selected-index: root.current-index;
+        list-label: root.accessible-label;
+        selected(index, label) => { base.select(index); }
+        move-choice(step) => { base.select(clamp(root.current-index + step, 0, root.model.length - 1)); }
+    }
+}

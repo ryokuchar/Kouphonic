@@ -1,0 +1,39 @@
+--- a/crates/resampler/vendor/rubato-0.16.2/src/fixed_grid.rs
++++ b/crates/resampler/vendor/rubato-0.16.2/src/fixed_grid.rs
+@@ -25,8 +25,8 @@
+     source: u32,
+     output: u32,
+     q_whole: u128,
+-    q_rem: u128,
+-    q_den: u128,
++    q_scaled_rem: u128,
++    output_scale: u128,
+     common_den: u128,
+     next_ordinal: u64,
+     source_anchor: u64,
+@@ -81,8 +81,12 @@
+             source,
+             output,
+             q_whole: num / den,
+-            q_rem: num % den,
+-            q_den: den,
++            // Both factors are invariant for this admitted grid. Since den and
++            // output divide common_den, these are exact integers; the scaled
++            // remainder stays below common_den. Reuse the former two u128
++            // fields so no grid/engine storage or resource charge grows.
++            q_scaled_rem: (num % den) * (common_den / den),
++            output_scale: common_den / u128::from(output),
+             common_den,
+             next_ordinal: ordinal,
+             source_anchor: anchor,
+@@ -96,8 +100,8 @@
+         let product = u128::from(self.next_ordinal) * u128::from(self.source);
+         let whole = product / u128::from(self.output);
+         let remainder = product % u128::from(self.output);
+-        let a = remainder * (self.common_den / u128::from(self.output));
+-        let b = self.q_rem * (self.common_den / self.q_den);
++        let a = remainder * self.output_scale;
++        let b = self.q_scaled_rem;
+         let mut index = whole as i128
+             - self.q_whole as i128
+             - i128::from(self.source_anchor)

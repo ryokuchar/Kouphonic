@@ -1,0 +1,977 @@
+import { MetadataValue, ValueIntent } from "metadata_value.slint";
+import { FocusPolicy, PointerFocusScope } from "focus_policy.slint";
+// GPL-3.0-only. Keyboard/list semantics follow the public Slint 1.18.1
+// ListView contract (SixtyFPS common/listview.slint, GPL-3.0-only option).
+// The bounded model is shared with the accessibility projection, not copied.
+import { ScrollView } from "std-widgets.slint";
+import { UiColors, CardRect } from "workspace.slint";
+import { AdaptiveButton } from "adaptive_button.slint";
+import { SongActionMenu } from "song_table_menu.slint";
+import { SongPress, SongPressArea, SongIntentButton } from "song_press.slint";
+import { EqIconButton } from "eq_icon_button.slint";
+import { TableMetrics, TableCheckFace, TableFooter } from "table_primitives.slint";
+import { FieldTableColumn, FieldTableRow } from "field_table_types.slint";
+export { FieldTableColumn, FieldTableRow } from "field_table_types.slint";
+import { FieldTableHeader } from "field_table_header.slint";
+export component SongHeader inherits Rectangle {
+    in property <bool> enabled: true;
+    accessible-enabled: root.enabled;
+    in property <string> label;
+    in property <bool> active;
+    in property <bool> descending;
+    callback clicked;
+    callback focused;
+    out property <bool> has-focus: keys.has-focus;
+    in property <length> inset: 8px;
+    background: UiColors.hover;
+    forward-focus: keys;
+    accessible-role: button;
+    accessible-label: "Sort by " + root.label + (root.active ? root.descending ? ", descending" : ", ascending" : "");
+    accessible-action-default => { if root.enabled { root.clicked(); } }
+    Text { x: root.inset; width: parent.width - root.inset - 24px; height: parent.height; text: root.label; overflow: elide; vertical-alignment: center; color: UiColors.secondary; font-weight: 600; }
+    Text { x: parent.width - 22px; width: 16px; height: parent.height; text: root.active ? root.descending ? "↓" : "↑" : ""; vertical-alignment: center; color: UiColors.secondary; }
+    Rectangle { x: 2px; y: 2px; width: parent.width - 4px; height: parent.height - 4px; background: transparent; border-width: (keys.has-focus && FocusPolicy.keyboard-focus-visible) ? 2px : 0px; border-color: UiColors.focus; }
+    keys := FocusScope {
+        focus-changed-event => { if self.has-focus { root.focused(); } }
+        key-pressed(event) => {
+            if root.enabled && (event.text == Key.Return || event.text == Key.Space) { root.clicked(); return accept; }
+            reject
+        }
+    }
+    TouchArea { enabled: root.enabled; clicked => { keys.focus(); root.clicked(); } }
+}
+
+export struct SongCell { identity: string, checked: bool, ready: bool, artwork: image }
+
+export struct SongRow { title: string, artist: string, album: string, date: string, accessible-name: string }
+
+// Presentation fallback only: decoded artwork keeps its original colors.
+export component SongArtwork inherits Rectangle {
+    in property <image> artwork;
+    out property <bool> fallback: root.artwork.width == 0;
+    Image { width: parent.width; height: parent.height; source: root.artwork; visible: !root.fallback; image-fit: contain; accessible-role: none; }
+    Image { width: parent.width; height: parent.height; source: @image-url("../assets/icons/all-songs.svg"); visible: root.fallback; image-fit: contain; colorize: UiColors.secondary; accessible-role: none; }
+    accessible-role: none;
+}
+
+component SongTableBase inherits ScrollView {
+    in property <bool> diagnostic-enabled;
+    callback diagnostic-event(int,SongPress,float,float,float,float,float,float);
+    public function diagnostic-checkpoint() {
+        if root.diagnostic-enabled {root.diagnostic-event(8,root.row-intent(1,1,false),-1,-1,(root.absolute-position.x + root.content-x + root.checkbox-width) / 1px,(root.absolute-position.y + root.content-y + root.row-height) / 1px,(root.artwork-width + (root.dynamic-fields ? root.field-columns[0].width * 1px : root.title-width)) / 1px,root.row-height / 1px);}
+    }
+    in property <[StandardListViewItem]> model;
+    in property <[SongRow]> data;
+    in property <bool> dynamic-fields;
+    in property <bool> body-active: true;
+    in property <[FieldTableColumn]> field-columns;
+    in property <[FieldTableRow]> field-data;
+    in property <float> field-extent;
+    in property <int> preview-column: -1;
+    in property <float> preview-delta;
+    public pure function effective-left(index:int) -> float {return root.field-columns[index].left + (index > root.preview-column && root.preview-column >= 0 ? root.preview-delta : 0);}
+    public pure function effective-width(index:int) -> float {return root.field-columns[index].width + (index == root.preview-column ? root.preview-delta : 0);}
+    // Legacy host remains additive until the composition owner adopts SharedSongTable.
+    in property <bool> table-actions;
+    in property <bool> indexed-row-input: !root.table-actions;
+    in property <string> retirement;
+    in property <string> scope;
+    in property <string> display; // opaque, never reused display/publication incarnation
+    callback press-begin(SongPress) -> string;
+    callback press-consume(string,SongPress) -> SongPress;
+    callback press-validate(SongPress) -> SongPress;
+    callback press-cancel(string);
+    callback press-retired() -> string; // fresh nonreused boundary, from Rust invalidate
+    callback intent(SongPress,length,length);
+    callback metadata-value(ValueIntent); // immutable validated identity before focus
+    // Return true whenever the host handles this key, including refusal. The
+    // host captures original authority now; page arrival must not mint it.
+    callback keyboard-request(int,int,string,string) -> bool; // index, action 2/3, scope, publication
+    callback keyboard-cancelled;
+    private property <string> press-boundary;
+    public function retire-presses() -> string { root.press-boundary = root.press-retired(); return root.press-boundary; }
+    changed enabled => { root.retire-presses(); }
+    changed visible => { root.retire-presses(); }
+    public pure function row-intent(index: int, action: int, shift: bool) -> SongPress {
+        return {valid:root.enabled && root.visible && index >= 0 && index < root.model.length && (action == 1 || root.cells[index].ready) && root.cells[index].identity != "" && root.scope != "" && root.display != "",
+            identity:root.cells[index].identity,scope:root.scope,display:root.display,capture:"",index:index,checked:root.cells[index].checked,shift:shift,action:action};
+    }
+    public function immediate-row(index: int, action: int, shift: bool) {
+        root.keyboard-cancelled();
+        root.retire-presses();
+        let current = root.row-intent(index,action,shift);
+        if current.valid {
+            let accepted = root.press-validate(current);
+            if accepted.valid { root.intent(accepted,root.absolute-position.x + root.checkbox-width,root.absolute-position.y + (accepted.index + 1) * root.row-height + root.content-y); }
+        }
+    }
+    public function keyboard-row(index: int, action: int) {
+        if !root.enabled || !root.visible || index < 0 || index >= root.model.length || (action != 2 && action != 3) { return; }
+        
+        root.retire-presses();
+        if !root.keyboard-request(index,action,root.scope,root.display) {
+            // Additive ready-row compatibility; a cold target is host-owned.
+            root.immediate-row(index,action,false);
+        }
+    }
+    // Immutable action dispatch always precedes focus. Never resolve an index
+    // after focus/reveal; publication during dispatch can invalidate this hint.
+    public function focus-accepted(index: int, identity: string, scope: string, display: string) {
+        let current = root.row-intent(index,2,false);
+        if current.valid && current.identity == identity && current.scope == scope && current.display == display {
+            root.pointer-focus = true;
+            root.keyboard-reveal = false;
+            root.focus-item = index;
+            root.request-focus();
+            root.pointer-focus = false;
+        }
+    }
+    out property <bool> pointer-focus;
+    // Focus ownership and logical selection are independent of its input modality.
+    out property <bool> keyboard-focus-visible: FocusPolicy.keyboard-focus-visible;
+
+    in property <[SongCell]> cells;
+    table-metrics := TableMetrics { }
+    private property <length> title-inset: table-metrics.title-inset;
+    out property <length> checkbox-width: root.table-actions ? root.row-height : 0px;
+    out property <length> artwork-width: root.table-actions ? root.row-height : 0px;
+    private property <length> artwork-inset: root.row-height * 0.1;
+    out property <length> leading-width: root.checkbox-width + root.artwork-width;
+    callback checked(int,bool,bool); // index, requested state, Shift
+    callback row-menu(int,length,length); // full artwork/title cell, host coordinates
+
+    in property <length> title-width;
+    in property <length> artist-width;
+    in property <length> album-width;
+    in property <length> date-width;
+    in property <length> row-height: 36px;
+    // Fluent ScrollView overlays its 14px bars. Reserve those strips so
+    // keyboard focus and the final Date cell remain fully visible.
+    private property <length> vertical-gutter: root.model.length * root.row-height > root.visible-height ? 14px : 0px;
+    private property <length> horizontal-gutter: root.content-width > root.visible-width ? 14px : 0px;
+    out property <length> row-visible-width: max(0px, root.visible-width - root.vertical-gutter);
+    out property <length> row-visible-height: max(0px, root.visible-height - root.horizontal-gutter);
+    out property <int> first-row: max(0, floor(-root.content-y / root.row-height));
+    out property <int> visible-count: min(root.dynamic-fields ? 240 : 128, max(0, min(root.model.length - root.first-row, root.dynamic-fields ? ceil((-root.content-y + root.row-visible-height) / root.row-height) - root.first-row : ceil(root.row-visible-height / root.row-height) + 1)));
+    content-height: root.model.length * root.row-height + root.horizontal-gutter;
+    content-width: root.leading-width + (root.dynamic-fields ? root.field-extent * 1px : root.title-width + root.artist-width + root.album-width + root.date-width) + root.vertical-gutter;
+    private property <length> horizontal-leading-width;
+    private property <bool> horizontal-geometry-ready;
+    // Keep the data-column anchor when font-scaled leading cells change width.
+    // Reconcile before clamping, once per new leading width; viewport-only and
+    // manual scrolling retain their existing offsets and bounds semantics.
+    public function reconcile-horizontal() {
+        let leading = root.leading-width;
+        let offset = root.horizontal-geometry-ready && root.content-x < 0px ? root.content-x + root.horizontal-leading-width - leading : root.content-x;
+        root.horizontal-leading-width = leading;
+        root.horizontal-geometry-ready = true;
+        root.content-x = clamp(offset, min(0px, root.visible-width - root.content-width), 0px);
+    }
+    init => { root.reconcile-horizontal(); }
+    changed leading-width => { root.reconcile-horizontal(); }
+    changed content-width => { root.reconcile-horizontal(); }
+    changed visible-width => { root.reconcile-horizontal(); }
+    in-out property <int> current-item: -1;
+    in property <int> playing-index: -1;
+    in-out property <int> focus-item: -1;
+    in-out property <bool> had-selection;
+    private property <bool> keyboard-reveal;
+    private property <int> row-count: root.model.length;
+    changed row-count => {
+        let bounded = root.row-count == 0 ? -1 : clamp(root.focus-item, 0, root.row-count - 1);
+        if root.focus-item != bounded {
+            root.focus-item = bounded;
+            // Reconcile focus only; row selection and focus ownership survive.
+            if bounded >= 0 && root.has-focus && root.keyboard-reveal {
+                root.move-focus(bounded, false);
+            }
+        }
+    }
+    // A full 240-row viewport must not intersect 241 partial rows. Only this
+    // tall boundary aligns scrolling; smaller viewports retain pixel offsets.
+    public function align-tall-viewport() {
+        if root.dynamic-fields && root.row-visible-height > 239 * root.row-height {
+            root.content-y = -round(-root.content-y / root.row-height) * root.row-height;
+        }
+    }
+    changed content-y => { root.align-tall-viewport(); }
+    changed row-visible-height => { root.align-tall-viewport(); if root.has-focus && root.keyboard-reveal { root.move-focus(root.focus-item, false); } }
+    scrolled => { root.align-tall-viewport(); root.keyboard-cancelled(); root.retire-presses(); root.keyboard-reveal = false; root.viewport-changed(); }
+    callback current-item-changed(int);
+    callback activated(int);
+    callback request-focus;
+    callback viewport-changed;
+    accessible-role: list;
+    accessible-item-count: root.model.length;
+    // Slint 1.18.1 delegates focus by realized descendant ordinal (nth),
+    // while each row's accessible-item-index remains the global model index.
+    out property <int> accessible-focus-slot: root.focus-item >= root.first-row && root.focus-item < root.first-row + root.visible-count ? root.focus-item - root.first-row : -1;
+    accessible-delegate-focus: root.accessible-focus-slot;
+
+    public function move-focus(index: int, select: bool) {
+        if root.model.length == 0 { return; }
+        root.keyboard-cancelled();
+        root.keyboard-reveal = !root.pointer-focus;
+        root.focus-item = clamp(index, 0, root.model.length - 1);
+        // Capture the key's original admission before revealing/requesting a
+        // cold page. Pointer actions never enter this continuation callback.
+        if select && root.current-item != root.focus-item {
+            if !root.indexed-row-input { root.keyboard-row(root.focus-item,2); }
+            else { root.current-item = root.focus-item; root.current-item-changed(root.current-item); }
+        }
+        if root.pointer-focus { return; }
+        let top = root.content-y + root.focus-item * root.row-height;
+        if top < 0px { root.content-y = -root.focus-item * root.row-height; }
+        else if top + root.row-height > root.row-visible-height {
+            root.content-y = root.row-visible-height - (root.focus-item + 1) * root.row-height;
+        }
+        root.viewport-changed();
+    }
+    // Capture the realized index before selection or keyboard reveal can rebind the row.
+    public function select-row(index: int) {
+        if !root.enabled || index < 0 || index >= root.model.length { return; }
+
+        if !root.indexed-row-input { root.keyboard-cancelled(); root.keyboard-row(index,2); return; }
+        root.move-focus(index, true);
+        root.request-focus();
+        root.move-focus(index, false);
+    }
+    public function activate(index: int) {
+        if !root.enabled || index < 0 || index >= root.model.length { return; }
+        if !root.indexed-row-input { root.keyboard-cancelled(); root.keyboard-row(index,3); return; }
+        root.move-focus(index, false);
+        root.current-item = root.focus-item;
+        root.activated(root.current-item);
+        root.request-focus();
+        root.move-focus(index, false);
+    }
+    for slot in root.visible-count : row := Rectangle {
+        private property <int> index: root.first-row + slot;
+        x: -root.content-x; y: self.index * root.row-height;
+        width: root.row-visible-width;
+        private property <StandardListViewItem> item: root.model[self.index];
+        height: root.row-height;
+        background: UiColors.surface;
+        // Visual cells span the horizontal content. The accessible/focused
+        // row spans only the visible list, never neighboring passive cards.
+        accessible-role: list-item;
+        accessible-label: root.dynamic-fields ? root.field-data[self.index].accessible-name : self.item.text;
+        accessible-item-selectable: true;
+        accessible-item-selected: self.index == root.current-item;
+        accessible-item-index: self.index;
+        accessible-action-default => { root.select-row(self.index); }
+        visual := Rectangle {
+            x: root.content-x; width: root.content-width - root.vertical-gutter; height: parent.height;
+            private property <int> index: row.index;
+            private property <StandardListViewItem> item: row.item;
+            private property <bool> cell-hover: title-actions.hovered || row-press.has-hover || (root.indexed-row-input && touch.has-hover);
+            private property <length> cell-pointer: title-actions.hovered ? root.checkbox-width + title-actions.pointer-x : row-press.has-hover ? row-press.mouse-x : touch.mouse-x;
+            public pure function hovered-cell(left:length,width:length) -> bool {
+                return self.cell-hover && self.cell-pointer >= left && self.cell-pointer < left + width
+                    && self.cell-pointer + root.content-x >= 0px && self.cell-pointer + root.content-x < root.row-visible-width;
+            }
+            accessible-role: none;
+        if self.index == root.playing-index: Rectangle {
+            x: 3px; y: 10px; width: 3px; height: 20px; background: UiColors.focus; border-radius: 1px;
+        }
+        for column[index] in [root.title-width,root.artist-width,root.album-width,root.date-width]: Rectangle {
+            visible: !root.dynamic-fields;
+            x: root.leading-width + (index >= 1 ? root.title-width : 0px) + (index >= 2 ? root.artist-width : 0px) + (index >= 3 ? root.album-width : 0px);
+            width:column;height:parent.height;
+            background:visual.hovered-cell(self.x,self.width) ? UiColors.hover : transparent;
+            accessible-role:none;
+        }
+        Text {
+            visible: !root.dynamic-fields;
+            x: root.leading-width + root.title-inset; width: max(0px,root.title-width - root.title-inset * 2); height: parent.height;
+            text: root.data.length > parent.index ? root.data[parent.index].title : parent.item.text;
+            overflow: elide; vertical-alignment: center; color: UiColors.primary;
+            accessible-role: none;
+        }
+        Text {
+            visible: !root.dynamic-fields;
+            x: root.leading-width + root.title-width + 8px; width: root.artist-width - 16px; height: parent.height;
+            text: root.data[parent.index].artist; overflow: elide; vertical-alignment: center; color: UiColors.secondary;
+            accessible-role: none;
+        }
+        Text {
+            visible: !root.dynamic-fields;
+            x: root.leading-width + root.title-width + root.artist-width + 8px;
+            width: root.album-width - 16px; height: parent.height;
+            text: root.data[parent.index].album; overflow: elide; vertical-alignment: center; color: UiColors.secondary;
+            accessible-role: none;
+        }
+        Text {
+            visible: !root.dynamic-fields;
+            x: root.leading-width + root.title-width + root.artist-width + root.album-width + 8px;
+            width: root.date-width - 16px; height: parent.height;
+            text: root.data[parent.index].date; overflow: elide; vertical-alignment: center; color: UiColors.secondary;
+            accessible-role: none;
+        }
+        // Keep full cached/accessibility rows and original indices. Only passive
+        // body Text items are conditional; headers and action owners stay live.
+        for column[column-index] in root.field-columns: Rectangle {
+            private property <int> row-index: row.index;
+            private property <length> column-left: root.leading-width + root.effective-left(column-index) * 1px;
+            x: self.column-left; width: root.effective-width(column-index) * 1px; height: parent.height;
+            background:root.dynamic-fields && visual.hovered-cell(self.column-left,self.width) ? UiColors.hover : transparent;
+            accessible-role: none;
+            if root.body-active && root.dynamic-fields && root.row-visible-width > 0px && root.content-x + self.column-left < root.row-visible-width && root.content-x + self.column-left + self.width > 0px: Text {
+                x: 8px; width: max(0px,root.effective-width(column-index) * 1px - 16px); height: parent.height;
+                text: root.field-data[parent.row-index].values[column-index];
+                overflow: elide; vertical-alignment: center;
+                visible: !column.linked;
+                color: column-index == 0 ? UiColors.primary : UiColors.secondary;
+                accessible-role: none;
+            }
+        }
+        if root.has-focus && root.keyboard-focus-visible && self.index == root.focus-item: Rectangle {
+            x: 8px - root.content-x; width: max(0px, root.row-visible-width - 16px); height: parent.height;
+            background: transparent; border-width: 2px; border-color: UiColors.focus;
+        }
+        touch := TouchArea {
+            enabled: root.indexed-row-input;
+            clicked => {  root.pointer-focus=true; root.select-row(parent.index); root.pointer-focus=false; }
+            double-clicked => { root.pointer-focus = true; root.activate(parent.index); root.pointer-focus = false; }
+        }
+        row-press := SongPressArea {
+            enabled:root.table-actions && !root.indexed-row-input;
+            diagnostic-enabled:root.diagnostic-enabled;
+            diagnostic-event(kind,p,x,y,l,t,w,h)=>{root.diagnostic-event(kind,p,x,y,l,t,w,h);}
+            intent: root.row-intent(row.index,2,false); boundary: root.retirement; allow-double: true;
+            begin(intent) => { root.keyboard-cancelled(); return root.press-begin(intent); }
+            consume(ticket,intent) => { return root.press-consume(ticket,intent); }
+            cancelled(ticket) => { root.press-cancel(ticket); }
+            invoked(intent) => {
+                let index = intent.index; let identity = intent.identity; let scope = intent.scope; let display = intent.display;
+                
+                root.intent(intent,self.absolute-position.x,self.absolute-position.y + self.height);
+                root.focus-accepted(index,identity,scope,display);
+            }
+            double-invoked(intent) => {
+                root.intent({valid:intent.valid,identity:intent.identity,scope:intent.scope,display:intent.display,capture:intent.capture,index:intent.index,checked:intent.checked,shift:intent.shift,action:3},self.absolute-position.x,self.absolute-position.y + self.height);
+            }
+        }
+        if root.table-actions: checkbox := Rectangle {
+            x: 0px; width: root.checkbox-width; height: parent.height;
+            property <bool> checked: root.cells[parent.index].checked;
+            property <bool> ready: root.cells[parent.index].ready;
+            accessible-role: AccessibleRole.checkbox;
+            accessible-label: "Check song: " + (root.dynamic-fields ? root.field-data[parent.index].accessible-name : root.data[parent.index].accessible-name);
+            accessible-checked: self.checked;
+            accessible-enabled: root.enabled && self.ready;
+            accessible-action-default => { root.immediate-row(row.index,0,false); }
+            TableCheckFace { width:parent.width; height:parent.height; row-height:root.row-height; checked:checkbox.checked; enabled:root.enabled && checkbox.ready; focused:check-keys.has-focus; }
+            check-keys := PointerFocusScope {
+                focus-width: parent.width; focus-height: parent.height;
+                enabled: root.enabled && parent.ready;
+                key-pressed(event) => {
+                    if event.text == Key.Space { root.immediate-row(row.index,0,event.modifiers.shift); return accept; }
+                    reject
+                }
+            }
+            SongPressArea {
+                diagnostic-enabled:root.diagnostic-enabled;
+                diagnostic-event(kind,p,x,y,l,t,w,h)=>{root.diagnostic-event(kind,p,x,y,l,t,w,h);}
+                enabled: root.enabled && parent.ready; intent: root.row-intent(row.index,0,false);
+                begin(intent) => { return root.press-begin(intent); }
+                consume(ticket,intent) => { return root.press-consume(ticket,intent); }
+                cancelled(ticket) => { root.press-cancel(ticket); }
+                invoked(intent) => {
+                    let x = self.mouse-x;
+                    let y = self.mouse-y;
+                    root.intent(intent,self.absolute-position.x,self.absolute-position.y + self.height);
+                    check-keys.focus-at-pointer(x, y);
+                }
+            }
+        }
+        title-actions := Rectangle {
+            visible:root.table-actions;
+            out property <bool> hovered:title-press.has-hover;
+            out property <length> pointer-x:title-press.mouse-x;
+            x: root.checkbox-width; width: root.artwork-width + (root.dynamic-fields ? root.effective-width(0) * 1px : root.title-width); height: parent.height;
+            accessible-role: button;
+            accessible-label: "Actions for " + (root.dynamic-fields ? root.field-data[parent.index].accessible-name : root.data[parent.index].accessible-name);
+            accessible-enabled: root.enabled && root.cells[parent.index].identity != "";
+            accessible-action-default => { root.immediate-row(row.index,1,false); }
+            SongArtwork {
+                x: root.artwork-inset; y: root.artwork-inset; width: max(0px,root.artwork-width - root.artwork-inset * 2); height: max(0px,parent.height - root.artwork-inset * 2);
+                artwork: root.cells[row.index].artwork;
+            }
+            title-press := SongPressArea {
+                diagnostic-enabled:root.diagnostic-enabled;
+                diagnostic-event(kind,p,x,y,l,t,w,h)=>{root.diagnostic-event(kind,p,x,y,l,t,w,h);}
+                enabled: root.enabled && root.cells[row.index].identity != ""; intent: root.row-intent(row.index,2,false);
+                right-intent: root.row-intent(row.index,1,false);
+                right-action:1;boundary:root.retirement;allow-double:true;
+                begin(intent) => { return root.press-begin(intent); }
+                consume(ticket,intent) => { return root.press-consume(ticket,intent); }
+                cancelled(ticket) => { root.press-cancel(ticket); }
+                invoked(intent) => {  root.intent(intent,self.absolute-position.x,self.absolute-position.y + self.height);if intent.action==2 {root.focus-accepted(intent.index,intent.identity,intent.scope,intent.display);} }
+                double-invoked(intent) => {root.intent({valid:intent.valid,identity:intent.identity,scope:intent.scope,display:intent.display,capture:"",index:intent.index,checked:intent.checked,shift:intent.shift,action:3},self.absolute-position.x,self.absolute-position.y+self.height);}
+            }
+        }
+        for column[column-index] in root.field-columns: link-cell := Rectangle {
+            visible:root.dynamic-fields && column.linked; clip:true;
+            x:root.leading-width + root.effective-left(column-index)*1px + 8px;
+            width:max(0px,root.effective-width(column-index)*1px - 16px); height:parent.height;
+            if root.body-active && root.dynamic-fields && root.row-visible-width > 0px && root.content-x + self.x < root.row-visible-width && root.content-x + self.x + self.width > 0px: HorizontalLayout {
+                padding:0px;spacing:0px;alignment:start;
+                for text[ordinal] in root.field-data[row.index].segments[column-index].values: HorizontalLayout {
+                    spacing:0px;padding:0px;horizontal-stretch:0;alignment:start;
+                    if ordinal>0:Text {text:", ";color:column-index==0 ? UiColors.primary : UiColors.secondary;vertical-alignment:center;accessible-role:none;}
+                    MetadataValue { text:text; linked:text!="" && !(root.field-data[row.index].segments[column-index].trailing-marker && ordinal==root.field-data[row.index].segments[column-index].values.length - 1);enabled:root.enabled && self.absolute-position.x < min(link-cell.absolute-position.x + link-cell.width,root.absolute-position.x + root.row-visible-width) && self.absolute-position.x + self.width > max(link-cell.absolute-position.x,root.absolute-position.x); width:self.natural-width;horizontal-stretch:0; height:parent.height;
+                        reveal-on-pointer-focus: false;
+                        intent:{row:row.index,field:column.token,ordinal:ordinal,scope:root.scope,display:root.display};
+                        activated(intent)=>{root.metadata-value(intent);}
+                    }
+                }
+            }
+        }
+        }
+    }
+}
+
+export component SongTable inherits SongTableBase {
+    forward-focus: keys;
+    request-focus => { keys.focus(); }
+    keys := FocusScope {
+        // Keep the invisible input target in the visible viewport. Otherwise
+        // horizontal/vertical content offsets can cull it before Tab capture.
+        x: 1px - root.content-x; y: 1px - root.content-y;
+        width: 0px; height: 0px;
+        focus-changed-event => {
+            root.has-focus = self.has-focus;
+
+            if self.has-focus && !root.pointer-focus {
+                
+                if root.current-item < 0 && !root.had-selection { root.move-focus(0, true); }
+                else { root.move-focus(max(root.current-item, 0), false); }
+                root.had-selection = true;
+            }
+        }
+        key-pressed(event) => {
+            if !root.enabled { return reject; }
+            
+            let select = !event.modifiers.control;
+            if event.text == Key.Home { root.move-focus(0, select); }
+            else if event.text == Key.End { root.move-focus(root.model.length - 1, select); }
+            else if event.text == Key.UpArrow { root.move-focus(root.focus-item - 1, select); }
+            else if event.text == Key.DownArrow { root.move-focus(root.focus-item + 1, select); }
+            else if event.text == Key.PageUp {
+                root.move-focus(root.focus-item - max(1, floor(root.row-visible-height / root.row-height)), select);
+            }
+            else if event.text == Key.PageDown {
+                root.move-focus(root.focus-item + max(1, floor(root.row-visible-height / root.row-height)), select);
+            }
+            else if event.text == Key.Space {
+                root.keyboard-cancelled();
+                if root.table-actions && root.focus-item >= 0 && root.cells[root.focus-item].ready { root.immediate-row(root.focus-item,0,event.modifiers.shift); }
+                else if root.indexed-row-input { root.move-focus(root.focus-item, true); }
+            }
+            else if root.table-actions && ((event.text == Key.F10 && event.modifiers.shift) || event.text == Key.Menu) {
+                root.keyboard-cancelled();
+                if root.focus-item >= 0 && root.cells[root.focus-item].identity != "" { root.immediate-row(root.focus-item,1,event.modifiers.shift); }
+            }
+            else if event.text == Key.Return { root.activate(root.focus-item); }
+            else { return reject; }
+            accept
+        }
+    }
+}
+
+// Three reusable dividers resize only their left pixel column.
+// The final column stretches and has no divider. Arrow keys are an alternative to dragging.
+export component ColumnGrip inherits Rectangle {
+    in property <bool> enabled: true;
+    accessible-enabled: root.enabled;
+    in property <float> value;
+    callback edited(float);
+    function edit(value: float) {
+        if root.enabled && value >= 48 && value <= 2000 && value != root.value {
+            root.edited(value);
+        }
+    }
+
+    in property <string> label;
+    callback focused;
+    out property <bool> has-focus: keys.has-focus;
+    private property <length> origin;
+    private property <float> start-value;
+    width: 10px; background: touch.has-hover || (keys.has-focus && FocusPolicy.keyboard-focus-visible) ? UiColors.focus : transparent;
+    Rectangle { x: 4px; y: 6px; width: 2px; height: max(0px, parent.height - 12px); background: UiColors.divider; accessible-role: none; }
+    forward-focus: keys;
+    accessible-role: slider;
+    accessible-label: root.label;
+    accessible-value: root.value;
+    accessible-value-minimum: 48;
+    accessible-value-maximum: 2000;
+    accessible-value-step: 8;
+    accessible-action-set-value(v) => {
+        if root.enabled && v.is-float() {
+            let value = v.to-float();
+            root.edit(value);
+        }
+    }
+    accessible-action-increment => { root.edit(min(2000, root.value + 8)); }
+    accessible-action-decrement => { root.edit(max(48, root.value - 8)); }
+    keys := FocusScope {
+        focus-changed-event => { if self.has-focus { root.focused(); } }
+        key-pressed(event) => {
+            if !root.enabled { return reject; }
+            if event.text == Key.LeftArrow { root.edit(max(48, root.value - 8)); }
+            else if event.text == Key.RightArrow { root.edit(min(2000, root.value + 8)); }
+            else { return reject; }
+            accept
+        }
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: ew-resize;
+        pointer-event(event) => {
+            if event.kind == PointerEventKind.down { keys.focus(); root.origin = self.absolute-position.x + self.mouse-x; root.start-value = root.value; }
+        }
+        moved => {
+            if self.pressed { root.edit(clamp(root.start-value + ((self.absolute-position.x + self.mouse-x - root.origin) / 1px), 48, 2000)); }
+        }
+    }
+}
+
+// Shared Songs/playlist-detail presentation. The legacy SongTable remains a
+// compatible list adapter; composition adopts this complete surface explicitly.
+export component SharedSongTable inherits Rectangle {
+    in property <bool> indexed-row-input;
+    in property <bool> diagnostic-enabled;
+    callback diagnostic-event(int,SongPress,float,float,float,float,float,float);
+    public function diagnostic-checkpoint() {list.diagnostic-checkpoint();}
+    out property <CardRect> diagnostic-clip:{x:list.absolute-position.x,y:list.absolute-position.y,width:list.row-visible-width,height:list.row-visible-height};
+    forward-focus: list;
+    min-width: 0px; min-height: 0px;
+    background: UiColors.surface;
+    in property <[StandardListViewItem]> model;
+    in property <[SongRow]> data;
+    in property <bool> dynamic-fields;
+    in property <[FieldTableColumn]> field-columns;
+    in property <[FieldTableRow]> field-data;
+    in property <string> sort-field;
+    callback metadata-value(ValueIntent);
+    callback field-sort(string,string,string); // stable field, captured scope/display
+    callback field-column-resized(string,float,string,string) -> string;
+    in property <string> header-authority: root.display;
+    in property <bool> geometry-interactive: true;
+    in property <float> geometry-scale: 1;
+    // Absolute displayed ancestor intersection. Unknown/empty refuses headers.
+    in property <CardRect> geometry-clip;
+    private property <CardRect> header-clip: {
+        x:max(root.absolute-position.x,root.geometry-clip.x),y:max(root.absolute-position.y,root.geometry-clip.y),
+        width:max(0px,min(root.absolute-position.x + root.width,root.geometry-clip.x + root.geometry-clip.width) - max(root.absolute-position.x,root.geometry-clip.x)),
+        height:max(0px,min(root.absolute-position.y + root.row-height,root.geometry-clip.y + root.geometry-clip.height) - max(root.absolute-position.y,root.geometry-clip.y))
+    };
+    private property <int> geometry-epoch;
+    private property <int> preview-column: -1;
+    private property <float> preview-delta;
+    private property <string> width-request;
+    private property <bool> width-submitting;
+    private property <length> captured-x;
+    private property <length> expected-x;
+    private property <length> physical-x:root.absolute-position.x;
+    private property <length> physical-y:root.absolute-position.y;
+    private property <length> captured-physical-x;
+    private property <length> captured-physical-y;
+    private property <length> captured-physical-width;
+    private property <length> captured-physical-height;
+    private property <float> captured-scale;
+    private property <length> captured-row-height;
+    private property <int> captured-geometry-epoch;
+    private property <CardRect> captured-ancestor-clip;
+    out property <bool> resize-active:root.preview-column >= 0 && root.width-request == "" && !root.width-submitting;
+    private property <float> field-extent: (root.field-columns.length > 0 ? root.field-columns[root.field-columns.length - 1].left + root.field-columns[root.field-columns.length - 1].width : 0) + root.preview-delta;
+    public pure function effective-left(index:int) -> float {return root.field-columns[index].left + (index > root.preview-column && root.preview-column >= 0 ? root.preview-delta : 0);}
+    public pure function effective-width(index:int) -> float {return root.field-columns[index].width + (index == root.preview-column ? root.preview-delta : 0);}
+    public pure function preview-current() -> bool {
+        return root.preview-column < 0 || (root.captured-geometry-epoch == root.geometry-epoch && root.content-x == root.expected-x
+            && root.captured-physical-x == root.absolute-position.x && root.captured-physical-y == root.absolute-position.y
+            && root.captured-physical-width == root.width && root.captured-physical-height == root.height
+            && root.captured-scale == root.geometry-scale && root.captured-row-height == root.row-height
+            && root.captured-ancestor-clip.x == root.geometry-clip.x && root.captured-ancestor-clip.y == root.geometry-clip.y
+            && root.captured-ancestor-clip.width == root.geometry-clip.width && root.captured-ancestor-clip.height == root.geometry-clip.height);
+    }
+    public function cancel-header-geometry() {
+        let restore=root.resize-active && root.content-x == root.expected-x;
+        root.geometry-epoch += 1;
+        if root.width-request == "" && !root.width-submitting {root.preview-column=-1;root.preview-delta=0;}
+        if restore {root.content-x=clamp(root.captured-x,min(0px,root.visible-width - root.content-width),0px);}
+    }
+    public function cancel-active-resize() -> bool {let active=root.resize-active;if active {root.cancel-header-geometry();} return active;}
+    public function width-outcome(request:string,status:int) {if request != "" && root.width-request == request && (status == 1 || status == 2) {root.width-request="";root.preview-column=-1;root.preview-delta=0;}}
+    public function preview-width(index:int,width:float,active:bool) {
+        if root.width-request != "" {return;}
+        // Check before drag-end's final move can overwrite an external offset.
+        if active && root.resize-active && !root.preview-current() {root.cancel-header-geometry();return;}
+        if active && root.geometry-interactive {
+            if !root.resize-active {
+                root.captured-x=root.content-x;root.captured-physical-x=root.absolute-position.x;root.captured-physical-y=root.absolute-position.y;
+                root.captured-physical-width=root.width;root.captured-physical-height=root.height;root.captured-scale=root.geometry-scale;root.captured-row-height=root.row-height;
+                root.captured-geometry-epoch=root.geometry-epoch;root.captured-ancestor-clip=root.geometry-clip;
+            }
+            root.preview-column=index;root.preview-delta=width - root.field-columns[index].width;
+            root.expected-x=clamp(root.captured-x,min(0px,root.visible-width - root.content-width),0px);
+            root.content-x=root.expected-x;
+        } else if root.preview-column == index {
+            let restore=root.content-x == root.expected-x;
+            root.preview-column=-1;root.preview-delta=0;
+            if restore {root.content-x=clamp(root.captured-x,min(0px,root.visible-width - root.content-width),0px);}
+        }
+    }
+    public function commit-width(index:int,token:string,width:float,scope:string,authority:string) -> string {
+        if root.width-request != "" || root.width-submitting || !root.geometry-interactive {return "";}
+        if root.preview-column == index && !root.preview-current() {root.cancel-header-geometry();return "";}
+        root.preview-column=index;root.preview-delta=width - root.field-columns[index].width;
+        root.width-submitting=true;
+        root.width-request=root.field-column-resized(token,width,scope,authority);
+        root.width-submitting=false;
+        if root.width-request == "" {root.preview-column=-1;root.preview-delta=0;}
+        return root.width-request;
+    }
+    changed physical-x => {root.cancel-header-geometry();}
+    changed physical-y => {root.cancel-header-geometry();}
+    changed width => {root.cancel-header-geometry();}
+    changed height => {root.cancel-header-geometry();}
+    changed geometry-scale => {root.cancel-header-geometry();}
+    changed geometry-clip => {root.cancel-header-geometry();}
+    changed row-height => {root.cancel-header-geometry();}
+    changed geometry-interactive => {if !root.geometry-interactive {root.cancel-header-geometry();}}
+    changed header-authority => {if root.width-request == "" {root.cancel-header-geometry();}}
+    private property <int> field-focus-index: -1;
+    private property <int> field-focus-request-index: -1;
+    private property <int> field-focus-request;
+    in property <[SongCell]> cells;
+    in property <bool> enabled: true;
+    in property <bool> detail;
+    in property <string> scope;
+    in property <string> display; // opaque, never reused display/publication incarnation
+    callback press-begin(SongPress) -> string;
+    callback press-consume(string,SongPress) -> SongPress;
+    callback press-validate(SongPress) -> SongPress;
+    callback press-cancel(string);
+    callback press-retired() -> string; // fresh nonreused boundary, from Rust invalidate
+    callback intent(SongPress,length,length); // immutable validated identity before focus
+    callback keyboard-request(int,int,string,string) -> bool;
+    callback keyboard-cancelled;
+    // Call synchronously before scope/order/navigation retirement, hide/disable,
+    // modal entry or non-keyboard user displacement; never for page-only publish.
+    public function retire-keyboard() { root.keyboard-cancelled(); }
+    private property <string> press-boundary;
+    public function retire-presses() -> string { root.press-boundary = root.press-retired(); return root.press-boundary; }
+    changed enabled => { root.cancel-header-geometry(); root.retire-keyboard(); root.retire-presses(); }
+    changed visible => { root.cancel-header-geometry(); root.retire-keyboard(); root.retire-presses(); }
+    changed scope => { root.cancel-header-geometry(); root.retire-keyboard(); root.retire-presses(); }
+    changed display => { root.retire-presses(); }
+    changed sort-column => { root.retire-keyboard(); root.retire-presses(); }
+    changed descending => { root.retire-keyboard(); root.retire-presses(); }
+    changed field-columns => { if root.width-request == "" {root.cancel-header-geometry();} root.retire-keyboard(); root.retire-presses(); }
+    changed dynamic-fields => { root.retire-keyboard(); root.retire-presses(); }
+    changed sort-field => { root.retire-keyboard(); root.retire-presses(); }
+    public pure function footer-intent() -> SongPress {
+        return {valid:root.enabled && root.visible && root.has-checked && !menu.shown && root.scope != "" && root.display != "",identity:"",scope:root.scope,display:root.display,capture:"",index:-1,checked:false,shift:false,action:4};
+    }
+    public pure function checked-intent(action:int)->SongPress {
+        return {valid:root.enabled && root.visible && root.has-checked && root.selection-ready && !root.selection-pending && !menu.shown && root.scope!="" && root.display!="",identity:"",scope:root.scope,display:root.display,capture:"",index:-1,checked:false,shift:false,action:action};
+    }
+
+    // Root composition adapters retain the existing viewport and column controls.
+    out property <length> computed-date-width: root.date-width;
+    out property <length> content-y: list.content-y;
+    in-out property <length> content-x <=> list.content-x;
+    changed content-x => {if root.resize-active && root.content-x != root.expected-x {root.cancel-header-geometry();}}
+    out property <length> content-width: list.content-width;
+    out property <length> content-height: list.content-height;
+    out property <length> visible-width: list.visible-width;
+    out property <length> visible-height: list.visible-height;
+    out property <length> row-visible-width: list.row-visible-width;
+    out property <length> row-visible-height: list.row-visible-height;
+    out property <int> accessible-focus-slot: list.accessible-focus-slot;
+    out property <bool> has-focus: list.has-focus;
+    out property <length> body-x: list.absolute-position.x;
+    out property <length> body-y: list.absolute-position.y;
+    callback column-resized(int,float);
+    out property <int> focused-control: root.focused-header >= 0 ? root.focused-header : !root.dynamic-fields && title-grip-shared.has-focus ? 4 : !root.dynamic-fields && artist-grip-shared.has-focus ? 5 : !root.dynamic-fields && album-grip-shared.has-focus ? 6 : -1;
+    public function move-focus(index: int, reveal: bool) { root.retire-presses(); list.move-focus(index,reveal); }
+    private property <int> interaction-footer-slot;
+    private property <int> interaction-footer-focus;
+    public function focus-interaction-origin(index:int,slot:int){if index>=0 && index<root.model.length {list.move-focus(index,false);list.focus();list.move-focus(index,false);}else if root.has-checked{if slot==0{footer-action.focus-button();}else{root.interaction-footer-slot=slot;root.interaction-footer-focus+=1;}}else{root.focus-fallback();}}
+    public function focus-control(index: int) {
+        root.retire-keyboard();
+        if root.dynamic-fields { root.focus-header(index); return; }
+        if index < 4 { root.focus-header(index); }
+        else if index == 4 { title-grip-shared.focus(); }
+        else if index == 5 { artist-grip-shared.focus(); }
+        else if index == 6 { album-grip-shared.focus(); }
+    }
+    in property <bool> has-checked;
+    // Owner-fed full-scope summary; absent integration stays visibly disabled.
+    in property <bool> all-checked;
+    in property <bool> selection-partial;
+    in property <bool> selection-ready;
+    in property <bool> selection-pending;
+
+
+
+
+    public pure function all-intent() -> SongPress {
+        return {valid:root.enabled && root.visible && root.selection-ready && !menu.shown && root.scope != "" && root.display != "",identity:"",scope:root.scope,display:root.display,capture:"h:all:"+(root.selection-partial ? "1" : "0"),index:-1,checked:root.all-checked,shift:false,action:10};
+    }
+    public function focus-select-all() {
+        if root.all-intent().valid {
+            root.retire-keyboard();
+            root.reveal-header(0px,list.checkbox-width);
+            all-keys.focus();
+        }
+    }
+    public function immediate-all() {
+        root.retire-keyboard(); root.retire-presses();
+        let current = root.all-intent();
+        if current.valid {
+            let accepted = root.press-validate(current);
+            if accepted.valid { root.intent(accepted,0px,root.row-height); }
+        }
+    }
+    in property <string> footer-text;
+    in property <string> song-count-text: root.model.length + " songs";
+    in property <string> selection-text;
+    in property <bool> retry-visible;
+    in property <bool> retry-enabled;
+    callback retry-requested;
+    in property <int> playing-index: -1;
+    in-out property <int> current-item: -1;
+    in property <int> sort-column: -1; // Stored detail mode has no active column
+    in property <bool> descending;
+    in property <length> title-width: 180px;
+    in property <length> artist-width: 150px;
+    in property <length> album-width: 150px;
+    in property <int> motion-speed;
+    in property <bool> motion-allowed: true;
+    out property <int> focused-header: root.dynamic-fields ? root.field-focus-index : title-header-shared.has-focus ? 0 : artist-header-shared.has-focus ? 1 : album-header-shared.has-focus ? 2 : date-header-shared.has-focus ? 3 : -1;
+    out property <bool> focused-header-visible: root.focused-header >= 0 && root.header-left(root.focused-header) + list.content-x >= -0.5px && root.header-left(root.focused-header) + list.content-x + min(root.header-width(root.focused-header),list.row-visible-width) <= list.row-visible-width + 0.5px;
+    // Scale both the line and its breathing room with Settings' regular font.
+    metrics := TableMetrics { }
+    out property <length> row-height: metrics.row-height;
+    out property <length> artwork-height: root.row-height * 0.8;
+    out property <length> footer-height: metrics.footer-height;
+    out property <length> checkbox-face-size: root.row-height * 0.675;
+    out property <length> title-text-x: list.content-x + list.leading-width + metrics.title-inset;
+    out property <length> title-header-text-x: title-header-shared.x + list.content-x + title-header-shared.inset;
+    out property <length> artwork-box-width: root.artwork-height;
+    out property <length> artwork-box-height: root.artwork-height;
+    out property <CardRect> select-all-rect: {x:all-header.absolute-position.x - root.absolute-position.x,y:all-header.absolute-position.y - root.absolute-position.y,width:all-header.width,height:all-header.height};
+    private property <length> footer-action-width: metrics.footer-action-width;
+    private property <length> footer-actions-width: root.footer-action-width * 3 + 2 * metrics.footer-action-gap;
+    out property <CardRect> footer-rect: {x:0px,y:root.height - root.footer-height,width:root.width,height:root.footer-height};
+    out property <string> footer-label: root.song-count-text + (root.has-checked && root.footer-text != "" ? " · " + root.footer-text : root.selection-text != "" ? " · " + root.selection-text : "");
+    out property <length> leading-width: list.leading-width;
+    out property <int> first-row: list.first-row;
+    out property <int> visible-count: list.visible-count;
+    out property <length> scroll-y: list.content-y;
+    out property <bool> menu-shown: menu.shown;
+    out property <float> menu-progress: menu.opening-progress;
+    out property <bool> menu-motion-active: menu.motion-active;
+    out property <CardRect> menu-rect: menu.surface-rect;
+    callback checked(int,bool,bool);
+    callback row-menu(int,length,length);
+    callback checked-menu(length,length);
+    callback chosen(string,int);
+    callback dismissed(string);
+    callback sort(int);
+    callback current-item-changed(int);
+    callback activated(int);
+    callback viewport-changed;
+    private property <int> origin-row: -1;
+    private property <string> origin-scope;
+    callback focus-fallback; // host resolves a valid Back/header on scope retirement
+    private property <length> date-width: max(120px,root.width - list.leading-width - root.title-width - root.artist-width - root.album-width - 14px);
+    metric := Text { text: "Ag"; visible: false; }
+    public function present-menu(capture: string, row: int, bulk: bool, x: length, y: length) {
+        root.retire-keyboard();
+        root.retire-presses();
+        root.origin-row = row; root.origin-scope = root.scope;
+        menu.open(capture,bulk,x,y);
+    }
+    public function dismiss-menu() { menu.dismiss(); }
+    public function focus-table() {  list.focus(); }
+    public function immediate-row(index: int, action: int, shift: bool) { list.immediate-row(index,action,shift); }
+    public function keyboard-row(index: int, action: int) { root.retire-keyboard(); list.keyboard-row(index,action); }
+    public function focus-accepted(index: int, identity: string, scope: string, display: string) { list.focus-accepted(index,identity,scope,display); }
+    public function reveal-header(left: length, width: length) {
+        let shown-left = left + list.content-x;
+        let shown-right = shown-left + min(width,list.row-visible-width);
+        if shown-left < 0px { list.content-x = -left; }
+        else if shown-right > list.row-visible-width { list.content-x -= shown-right - list.row-visible-width; }
+    }
+    public function scroll-to(y: length) { root.retire-keyboard(); root.retire-presses(); list.content-y = y; }
+    public function return-focus() {
+        if root.origin-scope != root.scope { root.focus-fallback(); }
+        else if root.origin-row >= 0 && root.origin-row < root.model.length { list.move-focus(root.origin-row,false); list.focus(); list.move-focus(root.origin-row,false); }
+        else if root.has-checked { footer-action.focus-button(); }
+        else { list.focus(); }
+    }
+    public pure function header-left(index: int) -> length {
+        if root.dynamic-fields { return list.leading-width + root.field-columns[index].left * 1px; }
+        return list.leading-width + (index >= 1 ? root.title-width : 0px) + (index >= 2 ? root.artist-width : 0px) + (index >= 3 ? root.album-width : 0px);
+    }
+    public pure function header-width(index: int) -> length {
+        if root.dynamic-fields { return root.field-columns[index].width * 1px; }
+        return index == 0 ? root.title-width : index == 1 ? root.artist-width : index == 2 ? root.album-width : root.date-width;
+    }
+    public function focus-header(index: int) {
+        if !root.enabled || index < 0 || index >= (root.dynamic-fields ? root.field-columns.length : 4) { return; }
+        root.retire-keyboard();
+        root.reveal-header(root.header-left(index),root.header-width(index));
+        if root.dynamic-fields { root.field-focus-request-index = index; root.field-focus-request += 1; return; }
+        if index == 0 { title-header-shared.focus(); }
+        else if index == 1 { artist-header-shared.focus(); }
+        else if index == 2 { album-header-shared.focus(); }
+        else { date-header-shared.focus(); }
+    }
+    public function tab-header(reverse: bool) -> bool {
+        if !root.enabled { return false; }
+        if root.focused-header >= 0 {
+            let target = root.focused-header + (reverse ? -1 : 1);
+            if target >= 0 && target < (root.dynamic-fields ? root.field-columns.length : 4) { root.focus-header(target); return true; }
+            if target == -1 && root.all-intent().valid { root.focus-select-all(); return true; }
+            if target == (root.dynamic-fields ? root.field-columns.length : 4) { list.focus(); return true; }
+        }
+        if all-keys.has-focus && !reverse { root.focus-header(0); return true; }
+        if list.has-focus && reverse { root.focus-header(root.dynamic-fields ? root.field-columns.length - 1 : 3); return true; }
+        return false;
+    }
+    route := FocusScope {
+        width: parent.width; height: parent.height; focus-on-tab-navigation: false;
+        capture-key-pressed(event) => {
+            if !menu.shown && event.text == Key.Tab && !event.modifiers.control && !event.modifiers.alt && !event.modifiers.meta && root.tab-header(event.modifiers.shift) { return accept; }
+            reject
+        }
+    Rectangle {
+        x: 0px; y: 0px; height: root.row-height; width: parent.width; clip: true; background: UiColors.hover;
+        Rectangle {
+            x: list.content-x; width: list.content-width; height: parent.height;
+            // Full-cell target; visual glyph matches body checkboxes exactly.
+            all-header := Rectangle {
+                x:0px; y:0px; width:list.checkbox-width; height:parent.height;
+                accessible-role:checkbox;
+                accessible-label:"Select all songs" + (root.selection-pending ? ", selection pending" : root.selection-partial ? ", some selected" : "");
+                accessible-checked:root.all-checked && !root.selection-partial;
+                accessible-value:root.selection-partial ? "Mixed" : root.all-checked ? "Checked" : "Unchecked";
+                accessible-enabled:root.all-intent().valid;
+                accessible-action-default => { root.immediate-all(); }
+                TableCheckFace { width:parent.width; height:parent.height; row-height:root.row-height; checked:root.all-checked; partial:root.selection-partial; enabled:root.all-intent().valid; focused:all-keys.has-focus; }
+                all-keys := FocusScope {
+                    width:parent.width; height:parent.height; enabled:root.all-intent().valid;
+                    focus-changed-event => { if self.has-focus { root.retire-keyboard(); root.reveal-header(0px,list.checkbox-width); } }
+                    key-pressed(event) => { if event.text == Key.Space { root.immediate-all(); return accept; } reject }
+                }
+                SongPressArea {
+                    width:parent.width; height:parent.height;
+                    enabled:root.all-intent().valid; intent:root.all-intent(); boundary:root.press-boundary;
+                    begin(intent) => { root.retire-keyboard(); return root.press-begin(intent); }
+                    consume(ticket,intent) => { return root.press-consume(ticket,intent); }
+                    cancelled(ticket) => { root.press-cancel(ticket); }
+                    invoked(intent) => { root.intent(intent,0px,root.row-height); if root.all-intent().valid { all-keys.focus(); } }
+                }
+            }
+            for column[column-index] in root.field-columns: FieldTableHeader {
+                visible: root.dynamic-fields; x: list.leading-width + root.effective-left(column-index) * 1px;
+                width: root.effective-width(column-index) * 1px; height: parent.height; column: column;
+                header-authority:root.header-authority; geometry-interactive:root.geometry-interactive && root.width-request == "" && !root.width-submitting;
+                geometry-scale:root.geometry-scale;geometry-epoch:root.geometry-epoch;
+                gesture-clip:root.header-clip;geometry-offset:root.content-x;expected-offset:root.expected-x;physical-current:root.preview-current();
+                scope: root.scope; display: root.display; enabled: root.enabled && !menu.shown;
+                active: root.sort-field == column.token; descending: root.descending;
+                focus-request: root.field-focus-request-index == column-index ? root.field-focus-request : 0;
+                sorted(token,scope,display) => { root.retire-keyboard(); root.retire-presses(); root.field-sort(token,scope,display); }
+                preview(width,active) => {root.preview-width(column-index,width,active);}
+                resized(token,width,scope,display) => { root.retire-keyboard(); root.retire-presses(); root.commit-width(column-index,token,width,scope,display); }
+                focus-changed(focused) => {
+                    if focused { root.field-focus-index = column-index; root.retire-keyboard(); root.reveal-header(list.leading-width + column.left * 1px,column.width * 1px); }
+                    else if root.field-focus-index == column-index { root.field-focus-index = -1; }
+                }
+            }
+            title-header-shared := SongHeader { visible: !root.dynamic-fields; x: list.leading-width; width: root.title-width; height: parent.height; inset:metrics.title-inset; label: "Title"; enabled: root.enabled; active: root.sort-column == 0; descending: root.descending; clicked => { root.retire-keyboard(); root.retire-presses(); root.sort(0); } focused => { root.retire-keyboard(); root.reveal-header(list.leading-width,root.title-width); } }
+            artist-header-shared := SongHeader { visible: !root.dynamic-fields; x: list.leading-width + root.title-width; width: root.artist-width; height: parent.height; label: "Artist"; enabled: root.enabled; active: root.sort-column == 1; descending: root.descending; clicked => { root.retire-keyboard(); root.retire-presses(); root.sort(1); } focused => { root.retire-keyboard(); root.reveal-header(list.leading-width + root.title-width,root.artist-width); } }
+            album-header-shared := SongHeader { visible: !root.dynamic-fields; x: list.leading-width + root.title-width + root.artist-width; width: root.album-width; height: parent.height; label: "Album"; enabled: root.enabled; active: root.sort-column == 2; descending: root.descending; clicked => { root.retire-keyboard(); root.retire-presses(); root.sort(2); } focused => { root.retire-keyboard(); root.reveal-header(list.leading-width + root.title-width + root.artist-width,root.album-width); } }
+            date-header-shared := SongHeader { visible: !root.dynamic-fields; x: list.leading-width + root.title-width + root.artist-width + root.album-width; width: root.date-width; height: parent.height; label: "Date"; enabled: root.enabled; active: root.sort-column == 3; descending: root.descending; clicked => { root.retire-keyboard(); root.retire-presses(); root.sort(3); } focused => { root.retire-keyboard(); root.reveal-header(list.leading-width + root.title-width + root.artist-width + root.album-width,root.date-width); } }
+            title-grip-shared := ColumnGrip { visible: !root.dynamic-fields; x: list.leading-width + root.title-width - 5px; height: parent.height; value: root.title-width / 1px; enabled: root.enabled; label: "Resize Title column"; edited(value) => { root.column-resized(0,value); } focused => { root.retire-keyboard(); root.reveal-header(self.x,15px); } }
+            artist-grip-shared := ColumnGrip { visible: !root.dynamic-fields; x: list.leading-width + root.title-width + root.artist-width - 5px; height: parent.height; value: root.artist-width / 1px; enabled: root.enabled; label: "Resize Artist column"; edited(value) => { root.column-resized(1,value); } focused => { root.retire-keyboard(); root.reveal-header(self.x,15px); } }
+            album-grip-shared := ColumnGrip { visible: !root.dynamic-fields; x: list.leading-width + root.title-width + root.artist-width + root.album-width - 5px; height: parent.height; value: root.album-width / 1px; enabled: root.enabled; label: "Resize Album column"; edited(value) => { root.column-resized(2,value); } focused => { root.retire-keyboard(); root.reveal-header(self.x,15px); } }
+        }
+    }
+    list := SongTable {
+        diagnostic-enabled:root.diagnostic-enabled;
+        diagnostic-event(kind,p,x,y,l,t,w,h)=>{root.diagnostic-event(kind,p,x,y,l,t,w,h);}
+        x: 0px; y: root.row-height; width: parent.width; height: root.dynamic-fields ? min(max(0px,parent.height - root.row-height - root.footer-height),240 * root.row-height) : max(0px,parent.height - root.row-height - root.footer-height);
+        model: root.model; data: root.data; cells: root.cells; table-actions: true; scope: root.scope; display: root.display; retirement: root.press-boundary;
+        indexed-row-input: root.indexed-row-input;
+        dynamic-fields: root.dynamic-fields; body-active: root.visible; field-columns: root.field-columns; field-data: root.field-data; field-extent: root.field-extent;
+        metadata-value(intent)=>{root.metadata-value(intent);}
+        preview-column:root.preview-column;preview-delta:root.preview-delta;
+        keyboard-request(index,action,scope,display) => { return root.keyboard-request(index,action,scope,display); }
+        keyboard-cancelled => { root.retire-keyboard(); }
+        press-begin(intent) => { root.retire-keyboard(); return root.press-begin(intent); }
+        press-consume(ticket,intent) => { return root.press-consume(ticket,intent); }
+        press-validate(intent) => { root.retire-keyboard(); return root.press-validate(intent); }
+        press-cancel(ticket) => { root.press-cancel(ticket); }
+        press-retired => { return root.retire-presses(); }
+        intent(intent,x,y) => { root.intent(intent,x - root.absolute-position.x,y - root.absolute-position.y); }
+        row-height: root.row-height; title-width: root.title-width; artist-width: root.artist-width; album-width: root.album-width; date-width: root.date-width;
+        playing-index: root.playing-index; current-item <=> root.current-item;
+        enabled: root.enabled && !menu.shown;
+        accessible-label: root.detail ? "Playlist songs" : "Songs";
+        checked(index,state,shift) => { root.checked(index,state,shift); }
+        row-menu(index,x,y) => { root.row-menu(index,x - root.absolute-position.x,y - root.absolute-position.y); }
+        current-item-changed(index) => { root.current-item-changed(index); }
+        activated(index) => { root.activated(index); }
+        viewport-changed => { root.viewport-changed(); }
+    }
+    TableFooter { y:root.footer-rect.y; width:parent.width; height:root.footer-height; label:root.footer-label; actions-width:root.footer-actions-width + (root.retry-visible ? root.footer-action-width + metrics.footer-action-gap : 0px) + 8px; }
+    EqIconButton {
+        x: max(0px,parent.width - root.footer-actions-width - root.footer-action-width - metrics.footer-action-gap);
+        y: root.footer-rect.y; width: root.footer-action-width; height: root.footer-height;
+        glyph: "\u{e72c}"; label: "Retry library pages";
+        visible: root.retry-visible; enabled: root.retry-visible && root.retry-enabled && !menu.shown;
+        clicked => { root.retire-keyboard(); root.retire-presses(); root.retry-requested(); }
+    }
+    footer-action := SongIntentButton {
+        x: max(0px,parent.width - root.footer-actions-width); y: root.footer-rect.y; width: root.footer-action-width; height: root.footer-height;
+        enabled: root.enabled && root.has-checked && !menu.shown;
+        focus-after-invoke: false;
+        label: "Add checked songs to a destination"; accessible-label: "Add checked songs to a destination"; intent: root.checked-intent(4);
+        icon: @image-url("../assets/icons/add-to-playlist.svg");
+        icon-size: metrics.footer-icon-size;
+        begin(intent) => { root.retire-keyboard(); return root.press-begin(intent); }
+        consume(ticket,intent) => { return root.press-consume(ticket,intent); }
+        validate(intent) => { root.retire-keyboard(); return root.press-validate(intent); }
+        cancelled(ticket) => { root.press-cancel(ticket); }
+        invoked(intent) => { root.intent(intent,self.x,self.y); }
+    }
+    for code[index] in [11,12]: SongIntentButton {
+        in property<int> request-focus:root.interaction-footer-focus;changed request-focus=>{if root.interaction-footer-slot==index+1 {self.focus-button();}}
+        x:max(0px,parent.width - (2 - index)*root.footer-action-width - (1 - index)*metrics.footer-action-gap);y:root.footer-rect.y;width:root.footer-action-width;height:root.footer-height;
+        enabled:root.enabled && root.has-checked && root.selection-ready && !root.selection-pending && !menu.shown;focus-after-invoke:false;
+        label:index==0 ? "Play checked songs" : "Shuffle checked songs";icon:index==0 ? @image-url("../assets/icons/play.svg") : @image-url("../assets/icons/shuffle-on.svg");intent:root.checked-intent(code);
+        icon-size: metrics.footer-icon-size;
+        begin(intent)=>{root.retire-keyboard();return root.press-begin(intent);}consume(ticket,intent)=>{return root.press-consume(ticket,intent);}validate(intent)=>{root.retire-keyboard();return root.press-validate(intent);}cancelled(ticket)=>{root.press-cancel(ticket);}invoked(intent)=>{root.intent(intent,self.x,self.y);}
+    }
+    menu := SongActionMenu {
+        width: parent.width; height: parent.height; scope: root.scope; detail: root.detail;
+        enabled: root.enabled; display: root.display; motion-speed: root.motion-speed; motion-allowed: root.motion-allowed;
+        press-begin(intent) => { root.retire-keyboard(); return root.press-begin(intent); }
+        press-consume(ticket,intent) => { return root.press-consume(ticket,intent); }
+        press-validate(intent) => { root.retire-keyboard(); return root.press-validate(intent); }
+        press-cancel(ticket) => { root.press-cancel(ticket); }
+        press-retired => { return root.retire-presses(); }
+        chosen(capture,action) => { root.chosen(capture,action); }
+        dismissed(capture) => { root.dismissed(capture); }
+        return-focus => { root.return-focus(); }
+    }
+    }
+}
+

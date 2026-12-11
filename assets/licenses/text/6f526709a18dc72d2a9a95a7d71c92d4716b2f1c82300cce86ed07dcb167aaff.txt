@@ -1,0 +1,1 @@
+/* GPL-3.0-only. Isolated implemented private ABI2; host/SDK admission remains open. */

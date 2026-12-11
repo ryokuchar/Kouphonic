@@ -1,0 +1,41 @@
+[package]
+name = "kouphonic-ffmpeg-host"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+autobins = false
+autotests = false
+
+[features]
+application-lifecycle = []
+verification = []
+candidate-verification = []
+backend-verification = []
+
+[dependencies]
+kouphonic-ffmpeg-abi = { path = "../abi" }
+serde = { version = "=1.0.229", features = ["derive"] }
+serde_json = "=1.0.151"
+windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_System_LibraryLoader", "Win32_System_ProcessStatus", "Win32_System_Threading", "Win32_System_Memory", "Win32_Security_Cryptography"] }
+
+[[bin]]
+name = "optional_ffmpeg_host"
+path = "../../../dev/diagnostics/optional_ffmpeg_host.rs"
+
+[[test]]
+name = "optional_ffmpeg_gate"
+path = "src/graph_tests.rs"
+
+[[bin]]
+name = "ffmpeg_backend_probe"
+path = "src/bin/backend_probe.rs"
+
+[[bin]]
+name = "opus_gain_probe"
+path = "../../../dev/diagnostics/opus_gain_probe.rs"
+
+[[bin]]
+name = "adts_candidate_probe"
+path = "src/bin/adts_candidate_probe.rs"

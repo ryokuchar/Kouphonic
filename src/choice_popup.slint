@@ -1,0 +1,232 @@
+// GPL-3.0-only. Single-choice list with its own anchored viewport and input.
+import { FocusPolicy } from "focus_policy.slint";
+import { PopupOpening } from "popup_motion.slint";
+import { PopupLayout } from "popup_style.slint";
+import { UiColors } from "workspace.slint";
+
+export component DropdownList inherits Rectangle {
+    in property <[string]> choices;
+    in property <int> selected-index;
+    in property <bool> available;
+    in property <bool> model-current: true;
+    in property <string> list-label: "Choices";
+    in-out property <length> page-scroll-y;
+    in property <length> page-scroll-min;
+    out property <bool> expanded: popup.is-open;
+    private property <int> serial;
+    private property <length> minimum-row-height;
+    private property <{above: length, below: length, budget: length}> opening-space;
+    private property <bool> has-client: PopupLayout.client-width > 0px && PopupLayout.client-height > 0px;
+    callback selected(int,string);
+    callback move-choice(int);
+
+    public function open() {
+        if !root.available || !root.model-current || root.expanded || root.width <= 2px || root.choices.length == 0 || root.serial == 2147483647 { return; }
+        let top = root.absolute-position.y;
+        let budget = max(0px,PopupLayout.client-height - root.height);
+        root.opening-space = {
+            above: max(0px,top - root.page-scroll-y),
+            below: max(0px,budget - top + root.page-scroll-y - root.page-scroll-min),
+            budget: budget
+        };
+        if root.has-client && min(budget,max(root.opening-space.above,root.opening-space.below)) <= 2px { return; }
+        root.minimum-row-height = max(32px,metric.preferred-height + 12px);
+        root.serial += 1;
+        popup.show();
+    }
+    public function close() { popup.close(); }
+    changed available => { if !root.available { root.close(); } }
+    // Retired options must reject input even before their window closes.
+    Timer {
+        interval: 0ms;
+        running: root.expanded && !root.model-current;
+        triggered => { if !root.model-current { root.close(); } }
+    }
+    function choose(index: int, label: string, session: int) {
+        if !root.available || !root.model-current || !root.expanded || session != root.serial || index < 0 || index >= root.choices.length || label != root.choices[index] { return; }
+        root.selected(index,label);
+        if session == root.serial { root.close(); }
+    }
+    function scroll-page(delta: length) {
+        if root.page-scroll-min < 0px {
+            root.page-scroll-y = clamp(root.page-scroll-y + delta,root.page-scroll-min,0px);
+        }
+    }
+
+    metric := Text { text: "Ag"; visible: false; }
+    opening := PopupOpening { shown: root.expanded; animate-dismissal: false; identity: "" + root.serial; }
+    // Slint fits embedded PopupWindows inside the client area. Use the client
+    // as the input surface and anchor the visible list within it independently.
+    popup := PopupWindow {
+        private property <int> session;
+        private property <length> opening-height;
+        private property <bool> opens-below;
+        private property <bool> current: root.available && root.model-current && root.expanded && self.session == root.serial;
+        private property <length> anchor-y: root.has-client ?
+            root.absolute-position.y + (self.opens-below ? root.height : -self.opening-height) : 0px;
+        private property <length> clipped-top: max(0px,-self.anchor-y);
+        private property <length> clipped-bottom: max(0px,self.anchor-y + self.opening-height - self.height);
+        init => {
+            self.session = root.serial;
+            let content-height = options.preferred-height + 2px;
+            let desired = min(content-height,root.opening-space.budget);
+            self.opens-below = !root.has-client || root.opening-space.below >= desired || root.opening-space.below >= root.opening-space.above;
+            self.opening-height = root.has-client ?
+                min(desired,self.opens-below ? root.opening-space.below : root.opening-space.above) : content-height;
+            // Keep at least one row's worth of space at the window edge.
+            if root.has-client {
+                let minimum = min(self.opening-height,root.minimum-row-height + 2px);
+                if self.opens-below {
+                    root.scroll-page(min(0px,PopupLayout.client-height - self.anchor-y - minimum));
+                } else {
+                    root.scroll-page(max(0px,minimum - self.anchor-y - self.opening-height));
+                }
+            }
+        }
+        function scroll-page(delta: length) {
+            // Let a single wheel gesture reveal a clipped list without skipping past it.
+            if delta < 0px && self.clipped-bottom > 0px { root.scroll-page(max(delta,-self.clipped-bottom)); }
+            else if delta > 0px && self.clipped-top > 0px { root.scroll-page(min(delta,self.clipped-top)); }
+            else { root.scroll-page(delta); }
+        }
+        width: root.has-client ? PopupLayout.client-width : root.width;
+        height: root.has-client ? PopupLayout.client-height : self.opening-height;
+        x: root.has-client ? -root.absolute-position.x : 0px;
+        y: root.has-client ? -root.absolute-position.y : root.height;
+        close-policy: close-on-click-outside;
+        forward-focus: keys;
+
+        keys := FocusScope {
+            width: parent.width; height: parent.height;
+            focus-on-tab-navigation: false;
+            capture-key-pressed(event) => {
+                if !popup.current { return accept; }
+                if event.text == Key.Escape {
+                    if !event.repeat { root.close(); }
+                    return accept;
+                }
+                if event.modifiers.control || event.modifiers.alt || event.modifiers.meta { return reject; }
+                if event.text == Key.UpArrow || event.text == Key.DownArrow {
+                    let session = popup.session;
+                    root.move-choice(event.text == Key.UpArrow ? -1 : 1);
+                    if session == root.serial { list.request-reveal(); }
+                    return accept;
+                }
+                if event.text == Key.Return {
+                    if !event.repeat { root.close(); }
+                    return accept;
+                }
+                if event.text == Key.Tab || event.text == Key.Backtab {
+                    root.close();
+                    return reject;
+                }
+                if event.text == Key.Home { list.scroll-to(0px); return accept; }
+                if event.text == Key.End { list.scroll-to(list.maximum); return accept; }
+                if event.text == Key.PageUp { list.scroll-to(list.offset - list.viewport-height * 0.9); return accept; }
+                if event.text == Key.PageDown { list.scroll-to(list.offset + list.viewport-height * 0.9); return accept; }
+                return reject;
+            }
+            TouchArea {
+                pointer-event(event) => {
+                    if popup.current && event.kind == PointerEventKind.down { root.close(); }
+                }
+                scroll-event(event) => {
+                    if popup.current { popup.scroll-page(event.delta-y); }
+                    return accept;
+                }
+            }
+            list := Rectangle {
+                x: root.has-client ? root.absolute-position.x : 0px;
+                y: max(0px,popup.anchor-y);
+                width: root.width;
+                height: max(0px,min(parent.height,popup.anchor-y + popup.opening-height) - self.y);
+                clip: true;
+                opacity: opening.progress;
+                background: UiColors.surface;
+                border-color: UiColors.border; border-width: 1px; border-radius: 4px;
+                accessible-role: AccessibleRole.list; accessible-label: root.list-label;
+                accessible-enabled: popup.current; accessible-item-count: root.choices.length;
+
+                property <length> viewport-height: max(0px,self.height - 2px);
+                property <length> maximum: max(0px,options.preferred-height - self.viewport-height);
+                property <length> offset;
+                property <int> reveal-request;
+                property <bool> offscreen: popup.current && (
+                    self.viewport-height <= 0px || self.width <= 2px || self.x + self.width <= 0px || self.x >= parent.width);
+                changed offscreen => { if self.offscreen { root.close(); } }
+                function scroll-to(value: length) { self.offset = clamp(value,0px,self.maximum); }
+                function request-reveal() { self.reveal-request = mod(self.reveal-request + 1,2); }
+                function reveal(top: length, extent: length) {
+                    self.scroll-to(clamp(self.offset,min(top,top + extent - self.viewport-height),top));
+                }
+                changed maximum => { self.scroll-to(self.offset); }
+                hover := TouchArea {
+                    scroll-event(event) => {
+                        if popup.current {
+                            let previous = list.offset;
+                            list.scroll-to(previous - event.delta-y);
+                            let remaining = event.delta-y + list.offset - previous;
+                            if (remaining < 0px && popup.clipped-bottom > 0px) || (remaining > 0px && popup.clipped-top > 0px) {
+                                popup.scroll-page(remaining);
+                            }
+                        }
+                        return accept;
+                    }
+                    Rectangle {
+                        x: 1px; y: 1px;
+                        width: max(0px,root.width - 2px); height: list.viewport-height;
+                        clip: true;
+                        options := VerticalLayout {
+                            y: -list.offset; width: max(0px,root.width - 2px); height: self.preferred-height;
+                            spacing: 0px; padding: 0px;
+                            for label[index] in root.choices: Rectangle {
+                                min-width: 0px;
+                                height: max(root.minimum-row-height,label-text.preferred-height + 12px);
+                                background: self.accessible-item-selected ? UiColors.selected : option.has-hover ? UiColors.hover : UiColors.surface;
+                                border-width: self.accessible-item-selected && keys.has-focus && FocusPolicy.keyboard-focus-visible ? 2px : 0px;
+                                border-color: UiColors.focus;
+                                accessible-role: list-item; accessible-label: label; accessible-enabled: popup.current;
+                                accessible-item-selectable: true; accessible-item-selected: index == root.selected-index; accessible-item-index: index;
+                                accessible-action-default => { root.choose(index,label,popup.session); }
+                                private property <int> reveal-step: popup.current && self.accessible-item-selected ? list.reveal-request : -1;
+                                changed reveal-step => { if self.reveal-step >= 0 { list.reveal(self.y,self.height); } }
+                                label-text := Text {
+                                    x: min(8px,parent.width / 8); width: max(0px,parent.width - self.x - min(16px,parent.width / 4));
+                                    height: parent.height; text: label; color: UiColors.primary;
+                                    vertical-alignment: center; wrap: word-wrap; accessible-role: none;
+                                }
+                                option := TouchArea { enabled: popup.current; clicked => { root.choose(index,label,popup.session); } }
+                            }
+                        }
+                    }
+                    bar := TouchArea {
+                        x: parent.width - self.width - 1px; y: 1px; width: 14px; height: list.viewport-height;
+                        visible: list.maximum > 0px && self.height > 0px;
+                        enabled: popup.current && self.visible;
+                        private property <length> thumb-height: max(min(16px,self.height * 0.75),self.height * (self.height / max(1px,list.maximum + self.height)));
+                        private property <length> travel: self.height - self.thumb-height;
+                        private property <length> grab;
+                        function drag(y: length) {
+                            if self.travel > 0px { list.scroll-to((y - self.grab) / self.travel * list.maximum); }
+                        }
+                        pointer-event(event) => {
+                            if event.kind == PointerEventKind.down && event.button == PointerEventButton.left {
+                                self.grab = self.mouse-y >= thumb.y && self.mouse-y <= thumb.y + thumb.height ?
+                                    self.mouse-y - thumb.y : self.thumb-height / 2;
+                                self.drag(self.mouse-y);
+                            }
+                        }
+                        moved => { if self.pressed { self.drag(self.mouse-y); } }
+                        thumb := Rectangle {
+                            x: 4px; width: 6px; height: bar.thumb-height; border-radius: 3px;
+                            y: list.maximum > 0px ? bar.travel * (list.offset / list.maximum) : 0px;
+                            background: UiColors.secondary;
+                            opacity: hover.has-hover || bar.pressed ? 1 : 0;
+                            accessible-role: none;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,6 @@
+// GPL-3.0-only. Bounded presentation records; identity strings are opaque handles.
+export struct FieldTableColumn { token: string, label: string, left: float, width: float, linked:bool }
+export struct FieldCell { values:[string], trailing-marker:bool }
+export struct FieldTableRow { values: [string], segments:[FieldCell], accessible-name: string }
+export struct GroupFieldRow { token: string, label: string, icon-index: int, selected: bool }
+export struct GroupValueRow { token: string, label: string, missing: bool, count: string, selected: bool, checked: bool, check-known: bool, check-pending: bool }

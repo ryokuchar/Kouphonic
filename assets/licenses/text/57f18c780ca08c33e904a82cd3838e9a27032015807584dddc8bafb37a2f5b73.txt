@@ -1,0 +1,1 @@
+/* GPL-3.0-only. Included into options.c in this isolated source successor. */

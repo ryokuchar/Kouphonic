@@ -1,0 +1,197 @@
+import { PopupActionFooter, PopupBody, PopupKeys, PopupLayout, PopupText } from "popup_style.slint";
+import { AnimatedComboBox as ComboBox } from "animated_combo.slint";
+// GPL-3.0-only. Explicit popup commit; multiline Enter never saves.
+import { VerticalBox, HorizontalBox, LineEdit, TextEdit } from "std-widgets.slint";
+import { UiColors, Typography } from "workspace.slint";
+import { SettingsCheck } from "settings_controls.slint";
+import { AdaptiveButton } from "adaptive_button.slint";
+import { FieldIcons } from "field_icons.slint";
+export struct FieldFamilyDraft { family: int, label: string, text: string }
+
+component CandidateEditor inherits VerticalBox {
+    in property <FieldFamilyDraft> draft;
+    in property <bool> enabled;
+    in property <int> focus-request;
+    callback edited(string);
+    callback reveal(length,length);
+    min-width: 0px; padding: 0px; spacing: 6px;
+    changed focus-request => { if root.focus-request > 0 { input.focus(); } }
+    // Local text/accessible-value writes replace the widget's input binding.
+    // Reconcile a reused row to its new family, including an empty candidate.
+    // Equal owner text keeps the current caret/selection untouched.
+    changed draft => { if input.text != root.draft.text { input.text = root.draft.text; } }
+    Text { min-width: 0px; height: self.preferred-height; text: root.draft.label + " candidates (highest priority first)"; color: UiColors.primary; wrap: word-wrap; }
+    input := TextEdit {
+        min-width: 0px; height: max(112px,min(220px,self.preferred-height));
+        text: root.draft.text; enabled: root.enabled; wrap: word-wrap;
+        accessible-label: root.draft.label + " native candidates, one per line";
+        edited => { if root.enabled { root.edited(self.text); } if input.text != root.draft.text { input.text = root.draft.text; } }
+        changed has-focus => { if self.has-focus { root.reveal(self.absolute-position.y,self.height); } }
+    }
+}
+
+export component FieldEditor inherits Rectangle {
+    in property <string> name;
+    in property <int> icon-index;
+    in property <int> value-kind;
+    in property <[FieldFamilyDraft]> families;
+    in property <string> error;
+    in property <string> message;
+    private property <string> status-text: root.error != "" ? root.error : root.message;
+    in property <bool> busy;
+    in property <bool> readback-available;
+    in property <bool> available: true;
+    in property <bool> presented: true;
+    in property <bool> adding;
+    in property <bool> split-values;
+    in property <bool> split-locked;
+    callback split-edited(bool);
+    in property <[string]> icon-labels: ["All songs","Artist / song","Album","Date","Album artist","Track number","Disc number","Genre","Composer","Custom tag","Add to playlist","All playlists","Custom playlist","Equalizer"];
+    private property <[string]> value-kinds: ["Single text value","Multiple text values","Date","Number"];
+    callback name-edited(string);
+    callback icon-edited(int);
+    callback value-kind-edited(int);
+    callback candidates-edited(int,string);
+    callback family-moved(int,int);
+    callback commit;
+    callback cancel;
+    callback readback;
+    min-width: 0px; min-height: 0px;
+    accessible-role: groupbox; accessible-label: root.adding ? "Add library field" : "Edit library field";
+    out property <bool> can-save: root.available && !root.busy && root.error == "";
+    out property <bool> name-focused: name-input.has-focus;
+    out property <bool> cancel-focused: cancel-button.has-focus;
+    out property <length> preferred-popup-width: max(title.preferred-width,icon-input.preferred-width,kind-input.preferred-width,priority-heading.preferred-width) + 2 * PopupLayout.side-padding;
+    out property <[string]> popup-wrap-text: [split-help.text,overview.text,selector-help.text,number-help.text,component-help.text,identity-help.text];
+    out property <length> actions-width: footer.natural-width;
+    out property <length> footer-top: footer.absolute-position.y;
+    out property <length> footer-bottom: footer.absolute-position.y + footer.height - PopupLayout.footer-padding;
+    out property <length> body-width: content.width;
+    out property <length> body-offset: body.content-y;
+    private property <int> focus-family: -1;
+    private property <int> focus-serial;
+    // Local typing/accessibility writes replace LineEdit's text binding.
+    // Reconcile owner changes and reopening an equal owner value; equal text
+    // must keep the insertion point and selection during the current draft.
+    function project-name() { if name-input.text != root.name { name-input.text = root.name; } }
+    changed name => { root.project-name(); }
+    // The icon ComboBox also writes its local index/value during user input.
+    function project-icon() {
+        if icon-input.current-index != root.icon-index { icon-input.current-index = root.icon-index; }
+        if icon-input.current-value != root.icon-labels[root.icon-index] { icon-input.current-value = root.icon-labels[root.icon-index]; }
+    }
+    changed icon-index => { root.project-icon(); }
+    changed icon-labels => { root.project-icon(); }
+    function project-value-kind() {
+        if kind-input.current-index != root.value-kind { kind-input.current-index = root.value-kind; }
+        if kind-input.current-value != root.value-kinds[root.value-kind] { kind-input.current-value = root.value-kinds[root.value-kind]; }
+    }
+    changed value-kind => { root.project-value-kind(); }
+    changed readback-available => { if root.readback-available { save-button.focus(); } }
+    public function focus-first() { root.project-name(); root.project-icon(); root.project-value-kind(); if !root.busy { name-input.focus(); } else { keys.focus(); } }
+    public function open-editor() {
+        root.focus-first();
+        if !root.busy { name-input.set-selection-offsets(2147483647,2147483647); }
+    }
+    public function focus-cancel() { if !root.busy { cancel-button.focus(); } }
+    public function focus-candidates(family: int) { if !root.busy { root.focus-family = family; root.focus-serial += 1; } }
+    public function submit() { if root.can-save { root.commit(); } }
+    public function dismiss() { if root.available && !root.busy { root.cancel(); } }
+    public function reveal(y: length, height: length) {
+        let local-y = y - body.absolute-position.y;
+        if local-y < 0px { body.content-y = min(0px,body.content-y - local-y); }
+        else if local-y + height > body.visible-height { body.content-y = max(min(0px,body.visible-height - body.content-height),body.content-y + body.visible-height - local-y - height); }
+    }
+    keys := PopupKeys {
+        width: parent.width; height: parent.height; focus-on-tab-navigation: false;
+        interactive: root.presented;
+        dismiss => { root.dismiss(); }
+        handle-key(event) => {
+            if event.text == Key.Tab && !event.modifiers.control && !event.modifiers.alt && !event.modifiers.meta {
+                if root.busy { return accept; }
+                if !event.modifiers.shift && cancel-button.has-focus { root.focus-first(); return accept; }
+                if event.modifiers.shift && name-input.has-focus { cancel-button.focus(); return accept; }
+            }
+            reject
+        }
+        body := PopupBody {
+            enabled: root.presented && root.available;
+            width: parent.width;
+            bottom: status.y;
+
+            body-height: content.preferred-height + PopupLayout.top-padding;
+            content := VerticalBox { y: body.body-y + PopupLayout.top-padding;
+                x: PopupLayout.side-padding; width: max(0px,body.visible-width - 2 * self.x); height: self.preferred-height; min-width: 0px; padding: 0px; spacing: 12px;
+                title := Text { min-width: 0px; height: self.preferred-height; text: root.adding ? "Add library field" : "Edit library field"; font-size: Typography.large; color: UiColors.primary; wrap: word-wrap; }
+                Text { min-width: 0px; height: self.preferred-height; text: "Display name"; color: UiColors.primary; wrap: word-wrap; }
+                name-input := LineEdit {
+                    min-width: 0px; preferred-width: 0px; height: max(36px,self.preferred-height); text: root.name;
+                    enabled: root.available && !root.busy; accessible-label: "Field display name";
+                    edited(value) => { if root.available && !root.busy { root.name-edited(value); } root.project-name(); }
+                    changed has-focus => { if self.has-focus { root.reveal(self.absolute-position.y,self.height); } }
+                }
+                Text { min-width: 0px; height: self.preferred-height; text: "Sidebar and Information icon"; color: UiColors.primary; wrap: word-wrap; }
+                Image { width: 48px; height: 48px; horizontal-stretch: 0; source: FieldIcons.image(root.icon-index); colorize: UiColors.primary; accessible-role: none; }
+                icon-input := ComboBox {
+                    min-width: 0px; model: root.icon-labels; current-index: root.icon-index;
+                    page-scroll-y <=> body.content-y; page-scroll-min: min(0px,body.visible-height - body.content-height);
+                    enabled: root.available && !root.busy; accessible-label: "Field icon";
+                    selected(value) => { if root.available && !root.busy { root.icon-edited(self.current-index); } root.project-icon(); }
+                    changed has-focus => { if self.has-focus { root.reveal(self.absolute-position.y,self.height); } }
+                }
+                Text { min-width: 0px; height: self.preferred-height; text: "Metadata value type"; color: UiColors.primary; wrap: word-wrap; accessible-role: none; }
+                kind-input := ComboBox {
+                    min-width: 0px; model: root.value-kinds; current-index: root.value-kind;
+                    page-scroll-y <=> body.content-y; page-scroll-min: min(0px,body.visible-height - body.content-height);
+                    enabled: root.available && !root.busy && !root.split-locked; accessible-label: "Field metadata value type";
+                    selected(value) => { if root.available && !root.busy && !root.split-locked { root.value-kind-edited(self.current-index); } root.project-value-kind(); }
+                    changed has-focus => { if self.has-focus { root.reveal(self.absolute-position.y,self.height); } }
+                }
+                split-input := SettingsCheck {
+                    label: root.split-locked ? "Split values (always off for Title)" : "Split values using configured delimiters";
+                    checked: root.split-values && root.value-kind != 3; enabled: root.available && !root.busy && !root.split-locked && root.value-kind != 3;
+                    toggled(value) => { if root.available && !root.busy && !root.split-locked { root.split-edited(value); } }
+                    reveal(y,h) => { root.reveal(y,h); }
+                }
+                split-help := PopupText { measurement-limit: 0px; height: self.preferred-height; text: root.split-locked ? "Title is never split." : "Delimiters are configured below the library fields. Number always reads with splitting off."; text-color: UiColors.secondary; }
+                overview := PopupText { measurement-limit: 0px; height: self.preferred-height; text: "Music files are never modified. Save changes future reads; existing values keep their applied revision until an explicit metadata reread. Blank lists disable that family. Candidates are tried in family order, then in line order."; text-color: UiColors.secondary; }
+                selector-help := PopupText { measurement-limit: 0px; height: self.preferred-height; text: "One native identity per line, up to 16 per family. Move lines to change candidate priority. Ordinary ID3 text frames use TPE1 (TP1 is an alias); user text uses TXXX:\"Exact description\". These are different selectors. JSON quotes preserve exact spaces, colons and escapes. Enter inserts a newline."; text-color: UiColors.secondary; }
+                number-help := PopupText { measurement-limit: 0px; height: self.preferred-height; text: "Number uses 0:\"TRACKNUMBER\" or 1:\"TRCK\" to select a component within the first nonblank native value. Use indices 0–4096 within that value. An empty component advances to the next candidate. MP4 trkn and disk take indices 0 and 1."; text-color: UiColors.secondary; }
+                component-help := PopupText { measurement-limit: 0px; height: self.preferred-height; text: "Component indices do not select repeated tag values. Components split at ASCII characters other than digits, period, space, + and -, keeping empty positions. A malformed chosen decimal or a non-ASCII Number source fails the track's metadata read; existing values are retained."; text-color: UiColors.secondary; }
+                identity-help := PopupText { measurement-limit: 0px; height: self.preferred-height; text: "Number and text accept literal:\"FIELD\" for a whole value. Use TXXX:\"Exact description\" or freeform:\"com.apple.iTunes\":\"Exact name\" as exact identities. For MP4 gnre, use literal:\"gnre\" for the code or genre:\"gnre\" for the mapped text."; text-color: UiColors.secondary; }
+                priority-heading := Text { min-width: 0px; height: self.preferred-height; text: "Native family priority (global for all fields)"; color: UiColors.primary; wrap: word-wrap; }
+                for family[index] in root.families: VerticalBox {
+                    min-width: 0px; padding: 0px; spacing: 6px;
+                    HorizontalBox {
+                        min-width: 0px; padding: 0px; spacing: 6px;
+                        Text { min-width: 0px; horizontal-stretch: 1; height: self.preferred-height; text: (index + 1) + ". " + family.label; color: UiColors.primary; wrap: word-wrap; }
+                        up-action := AdaptiveButton { horizontal-stretch: 0; width: min(max(up-action.natural-width,down-action.natural-width),parent.width * 0.26); label: "Up"; enabled: root.available && !root.busy && index > 0; clicked => { root.family-moved(index,-1); } }
+                        down-action := AdaptiveButton { horizontal-stretch: 0; width: up-action.width; label: "Down"; enabled: root.available && !root.busy && index < 4; clicked => { root.family-moved(index,1); } }
+                    }
+                    CandidateEditor { draft: family; focus-request: root.focus-family == family.family ? root.focus-serial : 0; enabled: root.available && !root.busy; edited(value) => { root.candidates-edited(family.family,value); } reveal(y,height) => { root.reveal(y,height); } }
+                }
+                if root.status-text != "" && status.preferred-height > status.height: Text {
+                    min-width: 0px; height: self.preferred-height;
+                    text: root.status-text; color: root.error != "" ? UiColors.error-text : UiColors.secondary; wrap: word-wrap;
+                }
+            }
+        }
+        status-line := Text { text: "Ag"; visible: false; }
+        status := Text {
+            x: PopupLayout.side-padding; y: max(0px,footer.y - self.height);
+            width: max(0px,parent.width - 2 * self.x);
+            height: root.status-text == "" ? 0px : min(self.preferred-height,status-line.preferred-height * 2);
+            visible: root.status-text != "";
+            text: root.status-text; wrap: word-wrap; overflow: elide;
+            color: root.error != "" ? UiColors.error-text : UiColors.secondary;
+        }
+        footer := PopupActionFooter {
+            host-width: parent.width; host-height: parent.height;
+            first-natural: save-button.natural-width; second-natural: cancel-button.natural-width;
+            first-height: save-button.height; second-height: cancel-button.height;
+
+            save-button := AdaptiveButton { retain-focus-scope: true; repeat-activation: false; x: 0px; y: footer.first-y; width: footer.first-width; label: root.readback-available ? "Check saved outcome" : (root.busy ? "Saving…" : "Save"); enabled: root.can-save || (root.available && root.readback-available); clicked => { if root.readback-available { root.readback(); } else { root.submit(); } } }
+            cancel-button := AdaptiveButton { retain-focus-scope: true; repeat-activation: false; x: footer.second-x; y: footer.second-y; width: footer.second-width; label: "Close"; enabled: root.available && !root.busy; clicked => { root.dismiss(); } }
+        }
+    }
+}

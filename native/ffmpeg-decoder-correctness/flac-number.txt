@@ -1,0 +1,33 @@
+static int64_t get_flac_number(GetBitContext *gb, int variable)
+{
+    static const int64_t minimum[8] = {
+        0, 0, 128, 2048, 65536, 2097152, 67108864, INT64_C(2147483648)
+    };
+    int first, count = 0, i;
+    int64_t value;
+
+    /* FLAC uses canonical extended numeric codes, not Unicode characters.
+     * RFC 9639 section 9.1.5 permits seven bytes only for sample numbers. */
+    if (get_bits_left(gb) < 8)
+        return -1;
+    first = get_bits(gb, 8);
+    if (first < 128)
+        return first;
+    for (i = 128; first & i; i >>= 1)
+        count++;
+    if (count < 2 || count > (variable ? 7 : 6))
+        return -1;
+    value = first & (127 >> count);
+    for (i = 1; i < count; i++) {
+        int next;
+        if (get_bits_left(gb) < 8)
+            return -1;
+        next = get_bits(gb, 8);
+        if ((next & 192) != 128)
+            return -1;
+        value = (value << 6) | (next & 63);
+    }
+    if (value < minimum[count] || value >= (INT64_C(1) << (variable ? 36 : 31)))
+        return -1;
+    return value;
+}

@@ -1,0 +1,406 @@
+{
+  "schema": 1,
+  "cases": [
+    {
+      "name": "r7350-c1-mpeg4-pce0",
+      "audio": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\adts-capability-leaf-r1\\producer-r3\\r7350-c1-mpeg4-pce0.aac",
+        "bytes": 2492,
+        "sha256": "2C149742112DAFD36B3BC74DF27C12B39E9290BA750BF87C0ACE8A0CF395B016"
+      },
+      "sdk_f32": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\adts-capability-leaf-r1\\producer-r3\\r7350-c1-mpeg4-pce0.sdk.raw",
+        "bytes": 40960,
+        "sha256": "70328AE6EAB90F2A65FD25542F15D67CCB72099090C13ABA363DE355D35C7847"
+      },
+      "independent_s16": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\adts-crc-owner-r1\\reference-drain-fix-r2\\proof-r1\\regression-r7350-c1-mpeg4-pce0.s16",
+        "bytes": 20480,
+        "sha256": "134C44A79D7DC9FA7DE4512A25CA160216FA3337094DB6E8AD434F9D99DA144F"
+      },
+      "channels": 1,
+      "frames": 10240,
+      "rate": 7350,
+      "blocks": 1,
+      "mpeg2": false,
+      "configuration": 1
+    },
+    {
+      "name": "r7350-c1-mpeg2-pce0",
+      "audio": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\adts-capability-leaf-r1\\producer-r3\\r7350-c1-mpeg2-pce0.aac",
+        "bytes": 2492,
+        "sha256": "D76F5169D9969F643E4E57B616BB2A6A5D8A892A2B8B85AE0F9FF97FE44ADF2B"
+      },
+      "sdk_f32": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\adts-capability-leaf-r1\\producer-r3\\r7350-c1-mpeg2-pce0.sdk.raw",
+        "bytes": 40960,
+        "sha256": "70328AE6EAB90F2A65FD25542F15D67CCB72099090C13ABA363DE355D35C7847"
+      },
+      "independent_s16": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\adts-crc-owner-r1\\reference-drain-fix-r2\\proof-r1\\regression-r7350-c1-mpeg2-pce0.s16",
+        "bytes": 20480,
+        "sha256": "134C44A79D7DC9FA7DE4512A25CA160216FA3337094DB6E8AD434F9D99DA144F"
+      },
+      "channels": 1,
+      "frames": 10240,
+      "rate": 7350,
+      "blocks": 1,
+      "mpeg2": true,
+      "configuration": 1
+    },
+    {
+      "name": "r7350-c2-mpeg4-pce0",
+      "audio": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\adts-capability-leaf-r1\\producer-r3\\r7350-c2-mpeg4-pce0.aac",
+        "bytes": 4810,
+        "sha256": "CC5412E3F2F14FFEC58504CC93182ADCEF7505581DFE10A81B5C292E163BE730"
+      },
+      "sdk_f32": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\adts-capability-leaf-r1\\producer-r3\\r7350-c2-mpeg4-pce0.sdk.raw",
+        "bytes": 81920,
+        "sha256": "3CE7EA1150422F6442C864A4DD5928F23B9500E2A9A1BABB8C585552DDD72F26"
+      },
+      "independent_s16": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\adts-crc-owner-r1\\reference-drain-fix-r2\\proof-r1\\regression-r7350-c2-mpeg4-pce0.s16",
+        "bytes": 40960,
+        "sha256": "17EE4F44B4E8125F2D33BE74024F71A8DD988846C66ECB708CF2CE15536D6B6A"
+      },
+      "channels": 2,
+      "frames": 10240,
+      "rate": 7350,
+      "blocks": 1,
+      "mpeg2": false,
+      "configuration": 2
+    },
+    {
+      "name": "r7350-c2-mpeg2-pce0",
+      "audio": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\adts-capability-leaf-r1\\producer-r3\\r7350-c2-mpeg2-pce0.aac",
+        "bytes": 4810,
+        "sha256": "23F942989104805651F06B118FAE1355FAB6906ED2ADDEA2223E46EB39E3C8E8"
+      },
+      "sdk_f32": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\adts-capability-leaf-r1\\producer-r3\\r7350-c2-mpeg2-pce0.sdk.raw",
+        "bytes": 81920,
+        "sha256": "3CE7EA1150422F6442C864A4DD5928F23B9500E2A9A1BABB8C585552DDD72F26"
+      },
+      "independent_s16": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\adts-crc-owner-r1\\reference-drain-fix-r2\\proof-r1\\regression-r7350-c2-mpeg2-pce0.s16",
+        "bytes": 40960,
+        "sha256": "17EE4F44B4E8125F2D33BE74024F71A8DD988846C66ECB708CF2CE15536D6B6A"
+      },
+      "channels": 2,
+      "frames": 10240,
+      "rate": 7350,
+      "blocks": 1,
+      "mpeg2": true,
+      "configuration": 2
+    },
+    {
+      "name": "r48000-c1-mpeg4-pce0",
+      "audio": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\adts-capability-leaf-r1\\producer-r3\\r48000-c1-mpeg4-pce0.aac",
+        "bytes": 1357,
+        "sha256": "114D507587128CD5D68A6C944EBFC7129C7C4EA7A2F6852D2F42733906ADFF0C"
+      },
+      "sdk_f32": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\adts-capability-leaf-r1\\producer-r3\\r48000-c1-mpeg4-pce0.sdk.raw",
+        "bytes": 40960,
+        "sha256": "C7B8662CCA5C1A0E2C11E96C953B74EABEFC8DB8A7EF204B781004FD5740EF06"
+      },
+      "independent_s16": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\adts-crc-owner-r1\\reference-drain-fix-r2\\proof-r1\\regression-r48000-c1-mpeg4-pce0.s16",
+        "bytes": 20480,
+        "sha256": "268D80032809F7AC719795D7A7B0A53C1BA0F467DBC79A6E7E1BF3D9DD74A000"
+      },
+      "channels": 1,
+      "frames": 10240,
+      "rate": 48000,
+      "blocks": 1,
+      "mpeg2": false,
+      "configuration": 1
+    },
+    {
+      "name": "r48000-c1-mpeg2-pce0",
+      "audio": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\adts-capability-leaf-r1\\producer-r3\\r48000-c1-mpeg2-pce0.aac",
+        "bytes": 1357,
+        "sha256": "F766003299E0919A8B32DD2A280D35EADE125E350D32FFBC4122868036EFE450"
+      },
+      "sdk_f32": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\adts-capability-leaf-r1\\producer-r3\\r48000-c1-mpeg2-pce0.sdk.raw",
+        "bytes": 40960,
+        "sha256": "C7B8662CCA5C1A0E2C11E96C953B74EABEFC8DB8A7EF204B781004FD5740EF06"
+      },
+      "independent_s16": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\adts-crc-owner-r1\\reference-drain-fix-r2\\proof-r1\\regression-r48000-c1-mpeg2-pce0.s16",
+        "bytes": 20480,
+        "sha256": "268D80032809F7AC719795D7A7B0A53C1BA0F467DBC79A6E7E1BF3D9DD74A000"
+      },
+      "channels": 1,
+      "frames": 10240,
+      "rate": 48000,
+      "blocks": 1,
+      "mpeg2": true,
+      "configuration": 1
+    },
+    {
+      "name": "r48000-c2-mpeg4-pce0",
+      "audio": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\adts-capability-leaf-r1\\producer-r3\\r48000-c2-mpeg4-pce0.aac",
+        "bytes": 2653,
+        "sha256": "E6638DC24BA1F1830C503180130E30AB203A42287D38A10ABD08D0B3ED2E89F0"
+      },
+      "sdk_f32": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\adts-capability-leaf-r1\\producer-r3\\r48000-c2-mpeg4-pce0.sdk.raw",
+        "bytes": 81920,
+        "sha256": "080F9A50C8E5462EF5F98C58F8D786BDDFE8E043CC7E261DF14C21B59838719F"
+      },
+      "independent_s16": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\adts-crc-owner-r1\\reference-drain-fix-r2\\proof-r1\\regression-r48000-c2-mpeg4-pce0.s16",
+        "bytes": 40960,
+        "sha256": "253A223BD85449992F6379AC88A850DC99244F3D48532FBDE05B57946CB24418"
+      },
+      "channels": 2,
+      "frames": 10240,
+      "rate": 48000,
+      "blocks": 1,
+      "mpeg2": false,
+      "configuration": 2
+    },
+    {
+      "name": "r48000-c2-mpeg2-pce0",
+      "audio": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\adts-capability-leaf-r1\\producer-r3\\r48000-c2-mpeg2-pce0.aac",
+        "bytes": 2653,
+        "sha256": "30F244E68A78B895FDEE31F88A824FB17CF0021A37731A0061DACD5C22E127F3"
+      },
+      "sdk_f32": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\adts-capability-leaf-r1\\producer-r3\\r48000-c2-mpeg2-pce0.sdk.raw",
+        "bytes": 81920,
+        "sha256": "080F9A50C8E5462EF5F98C58F8D786BDDFE8E043CC7E261DF14C21B59838719F"
+      },
+      "independent_s16": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\adts-crc-owner-r1\\reference-drain-fix-r2\\proof-r1\\regression-r48000-c2-mpeg2-pce0.s16",
+        "bytes": 40960,
+        "sha256": "253A223BD85449992F6379AC88A850DC99244F3D48532FBDE05B57946CB24418"
+      },
+      "channels": 2,
+      "frames": 10240,
+      "rate": 48000,
+      "blocks": 1,
+      "mpeg2": true,
+      "configuration": 2
+    },
+    {
+      "name": "fdk-c1-crc0-rdb1",
+      "audio": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\adts-capability-leaf-r1\\fdk-run-r5\\fdk-c1-crc0-rdb1.aac",
+        "bytes": 2121,
+        "sha256": "2BA5FBA66EB010D70B8EB6FDA378D8228D0E78EA7A0F5F23405A9ED96D6C996F"
+      },
+      "sdk_f32": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\adts-capability-leaf-r1\\fdk-run-r5\\fdk-c1-crc0-rdb1.sdk.raw",
+        "bytes": 49152,
+        "sha256": "0289F6FC3BE67CB94842C49F27337A61E0C754227C42BB6537C2CA7BE88A172D"
+      },
+      "independent_s16": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\adts-crc-owner-r1\\reference-drain-fix-r2\\proof-r1\\fdk-c1-crc0-rdb1-q32768.s16",
+        "bytes": 24576,
+        "sha256": "55DE3B49C15F3FCBEE6D5A3F81180DE2360617E3E4FB359AE31852247F431ECB"
+      },
+      "channels": 1,
+      "frames": 12288,
+      "rate": 48000,
+      "blocks": 1,
+      "mpeg2": false,
+      "configuration": 1
+    },
+    {
+      "name": "fdk-c1-crc0-rdb2",
+      "audio": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\adts-capability-leaf-r1\\fdk-run-r5\\fdk-c1-crc0-rdb2.aac",
+        "bytes": 2126,
+        "sha256": "0D084892F7E9572188D7A299D7BEC7C5D04E84414409FC33CE28FC0D4363AE9D"
+      },
+      "sdk_f32": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\adts-capability-leaf-r1\\fdk-run-r5\\fdk-c1-crc0-rdb2.sdk.raw",
+        "bytes": 49152,
+        "sha256": "CAF01A7286C22C45C26300C1649B116B6983114DE52232A1AD55DFF4FFBAA300"
+      },
+      "independent_s16": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\adts-crc-owner-r1\\reference-drain-fix-r2\\proof-r1\\fdk-c1-crc0-rdb2-q32768.s16",
+        "bytes": 24576,
+        "sha256": "EB326CDE84D13601DCE84BD2F7DC976D8D91F7F0151602E5911BDBD3382C16C6"
+      },
+      "channels": 1,
+      "frames": 12288,
+      "rate": 48000,
+      "blocks": 2,
+      "mpeg2": false,
+      "configuration": 1
+    },
+    {
+      "name": "fdk-c1-crc0-rdb3",
+      "audio": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\adts-capability-leaf-r1\\fdk-run-r5\\fdk-c1-crc0-rdb3.aac",
+        "bytes": 2126,
+        "sha256": "1F8719A9764597EBA681D4C4F796EF382A1CDD3BFCD27E5BAF3CADFFB0F641BB"
+      },
+      "sdk_f32": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\adts-capability-leaf-r1\\fdk-run-r5\\fdk-c1-crc0-rdb3.sdk.raw",
+        "bytes": 49152,
+        "sha256": "CAF01A7286C22C45C26300C1649B116B6983114DE52232A1AD55DFF4FFBAA300"
+      },
+      "independent_s16": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\adts-crc-owner-r1\\reference-drain-fix-r2\\proof-r1\\fdk-c1-crc0-rdb3-q32768.s16",
+        "bytes": 24576,
+        "sha256": "EB326CDE84D13601DCE84BD2F7DC976D8D91F7F0151602E5911BDBD3382C16C6"
+      },
+      "channels": 1,
+      "frames": 12288,
+      "rate": 48000,
+      "blocks": 3,
+      "mpeg2": false,
+      "configuration": 1
+    },
+    {
+      "name": "fdk-c1-crc0-rdb4",
+      "audio": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\adts-capability-leaf-r1\\fdk-run-r5\\fdk-c1-crc0-rdb4.aac",
+        "bytes": 2100,
+        "sha256": "DDBEAF705AD93782CB671B319B0793FFC5131CAF8014F36D9CD3B1AC4770F3DA"
+      },
+      "sdk_f32": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\adts-capability-leaf-r1\\fdk-run-r5\\fdk-c1-crc0-rdb4.sdk.raw",
+        "bytes": 49152,
+        "sha256": "C06245EE785663018888E3D0B97577DED205E2502BF47143567E4327C8BD9937"
+      },
+      "independent_s16": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\adts-crc-owner-r1\\reference-drain-fix-r2\\proof-r1\\fdk-c1-crc0-rdb4-q32768.s16",
+        "bytes": 24576,
+        "sha256": "C3632F579E5659B396262925FBEAE10A9A7C11C56105676ABD57200E04C7BCE6"
+      },
+      "channels": 1,
+      "frames": 12288,
+      "rate": 48000,
+      "blocks": 4,
+      "mpeg2": false,
+      "configuration": 1
+    },
+    {
+      "name": "fdk-c2-crc0-rdb1",
+      "audio": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\adts-capability-leaf-r1\\fdk-run-r5\\fdk-c2-crc0-rdb1.aac",
+        "bytes": 4198,
+        "sha256": "5117D7282D2E2F8CE28DD5BCD15061F6586D1815527ACD91507B1978DC7E3DAE"
+      },
+      "sdk_f32": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\adts-capability-leaf-r1\\fdk-run-r5\\fdk-c2-crc0-rdb1.sdk.raw",
+        "bytes": 98304,
+        "sha256": "6DEB0FE3D8275F8E669C0B74864C11B0A79074797BB041A699720C2B9447D910"
+      },
+      "independent_s16": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\adts-crc-owner-r1\\reference-drain-fix-r2\\proof-r1\\fdk-c2-crc0-rdb1-q32768.s16",
+        "bytes": 49152,
+        "sha256": "48A1F6C8A5A938ECDB94828027D01B9B854FE0F18E797A30116486A360846345"
+      },
+      "channels": 2,
+      "frames": 12288,
+      "rate": 48000,
+      "blocks": 1,
+      "mpeg2": false,
+      "configuration": 2
+    },
+    {
+      "name": "fdk-c2-crc0-rdb2",
+      "audio": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\adts-capability-leaf-r1\\fdk-run-r5\\fdk-c2-crc0-rdb2.aac",
+        "bytes": 4200,
+        "sha256": "47C081F6DFD0BB12760F237201E6070A41B95D919DDF92778B3197CFD39A1668"
+      },
+      "sdk_f32": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\adts-capability-leaf-r1\\fdk-run-r5\\fdk-c2-crc0-rdb2.sdk.raw",
+        "bytes": 98304,
+        "sha256": "736033FC21E2A3141610336785C4CBAC4C976D5BECC0D72C31C7F4119CBD226B"
+      },
+      "independent_s16": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\adts-crc-owner-r1\\reference-drain-fix-r2\\proof-r1\\fdk-c2-crc0-rdb2-q32768.s16",
+        "bytes": 49152,
+        "sha256": "42893694406CDE4F3DE3C32594D60D1899006B652858DE257FC4D044CAAE3C5A"
+      },
+      "channels": 2,
+      "frames": 12288,
+      "rate": 48000,
+      "blocks": 2,
+      "mpeg2": false,
+      "configuration": 2
+    },
+    {
+      "name": "fdk-c2-crc0-rdb3",
+      "audio": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\adts-capability-leaf-r1\\fdk-run-r5\\fdk-c2-crc0-rdb3.aac",
+        "bytes": 4200,
+        "sha256": "449947EEA322D995B18C7F4104CB8E2DCD2F2883BA8D343E1D79D8DD2DD219F9"
+      },
+      "sdk_f32": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\adts-capability-leaf-r1\\fdk-run-r5\\fdk-c2-crc0-rdb3.sdk.raw",
+        "bytes": 98304,
+        "sha256": "736033FC21E2A3141610336785C4CBAC4C976D5BECC0D72C31C7F4119CBD226B"
+      },
+      "independent_s16": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\adts-crc-owner-r1\\reference-drain-fix-r2\\proof-r1\\fdk-c2-crc0-rdb3-q32768.s16",
+        "bytes": 49152,
+        "sha256": "42893694406CDE4F3DE3C32594D60D1899006B652858DE257FC4D044CAAE3C5A"
+      },
+      "channels": 2,
+      "frames": 12288,
+      "rate": 48000,
+      "blocks": 3,
+      "mpeg2": false,
+      "configuration": 2
+    },
+    {
+      "name": "fdk-c2-crc0-rdb4",
+      "audio": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\adts-capability-leaf-r1\\fdk-run-r5\\fdk-c2-crc0-rdb4.aac",
+        "bytes": 4170,
+        "sha256": "6B3FB116DD99203624E132B3670441957AE94ED8BCC9B1626A63AA39BD995F57"
+      },
+      "sdk_f32": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\adts-capability-leaf-r1\\fdk-run-r5\\fdk-c2-crc0-rdb4.sdk.raw",
+        "bytes": 98304,
+        "sha256": "E50DE0C347497DC01A372408645ACF99953F08E656C5CD17FCF6A92CA62CE583"
+      },
+      "independent_s16": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\adts-crc-owner-r1\\reference-drain-fix-r2\\proof-r1\\fdk-c2-crc0-rdb4-q32768.s16",
+        "bytes": 49152,
+        "sha256": "649AD8763819428AC52AFB01A94B1AEF6039141240E95F7E39101305589122FA"
+      },
+      "channels": 2,
+      "frames": 12288,
+      "rate": 48000,
+      "blocks": 4,
+      "mpeg2": false,
+      "configuration": 2
+    }
+  ],
+  "closed_configuration0": [
+    "r7350-c1-mpeg4-pce1",
+    "r7350-c1-mpeg2-pce1",
+    "r7350-c2-mpeg4-pce1",
+    "r7350-c2-mpeg2-pce1",
+    "r48000-c1-mpeg4-pce1",
+    "r48000-c1-mpeg2-pce1",
+    "r48000-c2-mpeg4-pce1",
+    "r48000-c2-mpeg2-pce1"
+  ],
+  "source_table": {
+    "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r73-adts-profiles\\CASES.tsv",
+    "bytes": 10896,
+    "sha256": "40CACEF487000CA5B6D2EB91976B91EE119FD40C23E42BECD48AC43A8E4A7642"
+  },
+  "source_seal_sha256": "7392A9CA4C7EBED834A7CFCC4A048AA376056EE32FFA120EA25DABF081956E0A",
+  "scope": "Held R73 fixed1/2 actual originals only. Rates7350/48000 encoded witnesses and genuine1-4grouping; not an all13rate encoded cross-product. Configuration0/protected gates remain closed."
+}

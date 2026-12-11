@@ -1,0 +1,225 @@
+{
+  "status": "Prepared, no actual ordinary-provider run",
+  "cases": [
+    {
+      "id": "encoded-c2-n32777-q960-canonical",
+      "source": {
+        "path": "dev/target/playback-generalization-20261102-r1/decoder-d09-qualification-fixtures-r1/reference-r4/encoded-c2-n32777-q960-canonical.opus",
+        "bytes": 12682,
+        "sha256": "d8679fe51365ca594b277b16306128b1ed109ae8bcb838a0e7307f765679da42"
+      },
+      "reference": {
+        "path": "dev/artifacts/playback-generalization-20261102-r1/decoder-refusal-d-r1/opus-candidate-dumps-r28/pcm-dump-r1/encoded-c2-n32777-q960-canonical.f32le",
+        "bytes": 262216,
+        "sha256": "f2435c1ad5e8b728fdfeda8eb875c9518781302088a4a5fa0a4c4d30e9350a54"
+      },
+      "channels": 2,
+      "mask": 3,
+      "frames": 32777,
+      "seek_targets": [
+        0,
+        1,
+        73,
+        312,
+        960,
+        16388,
+        32776,
+        32777
+      ],
+      "gain_q78": 0,
+      "coordinate_origin": 0,
+      "expected_native": "F32",
+      "ForceF64": "exact widening, same logical suffix"
+    },
+    {
+      "id": "family0-c2-v1",
+      "source": {
+        "path": "dev/target/playback-generalization-20261102-r1/decoder-d09-qualification-fixtures-r1/reference-r4/family0-c2-v1.opus",
+        "bytes": 12678,
+        "sha256": "877eb904299a766ae62a622af4a60a9f5af2411c949b737e0bbe104aa195bea8"
+      },
+      "reference": {
+        "path": "dev/artifacts/playback-generalization-20261102-r1/decoder-refusal-d-r1/opus-candidate-dumps-r28/pcm-dump-r1/family0-c2-v1.f32le",
+        "bytes": 262216,
+        "sha256": "f2435c1ad5e8b728fdfeda8eb875c9518781302088a4a5fa0a4c4d30e9350a54"
+      },
+      "channels": 2,
+      "mask": 3,
+      "frames": 32777,
+      "seek_targets": [
+        0,
+        1,
+        73,
+        312,
+        960,
+        16388,
+        32776,
+        32777
+      ],
+      "gain_q78": 0,
+      "coordinate_origin": 0,
+      "expected_native": "F32",
+      "ForceF64": "exact widening, same logical suffix"
+    },
+    {
+      "id": "gain-c2-q1536",
+      "source": {
+        "path": "dev/target/playback-generalization-20261102-r1/decoder-d09-qualification-fixtures-r1/reference-r4/gain-c2-q1536.opus",
+        "bytes": 12682,
+        "sha256": "aa17e5f729ae268d95fee4a95c340cdcb589268298848fd481c71b19bcd452d7"
+      },
+      "reference": {
+        "path": "dev/artifacts/playback-generalization-20261102-r1/decoder-refusal-d-r1/opus-candidate-dumps-r28/pcm-dump-r1/gain-c2-q1536.f32le",
+        "bytes": 262216,
+        "sha256": "fefcac05b12cf46c570614a3a2d28db54241be312a9a5befc526c23b31e117a4"
+      },
+      "channels": 2,
+      "mask": 3,
+      "frames": 32777,
+      "seek_targets": [
+        0,
+        1,
+        73,
+        312,
+        960,
+        16388,
+        32776,
+        32777
+      ],
+      "gain_q78": 1536,
+      "coordinate_origin": 0,
+      "expected_native": "F32",
+      "ForceF64": "exact widening, same logical suffix"
+    },
+    {
+      "id": "gain-c2-q-1536",
+      "source": {
+        "path": "dev/target/playback-generalization-20261102-r1/decoder-d09-qualification-fixtures-r1/reference-r4/gain-c2-q-1536.opus",
+        "bytes": 12682,
+        "sha256": "0d1bf8cd12d6ef3168da1bf89faeebda93985c07034459efe84566a0d08c0f48"
+      },
+      "reference": {
+        "path": "dev/artifacts/playback-generalization-20261102-r1/decoder-refusal-d-r1/opus-candidate-dumps-r28/pcm-dump-r1/gain-c2-q-1536.f32le",
+        "bytes": 262216,
+        "sha256": "305a479ce83c15c178ff41f92a99de58b61f39f0f51827a6dd0dd96b61d179c6"
+      },
+      "channels": 2,
+      "mask": 3,
+      "frames": 32777,
+      "seek_targets": [
+        0,
+        1,
+        73,
+        312,
+        960,
+        16388,
+        32776,
+        32777
+      ],
+      "gain_q78": -1536,
+      "coordinate_origin": 0,
+      "expected_native": "F32",
+      "ForceF64": "exact widening, same logical suffix"
+    },
+    {
+      "id": "gain-c2-q257",
+      "source": {
+        "path": "dev/target/playback-generalization-20261102-r1/decoder-d09-qualification-fixtures-r1/reference-r4/gain-c2-q257.opus",
+        "bytes": 12682,
+        "sha256": "5031a23c76073577cde52255173187f4d0b5d296bbdc87157f15d74ff44a1fd0"
+      },
+      "reference": {
+        "path": "dev/artifacts/playback-generalization-20261102-r1/decoder-refusal-d-r1/opus-candidate-dumps-r28/pcm-dump-r1/gain-c2-q257.f32le",
+        "bytes": 262216,
+        "sha256": "b7922a43b7acfca26f7019e1143f09f17a7ff2eee8412a82796292253b5e8df1"
+      },
+      "channels": 2,
+      "mask": 3,
+      "frames": 32777,
+      "seek_targets": [
+        0,
+        1,
+        73,
+        312,
+        960,
+        16388,
+        32776,
+        32777
+      ],
+      "gain_q78": 257,
+      "coordinate_origin": 0,
+      "expected_native": "F32",
+      "ForceF64": "exact widening, same logical suffix"
+    },
+    {
+      "id": "preskip-65535",
+      "source": {
+        "path": "dev/target/playback-generalization-20261102-r1/decoder-d09-qualification-fixtures-r1/reference-r4/preskip-65535.opus",
+        "bytes": 26332,
+        "sha256": "abd46e6fb541d5c2e1a71f04d6e9332d9112f9118a31c0e97305d401f0ee3108"
+      },
+      "reference": {
+        "path": "dev/artifacts/playback-generalization-20261102-r1/decoder-refusal-d-r1/opus-candidate-dumps-r28/pcm-dump-r1/preskip-65535.f32le",
+        "bytes": 38224,
+        "sha256": "7772cb5f6f0ac63e80dc9aae0fb6a0052481af1ba5e45d9f68d7e4c1aece1a34"
+      },
+      "channels": 2,
+      "mask": 3,
+      "frames": 4778,
+      "seek_targets": [
+        0,
+        1,
+        73,
+        312,
+        960,
+        2389,
+        4777,
+        4778
+      ],
+      "gain_q78": 0,
+      "coordinate_origin": 0,
+      "expected_native": "F32",
+      "ForceF64": "exact widening, same logical suffix"
+    },
+    {
+      "id": "map-c8-mixed",
+      "source": {
+        "path": "dev/target/playback-generalization-20261102-r1/decoder-d09-qualification-fixtures-r1/reference-r4/map-c8-mixed.opus",
+        "bytes": 47666,
+        "sha256": "e266060a830b43c5a184040b065dc4d78e5f6c975cc71151d4ed83eaf97c9eaf"
+      },
+      "reference": {
+        "path": "dev/artifacts/playback-generalization-20261102-r1/decoder-refusal-d-r1/opus-candidate-dumps-r28/pcm-dump-r1/map-c8-mixed.f32le",
+        "bytes": 1048864,
+        "sha256": "44857a83abebc79c0e3ec012ab98e3904f0fa0b803b2542b5173852aee663080"
+      },
+      "channels": 8,
+      "mask": 1599,
+      "frames": 32777,
+      "seek_targets": [
+        0,
+        1,
+        73,
+        312,
+        960,
+        16388,
+        32776,
+        32777
+      ],
+      "gain_q78": 0,
+      "coordinate_origin": 0,
+      "expected_native": "F32",
+      "ForceF64": "exact widening, same logical suffix"
+    }
+  ],
+  "expected_positive_precision_suffix_eof_legs": 2032,
+  "required_extra_controls": [
+    "Complete original/header fingerprint equality on probe/reopen including CRC-valid equal-parsed-facts different extension bytes.",
+    "New header conflict during actual native read and public seek: unchanged caller bytes/frames/cursor/generation/consumer calls, sticky SourceChanged and no later callbacks.",
+    "Mandatory header gain provenance exactly once, including host/DSP bypass; no second gain operation.",
+    "Runtime exact4module loaded origin/hash/policy/source-notices/capabilitymask; no mixed tuple.",
+    "Provider read-only lease/authority/cancel/original source+native owner retirement; malformed later packet/resource-limit sentinels.",
+    "Existing canonical family0 controls, old strict FFmpeg diagnostics and all255unused-stream work boundary retain separate evidence.",
+    "First-EOS/multipacket/continued-page native witnesses remain explicit boundary controls, not folded into mathematical leaf tests."
+  ]
+}

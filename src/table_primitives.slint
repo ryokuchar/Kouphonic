@@ -1,0 +1,45 @@
+import { FocusPolicy } from "focus_policy.slint";
+// GPL-3.0-only. Presentation only: no selection, command or gesture ownership.
+import { UiColors, CardRect } from "workspace.slint";
+export component TableMetrics inherits Rectangle {
+    width: 0px; height: 0px; visible: false; accessible-role: none;
+    line := Text { text: "Ag"; visible: false; }
+    out property <length> row-height: max(28px,line.preferred-height * 2.1);
+    out property <length> leading-width: root.row-height;
+    out property <length> title-inset: 8px;
+    out property <length> card-inset: 4px;
+    private property <length> natural-footer-height: line.preferred-height + 12px;
+    out property <length> footer-height: max(32px,root.natural-footer-height);
+    out property <length> footer-action-width: min(44px,root.footer-height);
+    out property <length> footer-action-gap: 4px;
+    out property <length> footer-icon-size: root.natural-footer-height * 0.6;
+}
+export component TableCheckFace inherits Rectangle {
+    in property <length> row-height: root.height;
+    in property <bool> checked;
+    in property <bool> partial;
+    in property <bool> enabled: true;
+    in property <bool> focused;
+    background: transparent; accessible-role: none;
+    out property <CardRect> face-rect: {x:face.x,y:face.y,width:face.width,height:face.height};
+    face := Rectangle {
+        width: max(0px,root.row-height * 0.675); height: self.width;
+        x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
+        background: root.checked || root.partial ? UiColors.accent : transparent;
+        border-width: root.focused && root.enabled && FocusPolicy.keyboard-focus-visible ? 2px : 1px;
+        border-color: root.focused && root.enabled && FocusPolicy.keyboard-focus-visible ? UiColors.focus : UiColors.secondary;
+        border-radius: 4px; opacity: root.enabled ? 1 : 0.45;
+        Text { width: parent.width; height: parent.height; text: root.partial ? "−" : root.checked ? "✓" : ""; font-size: parent.height * 0.75; color: UiColors.window; horizontal-alignment: center; vertical-alignment: center; accessible-role: none; }
+    }
+    Rectangle { x:1px; y:1px; width:max(0px,parent.width - 2px); height:max(0px,parent.height - 2px); border-width:root.focused && root.enabled && FocusPolicy.keyboard-focus-visible ? 2px : 0px; border-color:UiColors.focus; background:transparent; }
+}
+export component TableFooter inherits Rectangle {
+    in property <string> label;
+    in property <length> actions-width;
+    out property <CardRect> summary-rect: {x:summary.x,y:0px,width:summary.width,height:root.height};
+    background: UiColors.surface;
+    summary := Text {
+        x:8px; width:max(0px,parent.width - root.actions-width - 16px); height:parent.height;
+        text:root.label; overflow:elide; vertical-alignment:center; color:UiColors.secondary;
+    }
+}

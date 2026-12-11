@@ -1,0 +1,1486 @@
+{
+  "schema": 1,
+  "cases": [
+    {
+      "name": "wvfloat-c1-n37",
+      "media": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\pcm-alias-wvfloat-witness-r1\\run-r3\\wvfloat-c1-n37.wv",
+        "bytes": 339,
+        "sha256": "B7DC981E0253EDFF07884D7988CE98B447618793143DDDC62FA4BC21F9F2A31B"
+      },
+      "oracle": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\pcm-alias-wvfloat-witness-r1\\run-r3\\wvfloat-c1-n37.oracle.f32",
+        "bytes": 148,
+        "sha256": "327792B65F38F1CE74FA989A149DAA1A5041DB039B7B1B6C285B2876F7B3ED5E"
+      },
+      "channels": 1,
+      "mask": 4,
+      "valid_bits": 32,
+      "frames": 37,
+      "kind": "f",
+      "original_total_known": true,
+      "rate": 48000
+    },
+    {
+      "name": "wvfloat-c1-n37-unknown",
+      "media": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\wvfloat-c1-n37-unknown.wv",
+        "bytes": 339,
+        "sha256": "0C3FF7784693439BAC0C8506EC4C81FCCF9F17FED6532EDD7EEBBA1238D7333F"
+      },
+      "oracle": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\pcm-alias-wvfloat-witness-r1\\run-r3\\wvfloat-c1-n37.oracle.f32",
+        "bytes": 148,
+        "sha256": "327792B65F38F1CE74FA989A149DAA1A5041DB039B7B1B6C285B2876F7B3ED5E"
+      },
+      "channels": 1,
+      "mask": 4,
+      "valid_bits": 32,
+      "frames": 37,
+      "kind": "f",
+      "original_total_known": false,
+      "rate": 48000
+    },
+    {
+      "name": "wvfloat-c1-n4099",
+      "media": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\pcm-alias-wvfloat-witness-r1\\run-r3\\wvfloat-c1-n4099.wv",
+        "bytes": 17173,
+        "sha256": "AAE4BFD9D50844B6B4C3557F9DCF46FA4B097D147640B543F6EFEE78808F75A8"
+      },
+      "oracle": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\pcm-alias-wvfloat-witness-r1\\run-r3\\wvfloat-c1-n4099.oracle.f32",
+        "bytes": 16396,
+        "sha256": "E48762A86BA938AFC20AE48C7809D4BCD82540AF6DB175570749313DF73FB7C2"
+      },
+      "channels": 1,
+      "mask": 4,
+      "valid_bits": 32,
+      "frames": 4099,
+      "kind": "f",
+      "original_total_known": true,
+      "rate": 48000
+    },
+    {
+      "name": "wvfloat-c1-n4099-unknown",
+      "media": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\wvfloat-c1-n4099-unknown.wv",
+        "bytes": 17173,
+        "sha256": "A19AF27656C8A0827B686CDC4D7AAA3EA62B2615F758813D0ABE329B043176E6"
+      },
+      "oracle": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\pcm-alias-wvfloat-witness-r1\\run-r3\\wvfloat-c1-n4099.oracle.f32",
+        "bytes": 16396,
+        "sha256": "E48762A86BA938AFC20AE48C7809D4BCD82540AF6DB175570749313DF73FB7C2"
+      },
+      "channels": 1,
+      "mask": 4,
+      "valid_bits": 32,
+      "frames": 4099,
+      "kind": "f",
+      "original_total_known": false,
+      "rate": 48000
+    },
+    {
+      "name": "wvfloat-c1-n4099-unknown-later-hint",
+      "media": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\wvfloat-c1-n4099-unknown-later-hint.wv",
+        "bytes": 17173,
+        "sha256": "54BBD25859F8A4271E9D525D749050E273BD4A303E2E791FB5B43C821C124FA7"
+      },
+      "oracle": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\pcm-alias-wvfloat-witness-r1\\run-r3\\wvfloat-c1-n4099.oracle.f32",
+        "bytes": 16396,
+        "sha256": "E48762A86BA938AFC20AE48C7809D4BCD82540AF6DB175570749313DF73FB7C2"
+      },
+      "channels": 1,
+      "mask": 4,
+      "valid_bits": 32,
+      "frames": 4099,
+      "kind": "f",
+      "original_total_known": false,
+      "rate": 48000
+    },
+    {
+      "name": "wvfloat-c1-n8197",
+      "media": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\pcm-alias-wvfloat-witness-r1\\run-r3\\wvfloat-c1-n8197.wv",
+        "bytes": 25749,
+        "sha256": "55600F9307B4900FB667BEC2052BAF6D67CF440D2930843FAAEA2B43E5F23099"
+      },
+      "oracle": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\pcm-alias-wvfloat-witness-r1\\run-r3\\wvfloat-c1-n8197.oracle.f32",
+        "bytes": 32788,
+        "sha256": "C3F93AFAA20823C427783ADA2F4416913B2BF651EC29FB3677F340FB9F91B5E0"
+      },
+      "channels": 1,
+      "mask": 4,
+      "valid_bits": 32,
+      "frames": 8197,
+      "kind": "f",
+      "original_total_known": true,
+      "rate": 48000
+    },
+    {
+      "name": "wvfloat-c1-n8197-unknown",
+      "media": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\wvfloat-c1-n8197-unknown.wv",
+        "bytes": 25749,
+        "sha256": "DC4808ED0124A4B755AE6A82E33CC5DFDEB3586466D3C82AC4BF5141531156C1"
+      },
+      "oracle": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\pcm-alias-wvfloat-witness-r1\\run-r3\\wvfloat-c1-n8197.oracle.f32",
+        "bytes": 32788,
+        "sha256": "C3F93AFAA20823C427783ADA2F4416913B2BF651EC29FB3677F340FB9F91B5E0"
+      },
+      "channels": 1,
+      "mask": 4,
+      "valid_bits": 32,
+      "frames": 8197,
+      "kind": "f",
+      "original_total_known": false,
+      "rate": 48000
+    },
+    {
+      "name": "wvfloat-c1-n8197-unknown-later-hint",
+      "media": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\wvfloat-c1-n8197-unknown-later-hint.wv",
+        "bytes": 25749,
+        "sha256": "BF4FA0DDFA99C973594AE838ADF56F3D00BA979E1FCA21E45DF43CB8408678B3"
+      },
+      "oracle": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\pcm-alias-wvfloat-witness-r1\\run-r3\\wvfloat-c1-n8197.oracle.f32",
+        "bytes": 32788,
+        "sha256": "C3F93AFAA20823C427783ADA2F4416913B2BF651EC29FB3677F340FB9F91B5E0"
+      },
+      "channels": 1,
+      "mask": 4,
+      "valid_bits": 32,
+      "frames": 8197,
+      "kind": "f",
+      "original_total_known": false,
+      "rate": 48000
+    },
+    {
+      "name": "wvfloat-c2-n37",
+      "media": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\pcm-alias-wvfloat-witness-r1\\run-r3\\wvfloat-c2-n37.wv",
+        "bytes": 615,
+        "sha256": "34D6133A36A13ED6A85E2F918331550A3991027F05F000C7CD17538D162E9A08"
+      },
+      "oracle": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\pcm-alias-wvfloat-witness-r1\\run-r3\\wvfloat-c2-n37.oracle.f32",
+        "bytes": 296,
+        "sha256": "DD511813DD1EA4C078BE55FA5FD0E6D8DF73AA1BB91F0268EEEB0C406C2D61FF"
+      },
+      "channels": 2,
+      "mask": 3,
+      "valid_bits": 32,
+      "frames": 37,
+      "kind": "f",
+      "original_total_known": true,
+      "rate": 48000
+    },
+    {
+      "name": "wvfloat-c2-n37-unknown",
+      "media": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\wvfloat-c2-n37-unknown.wv",
+        "bytes": 615,
+        "sha256": "4A18BFB9BC53321E477DFEC65B3C43C1CC1E5F54CC0D8F4895912912020BAA0B"
+      },
+      "oracle": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\pcm-alias-wvfloat-witness-r1\\run-r3\\wvfloat-c2-n37.oracle.f32",
+        "bytes": 296,
+        "sha256": "DD511813DD1EA4C078BE55FA5FD0E6D8DF73AA1BB91F0268EEEB0C406C2D61FF"
+      },
+      "channels": 2,
+      "mask": 3,
+      "valid_bits": 32,
+      "frames": 37,
+      "kind": "f",
+      "original_total_known": false,
+      "rate": 48000
+    },
+    {
+      "name": "wvfloat-c2-n4099",
+      "media": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\pcm-alias-wvfloat-witness-r1\\run-r3\\wvfloat-c2-n4099.wv",
+        "bytes": 34253,
+        "sha256": "2DD66AF1EC95D3DC9A61004A8C37829680218A61AD0678CEEEFBF10605B02F1D"
+      },
+      "oracle": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\pcm-alias-wvfloat-witness-r1\\run-r3\\wvfloat-c2-n4099.oracle.f32",
+        "bytes": 32792,
+        "sha256": "F763262209C0CCD2DDEDEB9881231ABCA5E62CF727D2119B78519593DF9699DA"
+      },
+      "channels": 2,
+      "mask": 3,
+      "valid_bits": 32,
+      "frames": 4099,
+      "kind": "f",
+      "original_total_known": true,
+      "rate": 48000
+    },
+    {
+      "name": "wvfloat-c2-n4099-unknown",
+      "media": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\wvfloat-c2-n4099-unknown.wv",
+        "bytes": 34253,
+        "sha256": "85CE6447436D429823C8BFC6E12E59E62012714CB1F96457E3791BF9F6C1AAA6"
+      },
+      "oracle": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\pcm-alias-wvfloat-witness-r1\\run-r3\\wvfloat-c2-n4099.oracle.f32",
+        "bytes": 32792,
+        "sha256": "F763262209C0CCD2DDEDEB9881231ABCA5E62CF727D2119B78519593DF9699DA"
+      },
+      "channels": 2,
+      "mask": 3,
+      "valid_bits": 32,
+      "frames": 4099,
+      "kind": "f",
+      "original_total_known": false,
+      "rate": 48000
+    },
+    {
+      "name": "wvfloat-c2-n4099-unknown-later-hint",
+      "media": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\wvfloat-c2-n4099-unknown-later-hint.wv",
+        "bytes": 34253,
+        "sha256": "B9583EB3C1A858F06E709D1F86204517FF59C4A7283BC50A20939E4BC245438C"
+      },
+      "oracle": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\pcm-alias-wvfloat-witness-r1\\run-r3\\wvfloat-c2-n4099.oracle.f32",
+        "bytes": 32792,
+        "sha256": "F763262209C0CCD2DDEDEB9881231ABCA5E62CF727D2119B78519593DF9699DA"
+      },
+      "channels": 2,
+      "mask": 3,
+      "valid_bits": 32,
+      "frames": 4099,
+      "kind": "f",
+      "original_total_known": false,
+      "rate": 48000
+    },
+    {
+      "name": "wvfloat-c2-n8197",
+      "media": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\pcm-alias-wvfloat-witness-r1\\run-r3\\wvfloat-c2-n8197.wv",
+        "bytes": 51349,
+        "sha256": "E135A131DF03495B9464264576F5B2ADB4B3011A57E19D76719DE6EC0445CE9C"
+      },
+      "oracle": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\pcm-alias-wvfloat-witness-r1\\run-r3\\wvfloat-c2-n8197.oracle.f32",
+        "bytes": 65576,
+        "sha256": "6F8A8DE04620AD30A7BC130AE8A83BAABB508481E94010E618DBC6154611E8FC"
+      },
+      "channels": 2,
+      "mask": 3,
+      "valid_bits": 32,
+      "frames": 8197,
+      "kind": "f",
+      "original_total_known": true,
+      "rate": 48000
+    },
+    {
+      "name": "wvfloat-c2-n8197-unknown",
+      "media": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\wvfloat-c2-n8197-unknown.wv",
+        "bytes": 51349,
+        "sha256": "94EC4CF321CF9336E7D2E52048E086F7BD0B1CCB5F092DB1063E68EFF041B2B3"
+      },
+      "oracle": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\pcm-alias-wvfloat-witness-r1\\run-r3\\wvfloat-c2-n8197.oracle.f32",
+        "bytes": 65576,
+        "sha256": "6F8A8DE04620AD30A7BC130AE8A83BAABB508481E94010E618DBC6154611E8FC"
+      },
+      "channels": 2,
+      "mask": 3,
+      "valid_bits": 32,
+      "frames": 8197,
+      "kind": "f",
+      "original_total_known": false,
+      "rate": 48000
+    },
+    {
+      "name": "wvfloat-c2-n8197-unknown-later-hint",
+      "media": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\wvfloat-c2-n8197-unknown-later-hint.wv",
+        "bytes": 51349,
+        "sha256": "446D91862111262602CE0C0819CE648BA14A714B7CD46A65F1C154C2848288BD"
+      },
+      "oracle": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\pcm-alias-wvfloat-witness-r1\\run-r3\\wvfloat-c2-n8197.oracle.f32",
+        "bytes": 65576,
+        "sha256": "6F8A8DE04620AD30A7BC130AE8A83BAABB508481E94010E618DBC6154611E8FC"
+      },
+      "channels": 2,
+      "mask": 3,
+      "valid_bits": 32,
+      "frames": 8197,
+      "kind": "f",
+      "original_total_known": false,
+      "rate": 48000
+    },
+    {
+      "name": "wavpack-c3-mask7-b8-n32777",
+      "media": {
+        "path": "dev\\target\\playback-generalization-20261102-r1\\decoder-known-layout-fixtures-r1\\wavpack-c3-mask7-b8-n32777.wv",
+        "bytes": 92979,
+        "sha256": "0D44E7B2D9C7B29032A77C7699A52F2672C27E64ABA40CF211EE6F1630AD036F"
+      },
+      "oracle": {
+        "path": "dev\\target\\playback-generalization-20261102-r1\\decoder-known-layout-fixtures-r1\\wavpack-c3-mask7-b8-n32777.i32",
+        "bytes": 393324,
+        "sha256": "7BA7EDFF755A7549387960B55D36144D7EA11B5ADD0A769A22BD416CA971A953"
+      },
+      "channels": 3,
+      "mask": 7,
+      "valid_bits": 8,
+      "frames": 32777,
+      "kind": "i",
+      "original_total_known": true,
+      "rate": 48000
+    },
+    {
+      "name": "wavpack-c3-mask7-b8-n32777-unknown",
+      "media": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\wavpack-c3-mask7-b8-n32777-unknown.wv",
+        "bytes": 92979,
+        "sha256": "2D3B431BC4074AD64140CE5695913D2F53C4F2C9785A81F9769DA276A7D850D7"
+      },
+      "oracle": {
+        "path": "dev\\target\\playback-generalization-20261102-r1\\decoder-known-layout-fixtures-r1\\wavpack-c3-mask7-b8-n32777.i32",
+        "bytes": 393324,
+        "sha256": "7BA7EDFF755A7549387960B55D36144D7EA11B5ADD0A769A22BD416CA971A953"
+      },
+      "channels": 3,
+      "mask": 7,
+      "valid_bits": 8,
+      "frames": 32777,
+      "kind": "i",
+      "original_total_known": false,
+      "rate": 48000
+    },
+    {
+      "name": "wavpack-c3-mask7-b16-n32777",
+      "media": {
+        "path": "dev\\target\\playback-generalization-20261102-r1\\decoder-known-layout-fixtures-r1\\wavpack-c3-mask7-b16-n32777.wv",
+        "bytes": 195457,
+        "sha256": "12C61C2F5A124569F50822F09744C32BE589BC3B8890F1F2A5EFD61A07320049"
+      },
+      "oracle": {
+        "path": "dev\\target\\playback-generalization-20261102-r1\\decoder-known-layout-fixtures-r1\\wavpack-c3-mask7-b16-n32777.i32",
+        "bytes": 393324,
+        "sha256": "D9812401531E590E156D0BA3483E387F2C3BC4A4821969DDAE5E90D3CDCD15AC"
+      },
+      "channels": 3,
+      "mask": 7,
+      "valid_bits": 16,
+      "frames": 32777,
+      "kind": "i",
+      "original_total_known": true,
+      "rate": 48000
+    },
+    {
+      "name": "wavpack-c3-mask7-b16-n32777-unknown",
+      "media": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\wavpack-c3-mask7-b16-n32777-unknown.wv",
+        "bytes": 195457,
+        "sha256": "DE5C5B3597B5966B5D5076FDEF6301E2DCFB71BBC60B3FB88B81BD57B174E820"
+      },
+      "oracle": {
+        "path": "dev\\target\\playback-generalization-20261102-r1\\decoder-known-layout-fixtures-r1\\wavpack-c3-mask7-b16-n32777.i32",
+        "bytes": 393324,
+        "sha256": "D9812401531E590E156D0BA3483E387F2C3BC4A4821969DDAE5E90D3CDCD15AC"
+      },
+      "channels": 3,
+      "mask": 7,
+      "valid_bits": 16,
+      "frames": 32777,
+      "kind": "i",
+      "original_total_known": false,
+      "rate": 48000
+    },
+    {
+      "name": "wavpack-c3-mask7-b24-n32777",
+      "media": {
+        "path": "dev\\target\\playback-generalization-20261102-r1\\decoder-known-layout-fixtures-r1\\wavpack-c3-mask7-b24-n32777.wv",
+        "bytes": 310733,
+        "sha256": "DB7A37E1497C4772695692744EF363BC5B2C4F2AA4E7D078671E15A1D53BEEBC"
+      },
+      "oracle": {
+        "path": "dev\\target\\playback-generalization-20261102-r1\\decoder-known-layout-fixtures-r1\\wavpack-c3-mask7-b24-n32777.i32",
+        "bytes": 393324,
+        "sha256": "B56AE98158C13BC7D1E5DA1921E159903B502FB1ED21A95E69CAA46713BF808E"
+      },
+      "channels": 3,
+      "mask": 7,
+      "valid_bits": 24,
+      "frames": 32777,
+      "kind": "i",
+      "original_total_known": true,
+      "rate": 48000
+    },
+    {
+      "name": "wavpack-c3-mask7-b24-n32777-unknown",
+      "media": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\wavpack-c3-mask7-b24-n32777-unknown.wv",
+        "bytes": 310733,
+        "sha256": "A4AF2964018E1A2F921797A8ACD84FA21346EB3647438566EE7C3CD016FBDFFE"
+      },
+      "oracle": {
+        "path": "dev\\target\\playback-generalization-20261102-r1\\decoder-known-layout-fixtures-r1\\wavpack-c3-mask7-b24-n32777.i32",
+        "bytes": 393324,
+        "sha256": "B56AE98158C13BC7D1E5DA1921E159903B502FB1ED21A95E69CAA46713BF808E"
+      },
+      "channels": 3,
+      "mask": 7,
+      "valid_bits": 24,
+      "frames": 32777,
+      "kind": "i",
+      "original_total_known": false,
+      "rate": 48000
+    },
+    {
+      "name": "wavpack-c3-mask7-b32-n32777",
+      "media": {
+        "path": "dev\\target\\playback-generalization-20261102-r1\\decoder-known-layout-fixtures-r1\\wavpack-c3-mask7-b32-n32777.wv",
+        "bytes": 309251,
+        "sha256": "8E3A711E8AEA105AF5B73A49FACF03F0FA8D0C7A0268A281E0AA6E15047D7191"
+      },
+      "oracle": {
+        "path": "dev\\target\\playback-generalization-20261102-r1\\decoder-known-layout-fixtures-r1\\wavpack-c3-mask7-b32-n32777.i32",
+        "bytes": 393324,
+        "sha256": "89B62BBF03839111DBCFBE41566C5C15FD06F5856C7EBA45978E1FC2F3F396A6"
+      },
+      "channels": 3,
+      "mask": 7,
+      "valid_bits": 32,
+      "frames": 32777,
+      "kind": "i",
+      "original_total_known": true,
+      "rate": 48000
+    },
+    {
+      "name": "wavpack-c3-mask7-b32-n32777-unknown",
+      "media": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\wavpack-c3-mask7-b32-n32777-unknown.wv",
+        "bytes": 309251,
+        "sha256": "AEDBE52CD7079A7B6297250325318C3023AE56735A22383804383DD054279C9F"
+      },
+      "oracle": {
+        "path": "dev\\target\\playback-generalization-20261102-r1\\decoder-known-layout-fixtures-r1\\wavpack-c3-mask7-b32-n32777.i32",
+        "bytes": 393324,
+        "sha256": "89B62BBF03839111DBCFBE41566C5C15FD06F5856C7EBA45978E1FC2F3F396A6"
+      },
+      "channels": 3,
+      "mask": 7,
+      "valid_bits": 32,
+      "frames": 32777,
+      "kind": "i",
+      "original_total_known": false,
+      "rate": 48000
+    },
+    {
+      "name": "wavpack-c18-mask3ffff-b8-n32777",
+      "media": {
+        "path": "dev\\target\\playback-generalization-20261102-r1\\decoder-known-layout-fixtures-r2\\wavpack-c18-mask3ffff-b8-n32777.wv",
+        "bytes": 558807,
+        "sha256": "EE8BFBC66DDA10FFE3D79DDF1A2181BA0444827F3A94FBC99770C9BFF5251AFB"
+      },
+      "oracle": {
+        "path": "dev\\target\\playback-generalization-20261102-r1\\decoder-known-layout-fixtures-r2\\wavpack-c18-mask3ffff-b8-n32777.i32",
+        "bytes": 2359944,
+        "sha256": "8F52C71F8C4115CD22004482124A642C076BDB9A517A2D2DB95B03EA22A46CD5"
+      },
+      "channels": 18,
+      "mask": 262143,
+      "valid_bits": 8,
+      "frames": 32777,
+      "kind": "i",
+      "original_total_known": true,
+      "rate": 48000
+    },
+    {
+      "name": "wavpack-c18-mask3ffff-b8-n32777-unknown",
+      "media": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\wavpack-c18-mask3ffff-b8-n32777-unknown.wv",
+        "bytes": 558807,
+        "sha256": "ECDA05B06CC1CBD4E06475555B4EB34A7E3EE813B423EB33DF4825139D7ECC3C"
+      },
+      "oracle": {
+        "path": "dev\\target\\playback-generalization-20261102-r1\\decoder-known-layout-fixtures-r2\\wavpack-c18-mask3ffff-b8-n32777.i32",
+        "bytes": 2359944,
+        "sha256": "8F52C71F8C4115CD22004482124A642C076BDB9A517A2D2DB95B03EA22A46CD5"
+      },
+      "channels": 18,
+      "mask": 262143,
+      "valid_bits": 8,
+      "frames": 32777,
+      "kind": "i",
+      "original_total_known": false,
+      "rate": 48000
+    },
+    {
+      "name": "wavpack-c18-mask3ffff-b16-n32777",
+      "media": {
+        "path": "dev\\target\\playback-generalization-20261102-r1\\decoder-known-layout-fixtures-r2\\wavpack-c18-mask3ffff-b16-n32777.wv",
+        "bytes": 1197835,
+        "sha256": "261ECB773860AA56C81D2D44B2359A9D250F97C09302CACD4F22577800E02E42"
+      },
+      "oracle": {
+        "path": "dev\\target\\playback-generalization-20261102-r1\\decoder-known-layout-fixtures-r2\\wavpack-c18-mask3ffff-b16-n32777.i32",
+        "bytes": 2359944,
+        "sha256": "07172A3C21F1492C0399B35013E279E683B77286E5AA91F6204BA9EFDDECF7C5"
+      },
+      "channels": 18,
+      "mask": 262143,
+      "valid_bits": 16,
+      "frames": 32777,
+      "kind": "i",
+      "original_total_known": true,
+      "rate": 48000
+    },
+    {
+      "name": "wavpack-c18-mask3ffff-b16-n32777-unknown",
+      "media": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\wavpack-c18-mask3ffff-b16-n32777-unknown.wv",
+        "bytes": 1197835,
+        "sha256": "B5924F424E18A412AF3EC49826E60B9BE458D642CD42E992F5252ADDC1793200"
+      },
+      "oracle": {
+        "path": "dev\\target\\playback-generalization-20261102-r1\\decoder-known-layout-fixtures-r2\\wavpack-c18-mask3ffff-b16-n32777.i32",
+        "bytes": 2359944,
+        "sha256": "07172A3C21F1492C0399B35013E279E683B77286E5AA91F6204BA9EFDDECF7C5"
+      },
+      "channels": 18,
+      "mask": 262143,
+      "valid_bits": 16,
+      "frames": 32777,
+      "kind": "i",
+      "original_total_known": false,
+      "rate": 48000
+    },
+    {
+      "name": "wavpack-c18-mask3ffff-b24-n32777",
+      "media": {
+        "path": "dev\\target\\playback-generalization-20261102-r1\\decoder-known-layout-fixtures-r2\\wavpack-c18-mask3ffff-b24-n32777.wv",
+        "bytes": 1933339,
+        "sha256": "2476A31A65E9358F748C1709ACB9501AC367B2D7DD3B7023C56812A3A5ADE449"
+      },
+      "oracle": {
+        "path": "dev\\target\\playback-generalization-20261102-r1\\decoder-known-layout-fixtures-r2\\wavpack-c18-mask3ffff-b24-n32777.i32",
+        "bytes": 2359944,
+        "sha256": "B5E2F6CBAA89E937D20775FC0DD6B5DF5190EB2D7E33C69C34DA590BEB7D2E1B"
+      },
+      "channels": 18,
+      "mask": 262143,
+      "valid_bits": 24,
+      "frames": 32777,
+      "kind": "i",
+      "original_total_known": true,
+      "rate": 48000
+    },
+    {
+      "name": "wavpack-c18-mask3ffff-b24-n32777-unknown",
+      "media": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\wavpack-c18-mask3ffff-b24-n32777-unknown.wv",
+        "bytes": 1933339,
+        "sha256": "3427D419148E13F7A1EBCCD1CB3A6C948D3306E4F175A8B1E33E0A12436AE105"
+      },
+      "oracle": {
+        "path": "dev\\target\\playback-generalization-20261102-r1\\decoder-known-layout-fixtures-r2\\wavpack-c18-mask3ffff-b24-n32777.i32",
+        "bytes": 2359944,
+        "sha256": "B5E2F6CBAA89E937D20775FC0DD6B5DF5190EB2D7E33C69C34DA590BEB7D2E1B"
+      },
+      "channels": 18,
+      "mask": 262143,
+      "valid_bits": 24,
+      "frames": 32777,
+      "kind": "i",
+      "original_total_known": false,
+      "rate": 48000
+    },
+    {
+      "name": "wavpack-c18-mask3ffff-b32-n32777",
+      "media": {
+        "path": "dev\\target\\playback-generalization-20261102-r1\\decoder-known-layout-fixtures-r2\\wavpack-c18-mask3ffff-b32-n32777.wv",
+        "bytes": 1884119,
+        "sha256": "F9D170A62D61C50C919AACDEA72BF69EF0F2414C79C22D1610B91CD66DDBBB47"
+      },
+      "oracle": {
+        "path": "dev\\target\\playback-generalization-20261102-r1\\decoder-known-layout-fixtures-r2\\wavpack-c18-mask3ffff-b32-n32777.i32",
+        "bytes": 2359944,
+        "sha256": "B32D334FDF938BF31AE748394769B5E48B0E55F60ADDEF1252C9E3E095443B77"
+      },
+      "channels": 18,
+      "mask": 262143,
+      "valid_bits": 32,
+      "frames": 32777,
+      "kind": "i",
+      "original_total_known": true,
+      "rate": 48000
+    },
+    {
+      "name": "wavpack-c18-mask3ffff-b32-n32777-unknown",
+      "media": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\wavpack-c18-mask3ffff-b32-n32777-unknown.wv",
+        "bytes": 1884119,
+        "sha256": "D73298F53BFD05C2611B3477A6159265E9156C1034C91B49358A42197D6715EA"
+      },
+      "oracle": {
+        "path": "dev\\target\\playback-generalization-20261102-r1\\decoder-known-layout-fixtures-r2\\wavpack-c18-mask3ffff-b32-n32777.i32",
+        "bytes": 2359944,
+        "sha256": "B32D334FDF938BF31AE748394769B5E48B0E55F60ADDEF1252C9E3E095443B77"
+      },
+      "channels": 18,
+      "mask": 262143,
+      "valid_bits": 32,
+      "frames": 32777,
+      "kind": "i",
+      "original_total_known": false,
+      "rate": 48000
+    },
+    {
+      "name": "wavpack-c18-mask3ffff-b24-n32777-first-pair-same",
+      "media": {
+        "path": "dev\\target\\playback-generalization-20261102-r1\\decoder-known-layout-fixtures-r2\\wavpack-c18-mask3ffff-b24-n32777-first-pair-same.wv",
+        "bytes": 1798653,
+        "sha256": "F9DE96BE9840F4F4B789DAD9AF13C822406DCB58D043F0FDD47E00A60A2798D1"
+      },
+      "oracle": {
+        "path": "dev\\target\\playback-generalization-20261102-r1\\decoder-known-layout-fixtures-r2\\wavpack-c18-mask3ffff-b24-n32777-first-pair-same.i32",
+        "bytes": 2359944,
+        "sha256": "500F1F7D9B059358A74BF886580878B9A48BB3E93DC1F2500E736125F0C4C495"
+      },
+      "channels": 18,
+      "mask": 262143,
+      "valid_bits": 24,
+      "frames": 32777,
+      "kind": "i",
+      "original_total_known": true,
+      "rate": 48000
+    },
+    {
+      "name": "wavpack-c18-mask3ffff-b24-n32777-first-pair-same-unknown",
+      "media": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\wavpack-c18-mask3ffff-b24-n32777-first-pair-same-unknown.wv",
+        "bytes": 1798653,
+        "sha256": "826CC83B7D6B6900240544F8589CEA1E5CE7B004B339988DFD58DFFC9A9BA361"
+      },
+      "oracle": {
+        "path": "dev\\target\\playback-generalization-20261102-r1\\decoder-known-layout-fixtures-r2\\wavpack-c18-mask3ffff-b24-n32777-first-pair-same.i32",
+        "bytes": 2359944,
+        "sha256": "500F1F7D9B059358A74BF886580878B9A48BB3E93DC1F2500E736125F0C4C495"
+      },
+      "channels": 18,
+      "mask": 262143,
+      "valid_bits": 24,
+      "frames": 32777,
+      "kind": "i",
+      "original_total_known": false,
+      "rate": 48000
+    },
+    {
+      "name": "boundary-65536-c1-i",
+      "media": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\boundary-65536-c1-i.wv",
+        "bytes": 132975,
+        "sha256": "AA9E55453B8F4B517141A91757A173391B45FED91C30D82C057E3AE4A5C851BD"
+      },
+      "oracle": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\boundary-65536-c1-i.i32",
+        "bytes": 262212,
+        "sha256": "754E54CB819997AF1CE5CC239159BD9C82C2704C14446BF13D4CE899F5100E33"
+      },
+      "channels": 1,
+      "mask": 4,
+      "valid_bits": 32,
+      "frames": 65553,
+      "kind": "i",
+      "original_total_known": true,
+      "rate": 48000
+    },
+    {
+      "name": "boundary-65536-c1-i-unknown",
+      "media": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\boundary-65536-c1-i-unknown.wv",
+        "bytes": 132975,
+        "sha256": "9598264E910AB3B42C44FC6419783FA56C2EE2376269009F7374F876F60D59AD"
+      },
+      "oracle": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\boundary-65536-c1-i.i32",
+        "bytes": 262212,
+        "sha256": "754E54CB819997AF1CE5CC239159BD9C82C2704C14446BF13D4CE899F5100E33"
+      },
+      "channels": 1,
+      "mask": 4,
+      "valid_bits": 32,
+      "frames": 65553,
+      "kind": "i",
+      "original_total_known": false,
+      "rate": 48000
+    },
+    {
+      "name": "boundary-65536-c2-i",
+      "media": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\boundary-65536-c2-i.wv",
+        "bytes": 317387,
+        "sha256": "1282195C0B336C2F69258857E294631B062447D6EE5807D882331C242A480559"
+      },
+      "oracle": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\boundary-65536-c2-i.i32",
+        "bytes": 524424,
+        "sha256": "911E1545B04CD9FD45016B5FA0163340EC98A99B4F1AC14FED5864EBADEE2850"
+      },
+      "channels": 2,
+      "mask": 3,
+      "valid_bits": 32,
+      "frames": 65553,
+      "kind": "i",
+      "original_total_known": true,
+      "rate": 48000
+    },
+    {
+      "name": "boundary-65536-c2-i-unknown",
+      "media": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\boundary-65536-c2-i-unknown.wv",
+        "bytes": 317387,
+        "sha256": "E9A10A9B8C8898AAC7CBC36E11953975755D2B74911F0D5F31894F8DE3D809A5"
+      },
+      "oracle": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\boundary-65536-c2-i.i32",
+        "bytes": 524424,
+        "sha256": "911E1545B04CD9FD45016B5FA0163340EC98A99B4F1AC14FED5864EBADEE2850"
+      },
+      "channels": 2,
+      "mask": 3,
+      "valid_bits": 32,
+      "frames": 65553,
+      "kind": "i",
+      "original_total_known": false,
+      "rate": 48000
+    },
+    {
+      "name": "boundary-65536-c18-i",
+      "media": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r2\\boundary-65536-c18-i.wv",
+        "bytes": 352327,
+        "sha256": "046301A6A884C9F791ED7FF7CC5119ACD2FD654ECE58AB9CFE68BE091E5EAB7F"
+      },
+      "oracle": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r2\\boundary-65536-c18-i.i32",
+        "bytes": 4719816,
+        "sha256": "20A6724A0EADFB41C247CFDAE14FF42E9B903A83C75C55A4EAF207B2D15A990D"
+      },
+      "channels": 18,
+      "mask": 262143,
+      "valid_bits": 32,
+      "frames": 65553,
+      "kind": "i",
+      "original_total_known": true,
+      "rate": 48000
+    },
+    {
+      "name": "boundary-65536-c18-i-unknown",
+      "media": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r2\\boundary-65536-c18-i-unknown.wv",
+        "bytes": 352327,
+        "sha256": "8575BC967E2CB0D85FD35FFCA51897F053C59F5E311CF92DE7C3004C78E752A9"
+      },
+      "oracle": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r2\\boundary-65536-c18-i.i32",
+        "bytes": 4719816,
+        "sha256": "20A6724A0EADFB41C247CFDAE14FF42E9B903A83C75C55A4EAF207B2D15A990D"
+      },
+      "channels": 18,
+      "mask": 262143,
+      "valid_bits": 32,
+      "frames": 65553,
+      "kind": "i",
+      "original_total_known": false,
+      "rate": 48000
+    },
+    {
+      "name": "boundary-65536-c1-f",
+      "media": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\boundary-65536-c1-f.wv",
+        "bytes": 47675,
+        "sha256": "AF2D44F970221C48D6F1032A450DB2D164687A7B4E834806BDF3EEF0201084F3"
+      },
+      "oracle": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\boundary-65536-c1-f.f32",
+        "bytes": 262212,
+        "sha256": "27A9E9190CC7E1846569C37E5443F42B51A69D4E89CE5012927A871AA1975E34"
+      },
+      "channels": 1,
+      "mask": 4,
+      "valid_bits": 32,
+      "frames": 65553,
+      "kind": "f",
+      "original_total_known": true,
+      "rate": 48000
+    },
+    {
+      "name": "boundary-65536-c1-f-unknown",
+      "media": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\boundary-65536-c1-f-unknown.wv",
+        "bytes": 47675,
+        "sha256": "6E33BAE045E05E83F33A9BEEB3EB155F5ECC0F803B1FD3519028064E959EA3CD"
+      },
+      "oracle": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\boundary-65536-c1-f.f32",
+        "bytes": 262212,
+        "sha256": "27A9E9190CC7E1846569C37E5443F42B51A69D4E89CE5012927A871AA1975E34"
+      },
+      "channels": 1,
+      "mask": 4,
+      "valid_bits": 32,
+      "frames": 65553,
+      "kind": "f",
+      "original_total_known": false,
+      "rate": 48000
+    },
+    {
+      "name": "boundary-65536-c2-f",
+      "media": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\boundary-65536-c2-f.wv",
+        "bytes": 114675,
+        "sha256": "AE987C8BB09187B8F3B731B3ABB2A725EA593A7E75F1D552CA01D7C5A4840D56"
+      },
+      "oracle": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\boundary-65536-c2-f.f32",
+        "bytes": 524424,
+        "sha256": "A773925362F8C0A30B8CC1B6F28CA40E9CB0047A3D97DD5705A2D8F6A67BE73C"
+      },
+      "channels": 2,
+      "mask": 3,
+      "valid_bits": 32,
+      "frames": 65553,
+      "kind": "f",
+      "original_total_known": true,
+      "rate": 48000
+    },
+    {
+      "name": "boundary-65536-c2-f-unknown",
+      "media": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\boundary-65536-c2-f-unknown.wv",
+        "bytes": 114675,
+        "sha256": "48C1A6ECE7FB313134FA334DBE4493B99D0F4EA8CC8B4820EE60533FF6F4A81D"
+      },
+      "oracle": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\boundary-65536-c2-f.f32",
+        "bytes": 524424,
+        "sha256": "A773925362F8C0A30B8CC1B6F28CA40E9CB0047A3D97DD5705A2D8F6A67BE73C"
+      },
+      "channels": 2,
+      "mask": 3,
+      "valid_bits": 32,
+      "frames": 65553,
+      "kind": "f",
+      "original_total_known": false,
+      "rate": 48000
+    },
+    {
+      "name": "boundary-65537-c1-i",
+      "media": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\boundary-65537-c1-i.wv",
+        "bytes": 132977,
+        "sha256": "16771AAEA4BC6464136F5E3300D73C53FA4BBF4281F5BD9B1D44EC2D18F0AA78"
+      },
+      "oracle": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\boundary-65537-c1-i.i32",
+        "bytes": 262216,
+        "sha256": "8A3D276D670C6F856BFC929537ADCCF2A4B9F524A91BCE3E212131A46800EA28"
+      },
+      "channels": 1,
+      "mask": 4,
+      "valid_bits": 32,
+      "frames": 65554,
+      "kind": "i",
+      "original_total_known": true,
+      "rate": 48000
+    },
+    {
+      "name": "boundary-65537-c1-i-unknown",
+      "media": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\boundary-65537-c1-i-unknown.wv",
+        "bytes": 132977,
+        "sha256": "14D4406E106E1B525E7D46550BF7EB0BD60903AB322F2EB915E7AC6385EFA487"
+      },
+      "oracle": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\boundary-65537-c1-i.i32",
+        "bytes": 262216,
+        "sha256": "8A3D276D670C6F856BFC929537ADCCF2A4B9F524A91BCE3E212131A46800EA28"
+      },
+      "channels": 1,
+      "mask": 4,
+      "valid_bits": 32,
+      "frames": 65554,
+      "kind": "i",
+      "original_total_known": false,
+      "rate": 48000
+    },
+    {
+      "name": "boundary-65537-c2-i",
+      "media": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\boundary-65537-c2-i.wv",
+        "bytes": 317369,
+        "sha256": "C1BB9053DF2934F9023F92C0A08F8A2960F2C6DA982B99682B2810D050B3F7A4"
+      },
+      "oracle": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\boundary-65537-c2-i.i32",
+        "bytes": 524432,
+        "sha256": "2B700C3AD367079AFF8E7D7BD14D67638A01D917A13D633E0A4DF74EA8357FF4"
+      },
+      "channels": 2,
+      "mask": 3,
+      "valid_bits": 32,
+      "frames": 65554,
+      "kind": "i",
+      "original_total_known": true,
+      "rate": 48000
+    },
+    {
+      "name": "boundary-65537-c2-i-unknown",
+      "media": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\boundary-65537-c2-i-unknown.wv",
+        "bytes": 317369,
+        "sha256": "D79A9952CDD4327C1B7429590988C0E2CEABEF8773C12C5C32793391242B59B7"
+      },
+      "oracle": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\boundary-65537-c2-i.i32",
+        "bytes": 524432,
+        "sha256": "2B700C3AD367079AFF8E7D7BD14D67638A01D917A13D633E0A4DF74EA8357FF4"
+      },
+      "channels": 2,
+      "mask": 3,
+      "valid_bits": 32,
+      "frames": 65554,
+      "kind": "i",
+      "original_total_known": false,
+      "rate": 48000
+    },
+    {
+      "name": "boundary-65537-c18-i",
+      "media": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r2\\boundary-65537-c18-i.wv",
+        "bytes": 352429,
+        "sha256": "E6ABC0791F7BEAEF740875C4F5F2607A6AFF537A3D1BE82CAED75CEA0542DEA1"
+      },
+      "oracle": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r2\\boundary-65537-c18-i.i32",
+        "bytes": 4719888,
+        "sha256": "3D121AD5556C269DFB402A25E918006A5DE3E2BB0A91C3CDE6151ECCF38405AA"
+      },
+      "channels": 18,
+      "mask": 262143,
+      "valid_bits": 32,
+      "frames": 65554,
+      "kind": "i",
+      "original_total_known": true,
+      "rate": 48000
+    },
+    {
+      "name": "boundary-65537-c18-i-unknown",
+      "media": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r2\\boundary-65537-c18-i-unknown.wv",
+        "bytes": 352429,
+        "sha256": "6A1DF8ED883E2A043DA235CAD65C5D4CD4AFB5AF663CFEEAEEC8A9AE68659D79"
+      },
+      "oracle": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r2\\boundary-65537-c18-i.i32",
+        "bytes": 4719888,
+        "sha256": "3D121AD5556C269DFB402A25E918006A5DE3E2BB0A91C3CDE6151ECCF38405AA"
+      },
+      "channels": 18,
+      "mask": 262143,
+      "valid_bits": 32,
+      "frames": 65554,
+      "kind": "i",
+      "original_total_known": false,
+      "rate": 48000
+    },
+    {
+      "name": "boundary-65537-c1-f",
+      "media": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\boundary-65537-c1-f.wv",
+        "bytes": 47679,
+        "sha256": "3FE01A3BA05487BD43B089CC341034BB0A2D8D911A8B8E3289F910ADA8985145"
+      },
+      "oracle": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\boundary-65537-c1-f.f32",
+        "bytes": 262216,
+        "sha256": "53ED22735A802C6880F714CD61F2C7EAE924A4638192B87CD7E2B27CCF0639B8"
+      },
+      "channels": 1,
+      "mask": 4,
+      "valid_bits": 32,
+      "frames": 65554,
+      "kind": "f",
+      "original_total_known": true,
+      "rate": 48000
+    },
+    {
+      "name": "boundary-65537-c1-f-unknown",
+      "media": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\boundary-65537-c1-f-unknown.wv",
+        "bytes": 47679,
+        "sha256": "AE4358F5FE4084B49FE917B207E68E96D6AE511C541BFEDBCDF321C65A6ADE4C"
+      },
+      "oracle": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\boundary-65537-c1-f.f32",
+        "bytes": 262216,
+        "sha256": "53ED22735A802C6880F714CD61F2C7EAE924A4638192B87CD7E2B27CCF0639B8"
+      },
+      "channels": 1,
+      "mask": 4,
+      "valid_bits": 32,
+      "frames": 65554,
+      "kind": "f",
+      "original_total_known": false,
+      "rate": 48000
+    },
+    {
+      "name": "boundary-65537-c2-f",
+      "media": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\boundary-65537-c2-f.wv",
+        "bytes": 114695,
+        "sha256": "73BFF4F13F0243C28DAFDA03F6C25731DF30EED69909F849F0A64EC3FC40F218"
+      },
+      "oracle": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\boundary-65537-c2-f.f32",
+        "bytes": 524432,
+        "sha256": "3AFB9728A285C7F577351E6B73E50E036447F3F8C23933694D7F5216EB78B052"
+      },
+      "channels": 2,
+      "mask": 3,
+      "valid_bits": 32,
+      "frames": 65554,
+      "kind": "f",
+      "original_total_known": true,
+      "rate": 48000
+    },
+    {
+      "name": "boundary-65537-c2-f-unknown",
+      "media": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\boundary-65537-c2-f-unknown.wv",
+        "bytes": 114695,
+        "sha256": "D1047C520454648F13A2A655AAA6B6AA3B23ED152B8356A18862622D0FBD70CD"
+      },
+      "oracle": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\boundary-65537-c2-f.f32",
+        "bytes": 524432,
+        "sha256": "3AFB9728A285C7F577351E6B73E50E036447F3F8C23933694D7F5216EB78B052"
+      },
+      "channels": 2,
+      "mask": 3,
+      "valid_bits": 32,
+      "frames": 65554,
+      "kind": "f",
+      "original_total_known": false,
+      "rate": 48000
+    },
+    {
+      "name": "boundary-150000-c1-i",
+      "media": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\boundary-150000-c1-i.wv",
+        "bytes": 303945,
+        "sha256": "744F4A9302FE81E2182BC5566C5B1D22906342E39CB8804BBDA792B5130BD665"
+      },
+      "oracle": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\boundary-150000-c1-i.i32",
+        "bytes": 600068,
+        "sha256": "08CCCB0263C5B1B3CCA8F9BDAA9B03D69B119C4D79312E7674428F7D576850F9"
+      },
+      "channels": 1,
+      "mask": 4,
+      "valid_bits": 32,
+      "frames": 150017,
+      "kind": "i",
+      "original_total_known": true,
+      "rate": 48000
+    },
+    {
+      "name": "boundary-150000-c1-i-unknown",
+      "media": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\boundary-150000-c1-i-unknown.wv",
+        "bytes": 303945,
+        "sha256": "D2C0BBE02E072DA886BFA1E36A35466B63E0A20962E5EAA0967057D62490242D"
+      },
+      "oracle": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\boundary-150000-c1-i.i32",
+        "bytes": 600068,
+        "sha256": "08CCCB0263C5B1B3CCA8F9BDAA9B03D69B119C4D79312E7674428F7D576850F9"
+      },
+      "channels": 1,
+      "mask": 4,
+      "valid_bits": 32,
+      "frames": 150017,
+      "kind": "i",
+      "original_total_known": false,
+      "rate": 48000
+    },
+    {
+      "name": "boundary-150000-c2-i",
+      "media": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\boundary-150000-c2-i.wv",
+        "bytes": 725791,
+        "sha256": "D7B4A3E00885C67A44CCBD3451ACFD86B14326D6D71FA04C5C334B2D33007434"
+      },
+      "oracle": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\boundary-150000-c2-i.i32",
+        "bytes": 1200136,
+        "sha256": "72EF9C6BFE71511DA21B5BBFD86ECB6E80355559885484F31EEDD703034A7E69"
+      },
+      "channels": 2,
+      "mask": 3,
+      "valid_bits": 32,
+      "frames": 150017,
+      "kind": "i",
+      "original_total_known": true,
+      "rate": 48000
+    },
+    {
+      "name": "boundary-150000-c2-i-unknown",
+      "media": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\boundary-150000-c2-i-unknown.wv",
+        "bytes": 725791,
+        "sha256": "4FE24118FB35D287CAB16653615A33AFC5BBFCA4F346C5141CE15C84C74B8A9C"
+      },
+      "oracle": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\boundary-150000-c2-i.i32",
+        "bytes": 1200136,
+        "sha256": "72EF9C6BFE71511DA21B5BBFD86ECB6E80355559885484F31EEDD703034A7E69"
+      },
+      "channels": 2,
+      "mask": 3,
+      "valid_bits": 32,
+      "frames": 150017,
+      "kind": "i",
+      "original_total_known": false,
+      "rate": 48000
+    },
+    {
+      "name": "boundary-150000-c18-i",
+      "media": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r2\\boundary-150000-c18-i.wv",
+        "bytes": 802307,
+        "sha256": "D47C01D37AA86B042FD80B04127F7586A850B1288F2D97C77CE8DEFCBA8ACC2C"
+      },
+      "oracle": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r2\\boundary-150000-c18-i.i32",
+        "bytes": 10801224,
+        "sha256": "4D9997ED72F6518BE9974C0C3F5A11962DF8DD6A20AF3FA9695C1CDCDAC76AC2"
+      },
+      "channels": 18,
+      "mask": 262143,
+      "valid_bits": 32,
+      "frames": 150017,
+      "kind": "i",
+      "original_total_known": true,
+      "rate": 48000
+    },
+    {
+      "name": "boundary-150000-c18-i-unknown",
+      "media": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r2\\boundary-150000-c18-i-unknown.wv",
+        "bytes": 802307,
+        "sha256": "BC0C91601BE2DCCF2D3AC802742721FCA03DF13C6704CADCCC1584A864B14A9D"
+      },
+      "oracle": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r2\\boundary-150000-c18-i.i32",
+        "bytes": 10801224,
+        "sha256": "4D9997ED72F6518BE9974C0C3F5A11962DF8DD6A20AF3FA9695C1CDCDAC76AC2"
+      },
+      "channels": 18,
+      "mask": 262143,
+      "valid_bits": 32,
+      "frames": 150017,
+      "kind": "i",
+      "original_total_known": false,
+      "rate": 48000
+    },
+    {
+      "name": "boundary-150000-c1-f",
+      "media": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\boundary-150000-c1-f.wv",
+        "bytes": 108797,
+        "sha256": "3DD5A1DA861F5813AE133552DE8E9FDFD95E55ADAFA4EDFE5755470F0616FFFF"
+      },
+      "oracle": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\boundary-150000-c1-f.f32",
+        "bytes": 600068,
+        "sha256": "4454F09B87B9C419349B8221F5D2F985E76BC9F8A0D63058D3CEF86D7352FFEA"
+      },
+      "channels": 1,
+      "mask": 4,
+      "valid_bits": 32,
+      "frames": 150017,
+      "kind": "f",
+      "original_total_known": true,
+      "rate": 48000
+    },
+    {
+      "name": "boundary-150000-c1-f-unknown",
+      "media": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\boundary-150000-c1-f-unknown.wv",
+        "bytes": 108797,
+        "sha256": "7760875146E83DD7AAB8AC018FA9476BF44BF4BD488B459CD4A826BD9D1E6FE9"
+      },
+      "oracle": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\boundary-150000-c1-f.f32",
+        "bytes": 600068,
+        "sha256": "4454F09B87B9C419349B8221F5D2F985E76BC9F8A0D63058D3CEF86D7352FFEA"
+      },
+      "channels": 1,
+      "mask": 4,
+      "valid_bits": 32,
+      "frames": 150017,
+      "kind": "f",
+      "original_total_known": false,
+      "rate": 48000
+    },
+    {
+      "name": "boundary-150000-c2-f",
+      "media": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\boundary-150000-c2-f.wv",
+        "bytes": 261913,
+        "sha256": "ADB93EEEEA60329ECF66ABDA97F7EDFEDCB9AD6B4C3ED51F2EDBA51A9DEA008D"
+      },
+      "oracle": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\boundary-150000-c2-f.f32",
+        "bytes": 1200136,
+        "sha256": "37187E8DACBCB01E35E1FC0CED76AD7FC1570110E65821DAB93F8028EBA50A77"
+      },
+      "channels": 2,
+      "mask": 3,
+      "valid_bits": 32,
+      "frames": 150017,
+      "kind": "f",
+      "original_total_known": true,
+      "rate": 48000
+    },
+    {
+      "name": "boundary-150000-c2-f-unknown",
+      "media": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\boundary-150000-c2-f-unknown.wv",
+        "bytes": 261913,
+        "sha256": "EAF0A1E5601F9735B7E017E2EA3617C06AB8A1F6440BBF9ABF8E6E003ADDE536"
+      },
+      "oracle": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r1\\boundary-150000-c2-f.f32",
+        "bytes": 1200136,
+        "sha256": "37187E8DACBCB01E35E1FC0CED76AD7FC1570110E65821DAB93F8028EBA50A77"
+      },
+      "channels": 2,
+      "mask": 3,
+      "valid_bits": 32,
+      "frames": 150017,
+      "kind": "f",
+      "original_total_known": false,
+      "rate": 48000
+    },
+    {
+      "name": "grouped-float-c3-n37",
+      "media": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r3\\grouped-float-c3-n37.wv",
+        "bytes": 445,
+        "sha256": "7B93ED5D6A158835BDC14AD095B5D2A34566EADF90077FF0D9FCF7CC17284B63"
+      },
+      "oracle": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r3\\grouped-float-c3-n37.f32",
+        "bytes": 444,
+        "sha256": "BB56FCFA4777665514ED0F4729897C569C9E22F37C0EA4419E42640810957B54"
+      },
+      "channels": 3,
+      "mask": 7,
+      "valid_bits": 32,
+      "frames": 37,
+      "kind": "f",
+      "original_total_known": true,
+      "rate": 48000
+    },
+    {
+      "name": "grouped-float-c3-n37-unknown",
+      "media": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r3\\grouped-float-c3-n37-unknown.wv",
+        "bytes": 445,
+        "sha256": "0E6808FDDF9FD06EA7FBBF866BE2FECA4D87BB4828C201EB85AB3ACACD978173"
+      },
+      "oracle": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r3\\grouped-float-c3-n37.f32",
+        "bytes": 444,
+        "sha256": "BB56FCFA4777665514ED0F4729897C569C9E22F37C0EA4419E42640810957B54"
+      },
+      "channels": 3,
+      "mask": 7,
+      "valid_bits": 32,
+      "frames": 37,
+      "kind": "f",
+      "original_total_known": false,
+      "rate": 48000
+    },
+    {
+      "name": "grouped-float-c3-n150017",
+      "media": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r3\\grouped-float-c3-n150017.wv",
+        "bytes": 92907,
+        "sha256": "875E6FBE8BC4490AE9361652802EDFC3A164ECD8C2FCE158B3853C9DE3FCEEB9"
+      },
+      "oracle": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r3\\grouped-float-c3-n150017.f32",
+        "bytes": 1800204,
+        "sha256": "A96818BC6B4EF2944EF719696814EE32D0385091000A6DBB29A9E1526BC7B40D"
+      },
+      "channels": 3,
+      "mask": 7,
+      "valid_bits": 32,
+      "frames": 150017,
+      "kind": "f",
+      "original_total_known": true,
+      "rate": 48000
+    },
+    {
+      "name": "grouped-float-c3-n150017-unknown",
+      "media": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r3\\grouped-float-c3-n150017-unknown.wv",
+        "bytes": 92907,
+        "sha256": "B9F0FB7EA59992193725BA83D10E07514DA4AEF19B00D34E46CC6053C1CD814F"
+      },
+      "oracle": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r3\\grouped-float-c3-n150017.f32",
+        "bytes": 1800204,
+        "sha256": "A96818BC6B4EF2944EF719696814EE32D0385091000A6DBB29A9E1526BC7B40D"
+      },
+      "channels": 3,
+      "mask": 7,
+      "valid_bits": 32,
+      "frames": 150017,
+      "kind": "f",
+      "original_total_known": false,
+      "rate": 48000
+    },
+    {
+      "name": "grouped-float-c18-n37",
+      "media": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r3\\grouped-float-c18-n37.wv",
+        "bytes": 2189,
+        "sha256": "6BD218F8F65AFC0A7831C7779D006A2DE7C2520A43BCACB9B08BD8614C5B3C83"
+      },
+      "oracle": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r3\\grouped-float-c18-n37.f32",
+        "bytes": 2664,
+        "sha256": "40707839F4E5200EE5F31DF6CF172F7DEFC8FFC160551A49CE5AAD611D204230"
+      },
+      "channels": 18,
+      "mask": 262143,
+      "valid_bits": 32,
+      "frames": 37,
+      "kind": "f",
+      "original_total_known": true,
+      "rate": 48000
+    },
+    {
+      "name": "grouped-float-c18-n37-unknown",
+      "media": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r3\\grouped-float-c18-n37-unknown.wv",
+        "bytes": 2189,
+        "sha256": "D85E0C1A9CEC8182261BB472F45E13E55AB85FC74D8FC893C0E72BE5F552C85F"
+      },
+      "oracle": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r3\\grouped-float-c18-n37.f32",
+        "bytes": 2664,
+        "sha256": "40707839F4E5200EE5F31DF6CF172F7DEFC8FFC160551A49CE5AAD611D204230"
+      },
+      "channels": 18,
+      "mask": 262143,
+      "valid_bits": 32,
+      "frames": 37,
+      "kind": "f",
+      "original_total_known": false,
+      "rate": 48000
+    },
+    {
+      "name": "grouped-float-c18-n150017",
+      "media": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r3\\grouped-float-c18-n150017.wv",
+        "bytes": 802307,
+        "sha256": "74632537564FD8239A8942164D5D8A929DF439EAC5A1A358BF03A47DF6EA6284"
+      },
+      "oracle": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r3\\grouped-float-c18-n150017.f32",
+        "bytes": 10801224,
+        "sha256": "0504D34DB3D253334527FE478102779B43DB06DBB1B30119705162ACB112B1EF"
+      },
+      "channels": 18,
+      "mask": 262143,
+      "valid_bits": 32,
+      "frames": 150017,
+      "kind": "f",
+      "original_total_known": true,
+      "rate": 48000
+    },
+    {
+      "name": "grouped-float-c18-n150017-unknown",
+      "media": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r3\\grouped-float-c18-n150017-unknown.wv",
+        "bytes": 802307,
+        "sha256": "B56E0FAC70A6BF8443B9864E854FD3CF84671E24FD56C02CE4A29B8910DBA850"
+      },
+      "oracle": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r3\\grouped-float-c18-n150017.f32",
+        "bytes": 10801224,
+        "sha256": "0504D34DB3D253334527FE478102779B43DB06DBB1B30119705162ACB112B1EF"
+      },
+      "channels": 18,
+      "mask": 262143,
+      "valid_bits": 32,
+      "frames": 150017,
+      "kind": "f",
+      "original_total_known": false,
+      "rate": 48000
+    },
+    {
+      "name": "custom7350-c1",
+      "media": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r4-rate7350\\float7350-c1.wv",
+        "bytes": 25767,
+        "sha256": "4EDE011162502CB195819991D642A2632C6C8FEA53C5B1A414D53F44920C718C"
+      },
+      "oracle": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\pcm-alias-wvfloat-witness-r1\\run-r3\\wvfloat-c1-n8197.oracle.f32",
+        "bytes": 32788,
+        "sha256": "C3F93AFAA20823C427783ADA2F4416913B2BF651EC29FB3677F340FB9F91B5E0"
+      },
+      "channels": 1,
+      "mask": 4,
+      "valid_bits": 32,
+      "frames": 8197,
+      "kind": "f",
+      "original_total_known": true,
+      "rate": 7350
+    },
+    {
+      "name": "custom7350-c2",
+      "media": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\implementation-r75-wavpack-float-window\\fixtures-r4-rate7350\\float7350-c2.wv",
+        "bytes": 51367,
+        "sha256": "87BF470C11F89154F41C50DFEC0FD7DE283EE69B506A2170DF39E6C83A470B12"
+      },
+      "oracle": {
+        "path": "dev\\artifacts\\playback-generalization-20261102-r1\\decoder-refusal-d-r1\\pcm-alias-wvfloat-witness-r1\\run-r3\\wvfloat-c2-n8197.oracle.f32",
+        "bytes": 65576,
+        "sha256": "6F8A8DE04620AD30A7BC130AE8A83BAABB508481E94010E618DBC6154611E8FC"
+      },
+      "channels": 2,
+      "mask": 3,
+      "valid_bits": 32,
+      "frames": 8197,
+      "kind": "f",
+      "original_total_known": true,
+      "rate": 7350
+    }
+  ],
+  "scope": "Exact reviewed R75 72 matrix originals/derivatives plus two custom7350 originals. No endpoint; all current original-total declarations preserved."
+}

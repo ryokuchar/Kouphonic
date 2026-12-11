@@ -1,0 +1,121 @@
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -249,7 +249,7 @@
+ 
+         // Section 4.3.5 - Inverse Coupling
+ 
+-        for coupling in mapping.couplings.iter() {
++        for coupling in mapping.couplings.iter().rev() {
+             debug_assert!(coupling.magnitude_ch != coupling.angle_ch);
+ 
+             // Get mutable reference to each channel in the pair.
+--- a/src/residue.rs
++++ b/src/residue.rs
+@@ -176,6 +176,7 @@
+     /// Deinterleave samples from the type 2 format buffer into channel buffers.
+     fn deinterleave_2(&mut self, residue_channels: &BitSet256, channels: &mut [DspChannel]) {
+         match residue_channels.count() {
++            0 => (),
+             2 => {
+                 // Two channel deinterleave.
+                 let (ch0, ch1) = {
+@@ -186,9 +187,9 @@
+                     let ch1 = iter.next().expect("residue_channels.count() == 2");
+ 
+                     // Get references to the channels.
+-                    let (a, b) = channels.split_at_mut(ch0).1.split_at_mut(ch1);
+-
+-                    (&mut a[0], &mut b[0])
++                    let (a, b) = channels.split_at_mut(ch1);
++
++                    (&mut a[ch0], &mut b[0])
+                 };
+ 
+                 // Deinterleave.
+@@ -274,7 +275,7 @@
+                         code,
+                         parts_per_classword,
+                         self.setup.residue_classifications as u32,
+-                        &mut self.part_classes[part_first..],
++                        &mut self.part_classes[part_first..parts_to_read],
+                     );
+                 }
+ 
+@@ -377,7 +378,7 @@
+                             code,
+                             parts_per_classword,
+                             self.setup.residue_classifications as u32,
+-                            &mut self.part_classes[part_first + i * parts_to_read..],
++                            &mut self.part_classes[part_first + i * parts_to_read..(i + 1) * parts_to_read],
+                         );
+                     }
+                 }
+@@ -541,3 +542,68 @@
+ 
+     Ok(())
+ }
++
++// Kouphonic 2026 regression additions. Licensed under MPL-2.0 as this file.
++#[cfg(test)]
++mod kouphonic_regression {
++    use super::*;
++    fn residue() -> Residue {
++        Residue { setup: ResidueSetup {
++            residue_type: 2, residue_begin: 0, residue_end: 8,
++            residue_partition_size: 1, residue_classifications: 1,
++            residue_classbook: 0, residue_vq_class: Vec::new(), residue_max_pass: 0,
++        }, part_classes: Vec::new(), type2_buf: vec![11.0,21.0,12.0,22.0,13.0,23.0,14.0,24.0] }
++    }
++    #[test]
++    fn type2_nonzero_channel_indices_and_empty_submap() {
++        let mut r=residue();
++        let mut channels: Vec<_>=(0..4).map(|_|DspChannel::new(6,6)).collect();
++        for ch in &mut channels { ch.residue.fill(-97.0); }
++        let mut set=BitSet256::default();set.set(1);set.set(3);
++        r.deinterleave_2(&set,&mut channels);
++        assert_eq!(&channels[1].residue[..4], &[11.0,12.0,13.0,14.0]);
++        assert_eq!(&channels[3].residue[..4], &[21.0,22.0,23.0,24.0]);
++        assert!(channels[0].residue.iter().all(|v|*v == -97.0));
++        assert!(channels[2].residue.iter().all(|v|*v == -97.0));
++        r.deinterleave_2(&BitSet256::default(),&mut channels);
++        assert_eq!(&channels[1].residue[..4], &[11.0,12.0,13.0,14.0]);
++    }
++    fn packed(fields: &[(u32, usize)]) -> Vec<u8> {
++        let mut out=Vec::new();let mut bit=0;
++        for &(value,width) in fields {
++            for i in 0..width {
++                if bit/8==out.len() {out.push(0);}
++                out[bit/8] |= (((value>>i)&1) as u8) << (bit%8);bit+=1;
++            }
++        }
++        out.extend_from_slice(&[0;16]);out
++    }
++    #[test]
++    fn classword_partial_tail_preserves_channels_and_reused_capacity() {
++        // A complete 128-entry seven-bit scalar codebook, dimensions four.
++        let mut fields=vec![(0x564342,24),(4,16),(128,24),(0,1),(0,1)];
++        fields.extend(std::iter::repeat_n((6,5),128));fields.push((0,4));
++        let data=packed(&fields);
++        let books=[VorbisCodebook::read(&mut BitReaderRtl::new(&data)).unwrap()];
++        let mut r=residue();r.setup.residue_type=1;r.setup.residue_end=5;
++        r.setup.residue_classifications=3;
++        r.setup.residue_vq_class=(0..3).map(|_|ResidueVqClass::default()).collect();
++        r.part_classes=vec![99;20];
++        let mut channels: Vec<_>=(0..2).map(|_|DspChannel::new(6,6)).collect();
++        let mut set=BitSet256::default();set.set(0);set.set(1);
++        // First channel's words are 65 = base-three [2,1,0,2]; second
++        // channel's words are zero. The fifth partition is a partial word.
++        // 65 is bit-palindromic, so canonical LSB Huffman wire order is 65.
++        let encoded=packed(&[(65,7),(0,7),(65,7),(0,7)]);
++        r.read_residue_inner_type_0_1(&mut BitReaderRtl::new(&encoded),6,&books,&set,&mut channels).unwrap();
++        assert_eq!(&r.part_classes[..10],&[2,1,0,2,2,0,0,0,0,0]);
++        assert!(r.part_classes[10..].iter().all(|v|*v==99));
++        // A previously larger type-2 allocation cannot enlarge this tail.
++        r.setup.residue_type=2;r.setup.residue_end=3;r.part_classes.fill(99);
++        let mut mono=BitSet256::default();mono.set(0);
++        let encoded=packed(&[(65,7)]);
++        r.read_residue_inner_type_2(&mut BitReaderRtl::new(&encoded),6,&books,&mono,&mut channels).unwrap();
++        assert_eq!(&r.part_classes[..3],&[2,1,0]);
++        assert!(r.part_classes[3..].iter().all(|v|*v==99));
++    }
++}

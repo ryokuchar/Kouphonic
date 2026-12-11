@@ -1,0 +1,2 @@
+# Native-policy and notice identities require exact source bytes across checkouts.
+* -text

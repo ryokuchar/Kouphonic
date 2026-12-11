@@ -1,0 +1,75 @@
+{
+  "status": "Prepared packet-identical boundary supplement; actual native/provider run pending",
+  "cases": [
+    {
+      "id": "boundary-first-EOS-c2",
+      "source": {
+        "path": "dev\\target\\playback-generalization-20261102-r1\\opus-boundary-native-r100\\boundary-first-EOS-c2.opus",
+        "bytes": 11764,
+        "sha256": "90BF167B2EC9E17A2F579CCCE31DFA2885FFD58539B636EB177A56040702B378"
+      },
+      "reference": {
+        "path": "dev/artifacts/playback-generalization-20261102-r1/decoder-refusal-d-r1/opus-candidate-dumps-r28/pcm-dump-r1/encoded-c2-n32777-q960-canonical.f32le",
+        "bytes": 262216,
+        "sha256": "f2435c1ad5e8b728fdfeda8eb875c9518781302088a4a5fa0a4c4d30e9350a54"
+      },
+      "channels": 2,
+      "mask": 3,
+      "frames": 32777,
+      "seek_targets": [
+        0,
+        1,
+        73,
+        312,
+        960,
+        16388,
+        32776,
+        32777
+      ],
+      "gain_q78": 0,
+      "coordinate_origin": 0,
+      "expected_native": "F32",
+      "ForceF64": "exact widening, same logical suffix"
+    },
+    {
+      "id": "boundary-continued-audio-c2",
+      "source": {
+        "path": "dev\\target\\playback-generalization-20261102-r1\\opus-boundary-native-r100\\boundary-continued-audio-c2.opus",
+        "bytes": 12709,
+        "sha256": "5B91696CD53EEFDA83470F2E7C904AB06B1CD9CCEF3849657F7EFF2E902C0CAD"
+      },
+      "reference": {
+        "path": "dev/artifacts/playback-generalization-20261102-r1/decoder-refusal-d-r1/opus-candidate-dumps-r28/pcm-dump-r1/encoded-c2-n32777-q960-canonical.f32le",
+        "bytes": 262216,
+        "sha256": "f2435c1ad5e8b728fdfeda8eb875c9518781302088a4a5fa0a4c4d30e9350a54"
+      },
+      "channels": 2,
+      "mask": 3,
+      "frames": 32777,
+      "seek_targets": [
+        0,
+        1,
+        73,
+        312,
+        960,
+        16388,
+        32776,
+        32777
+      ],
+      "gain_q78": 0,
+      "coordinate_origin": 0,
+      "expected_native": "F32",
+      "ForceF64": "exact widening, same logical suffix"
+    }
+  ],
+  "expected_positive_precision_suffix_eof_legs": 2032,
+  "required_extra_controls": [
+    "Complete original/header fingerprint equality on probe/reopen including CRC-valid equal-parsed-facts different extension bytes.",
+    "New header conflict during actual native read and public seek: unchanged caller bytes/frames/cursor/generation/consumer calls, sticky SourceChanged and no later callbacks.",
+    "Mandatory header gain provenance exactly once, including host/DSP bypass; no second gain operation.",
+    "Runtime exact4module loaded origin/hash/policy/source-notices/capabilitymask; no mixed tuple.",
+    "Provider read-only lease/authority/cancel/original source+native owner retirement; malformed later packet/resource-limit sentinels.",
+    "Existing canonical family0 controls, old strict FFmpeg diagnostics and all255unused-stream work boundary retain separate evidence.",
+    "First-EOS/multipacket/continued-page native witnesses remain explicit boundary controls, not folded into mathematical leaf tests."
+  ]
+}

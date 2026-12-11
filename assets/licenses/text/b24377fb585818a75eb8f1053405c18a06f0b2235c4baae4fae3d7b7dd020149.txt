@@ -1,0 +1,1 @@
+/* GPL-3.0-only. Separate FLAC authority uses the existing private serial carrier layout. */

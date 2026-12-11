@@ -1,0 +1,275 @@
+import { FocusPolicy } from "focus_policy.slint";
+// GPL-3.0-only. A live bounded window from lyrics::presentation::Presenter.
+import { UiColors } from "workspace.slint";
+import { LyricScrollBar } from "lyric_scrollbar.slint";
+
+export struct LyricPanelRow {
+    index:int, text:string, token:string, top:float, height:float, active:bool, seekable:bool,
+    paint-size:float, paint-weight:int, paint-width:float, paint-opacity:float, paint-ready:bool,
+    probe-size:float, probe-weight:int, geometry-key:string
+}
+
+export component LyricPanelLine inherits Rectangle {
+    in property <LyricPanelRow> row-data;
+    in property <bool> synchronized;
+    in property <length> current-size:22px;
+    in property <length> other-size:18px;
+    in property <float> active-opacity:1;
+    in property <float> inactive-opacity:0.70;
+    in property <bool> motion-allowed:true;
+    in property <int> motion-speed;
+    in property <bool> enabled:true;
+    in property <bool> in-viewport:true;
+    in property <bool> allow-clipped-focus:true;
+    in property <float> page-step:300;
+    in property <int> focus-request;
+    in property <string> layout-token;
+    in property <length> measure-width:root.width;
+    out property <length> displayed-size:root.row-data.geometry-key!="" ? root.row-data.paint-size*1px : root.motion-allowed && root.motion-speed != 3 ? root.animated-size : root.target-size;
+    out property <float> displayed-opacity: root.row-data.geometry-key!="" ? root.row-data.paint-opacity : root.motion-allowed && root.motion-speed != 3 ? root.animated-opacity : root.target-opacity;
+    out property <length> measured-height:max(28px,metric.preferred-height+12px);
+    out property <bool> has-focus:keys.has-focus;
+    callback activated(string);
+    callback manual-scroll(float);
+    callback measured(string,int,float);
+    callback focused(int);
+    callback return-focus();
+    callback browse-tab(int,bool) -> bool;
+    callback browse-edge(bool);
+    private property <bool> armed;
+    private property <string> pressed-token;
+    private property <int> pressed-finger;
+    private property <bool> clicked-inside;
+    private property <bool> key-armed;
+    private property <string> key-token;
+    private property <string> key-text;
+    private property <string> focus-token;
+    private property <bool> can-focus:root.enabled && root.row-data.seekable;
+    private property <string> measurement-key:root.row-data.geometry-key!="" ? root.row-data.geometry-key : root.layout-token;
+    private property <length> target-size:root.synchronized && root.row-data.active ? root.current-size : root.other-size;
+    private property <float> target-opacity:!root.synchronized ? 0.84 : root.row-data.active ? root.active-opacity : root.inactive-opacity;
+    private property <length> animated-size:root.target-size;
+    private property <float> animated-opacity:root.target-opacity;
+    private property <duration> size-duration:!root.motion-allowed || root.motion-speed==3 ? 0ms : root.motion-speed==0 ? 300ms : root.motion-speed==1 ? 210ms : 135ms;
+    animate animated-size {duration:root.size-duration; easing:ease-out;}
+    animate animated-opacity {duration:root.size-duration; easing:ease-out;}
+    height:max(28px,root.row-data.height*1px);
+    border-radius:4px;border-width:(keys.has-focus && FocusPolicy.keyboard-focus-visible) ? 2px : 0px;border-color:UiColors.focus;
+    background:touch.has-hover && root.row-data.seekable ? UiColors.hover : transparent;
+    accessible-role:list-item;accessible-label:root.row-data.text+(root.row-data.active ? ", current lyric" : "");
+    accessible-item-selected:root.row-data.active;
+    accessible-enabled:root.enabled && root.row-data.seekable;
+    accessible-action-default => {if root.enabled && root.row-data.seekable {root.activated(root.row-data.token);}}
+    forward-focus:keys;
+    public function focus-row() {if root.enabled && root.row-data.seekable {keys.focus();}}
+    public function cancel-gesture() {root.armed=false;root.key-armed=false;}
+    function retire-focus() {
+        if keys.has-focus {
+            root.return-focus();
+            if keys.has-focus {keys.clear-focus();}
+        }
+    }
+    changed row-data => {
+        if root.row-data.token!=root.pressed-token {root.armed=false;}
+        if root.row-data.token!=root.key-token {root.key-armed=false;}
+        if root.row-data.token!=root.focus-token {root.retire-focus();}
+    }
+    changed in-viewport => {if !root.in-viewport {root.retire-focus();}}
+    changed focus-request => {if root.focus-request != 0 {root.focus-row();}}
+    changed can-focus => {if !root.can-focus {root.retire-focus();}}
+    changed enabled => {if !root.enabled {root.cancel-gesture();}}
+    changed measured-height => {if root.measure-width>24px && root.measurement-key!="" {root.measured(root.measurement-key,root.row-data.index,root.measured-height/1px);}}
+    changed measurement-key => {if root.measure-width>24px && root.measurement-key!="" {root.measured(root.measurement-key,root.row-data.index,root.measured-height/1px);}}
+    init => {if root.measure-width>24px && root.measurement-key!="" {root.measured(root.measurement-key,root.row-data.index,root.measured-height/1px);}}
+    Text {x:12px;y:6px;width:root.row-data.geometry-key!="" ? root.row-data.paint-width*1px : max(0px,parent.width - 24px);height:max(0px,parent.height - 12px);text:root.row-data.text;font-size:root.displayed-size;font-weight:root.row-data.geometry-key!="" ? root.row-data.paint-weight : root.synchronized && root.row-data.active ? 600 : 400;color:UiColors.primary;opacity:root.displayed-opacity;wrap:word-wrap;horizontal-alignment:center;visible:root.row-data.geometry-key=="" || root.row-data.paint-ready;accessible-role:none;}
+    metric:=Text {visible:false;width:max(1px,root.measure-width - 24px);text:root.row-data.text;font-size:root.row-data.geometry-key!="" ? root.row-data.probe-size*1px : root.displayed-size;font-weight:root.row-data.geometry-key!="" ? root.row-data.probe-weight : root.synchronized && root.row-data.active ? 600 : 400;wrap:word-wrap;horizontal-alignment:center;accessible-role:none;}
+    keys:=FocusScope {
+        width:parent.width;height:parent.height;
+        focus-on-click:false;
+        enabled:(root.can-focus && (root.in-viewport || root.allow-clipped-focus)) || self.has-focus;
+        focus-gained => {
+            root.focus-token=root.row-data.token;
+            root.focused(root.row-data.index);
+        }
+        focus-lost => {root.key-armed=false;}
+        key-pressed(event) => {
+            if event.text==Key.Tab && !event.modifiers.control && !event.modifiers.alt && !event.modifiers.meta
+                && root.browse-tab(root.row-data.index,event.modifiers.shift) {return accept;}
+            if event.text==Key.UpArrow {root.manual-scroll(-48);return accept;}if event.text==Key.DownArrow {root.manual-scroll(48);return accept;}
+            if event.text==Key.PageUp {root.manual-scroll(-root.page-step);return accept;}if event.text==Key.PageDown {root.manual-scroll(root.page-step);return accept;}
+            if event.text==Key.Home {root.browse-edge(false);return accept;}if event.text==Key.End {root.browse-edge(true);return accept;}
+            if event.text==Key.Return || event.text==Key.Space {if root.can-focus && root.in-viewport && root.focus-token==root.row-data.token && !event.repeat && !root.key-armed {root.key-token=root.row-data.token;root.key-text=event.text;root.key-armed=true;}return accept;}reject
+        }
+        key-released(event) => {
+            if event.text==Key.Return || event.text==Key.Space {if event.text!=root.key-text {return accept;}let admit=root.key-armed && root.can-focus && root.in-viewport && root.key-token==root.row-data.token;let token=root.key-token;root.key-armed=false;if admit {root.activated(token);}return accept;}reject
+        }
+    }
+    touch:=TouchArea {
+        enabled:root.enabled;
+        mouse-cursor:root.enabled && root.row-data.seekable ? pointer : default;
+        pointer-event(event) => {
+            if event.kind==PointerEventKind.down && event.button==PointerEventButton.left {
+                root.pressed-token=root.row-data.token;
+                root.pressed-finger=event.touch-finger-id;
+                root.clicked-inside=false;
+                root.armed=root.can-focus;
+            }
+            if event.kind==PointerEventKind.cancel {root.armed=false;root.clicked-inside=false;}
+            if event.kind==PointerEventKind.up && event.button==PointerEventButton.left {
+                let token=root.pressed-token;
+                let admit=root.armed && root.can-focus && root.in-viewport && root.row-data.token==token;
+                let same-click=root.clicked-inside && root.pressed-finger==event.touch-finger-id;
+                root.armed=false;
+                root.clicked-inside=false;
+                if same-click {
+                    if admit {keys.focus();root.activated(token);}
+                    else if !root.row-data.seekable {root.return-focus();}
+                }
+            }
+        }
+        // Slint reports clicked before pointer-up, which carries the finger ID.
+        clicked => {root.clicked-inside=true;}
+        scroll-event(event) => {
+            if event.delta-y != 0px {root.manual-scroll(-event.delta-y/1px);return accept;}
+            reject
+        }
+    }
+}
+
+export component LyricsPanel inherits Rectangle {
+    in property <[LyricPanelRow]> rows;
+    in property <string> layout-token;
+    in property <int> total-rows;
+    in property <bool> synchronized;
+    in property <bool> qualified;
+    in property <string> message:"No lyrics available.";
+    in property <bool> enabled:true;
+    in property <bool> active:true;
+    in property <bool> motion-allowed:true;
+    in property <int> motion-speed;
+    in property <length> current-size:22px;
+    in property <length> other-size:18px;
+    in property <float> active-opacity:1;
+    in property <float> inactive-opacity:0.70;
+    in property <float> scroll-y;
+    in property <float> content-height;
+    // Workspace movement clips the rows at the displayed size while text is
+    // measured at the expanded size. Each animation frame shares that layout.
+    in property <length> layout-width:root.width;
+    in property <length> layout-height:root.height;
+    private property <length> body-top:root.qualified ? 36px : 12px;
+    private property <float> page-step:root.viewport-height/1px*0.85;
+    private property <int> focus-request-index:-1;
+    private property <int> focus-request-sequence;
+    out property <length> viewport-height:min(2688px,max(0px,root.height - root.body-top - 28px));
+    private property <length> layout-viewport-height:min(2688px,max(0px,root.layout-height - root.body-top - 28px));
+    private property <bool> viewport-height-settled:root.viewport-height == root.layout-viewport-height;
+    private property <bool> scrollable:root.content-height > root.layout-viewport-height/1px;
+    private property <length> scrollbar-width:root.scrollable ? 14px : 0px;
+    private property <length> layout-viewport-width:max(0px,root.layout-width - root.scrollbar-width);
+    out property <length> viewport-width:max(0px,root.width - root.scrollbar-width);
+    out property <float> displayed-scroll:-content.y/1px;
+    out property <int> live-row-count:root.rows.length;
+    callback activated(string);
+    callback manual-scroll(float);
+    callback manual-position(float);
+    callback measured(string,int,float);
+    callback geometry-changed(float,float);
+    callback focus-line(int);
+    background:UiColors.surface;border-radius:8px;clip:true;
+    border-width:(keys.has-focus && FocusPolicy.keyboard-focus-visible) ? 2px : 0px;border-color:UiColors.focus;
+    forward-focus:keys;
+    accessible-role:groupbox;accessible-label:"Lyrics";
+    changed layout-viewport-height => {root.report-geometry();}
+    changed layout-viewport-width => {root.report-geometry();}
+    init => {root.report-geometry();}
+    function report-geometry() {root.geometry-changed(root.layout-viewport-width/1px,root.layout-viewport-height/1px);}
+    public function focus-panel() {if root.enabled && root.active {keys.focus();}}
+    function browse-tab(index:int, backwards:bool) -> bool {
+        // The owner can only reveal against its laid-out viewport.
+        if !root.viewport-height-settled {return false;}
+        if root.rows.length == 0 {return false;}
+        let target = index + (backwards ? -1 : 1) - root.rows[0].index;
+        if target < 0 || target >= root.rows.length {return false;}
+        let row = root.rows[target];
+        if !row.seekable {return false;}
+        let top = row.top - root.scroll-y;
+        if top < root.viewport-height/1px && top + row.height > 0 {return false;}
+        root.focus-request-index=row.index;
+        root.focus-request-sequence+=1;
+        return true;
+    }
+    Text {x:12px;y:10px;width:max(0px,parent.width - 24px);text:"Some lyric sources could not be read.";font-size:12px;color:UiColors.secondary;overflow:elide;accessible-label:self.text;visible:root.qualified;}
+    Rectangle {
+        x:0px;y:root.body-top;width:root.viewport-width;height:root.viewport-height;
+        clip:true;
+        // Keep the drag capture on the viewport when the row model is recycled.
+        swipe:=SwipeGestureHandler {
+            width:parent.width;height:parent.height;
+            enabled:root.enabled && root.active && root.scrollable;
+            forward-press-immediately:true;
+            handle-swipe-up:true;handle-swipe-down:true;
+            private property <bool> dragging;
+            private property <length> last-y;
+            function publish-delta() {
+                let y=self.current-position.y;
+                let delta=(self.dragging ? self.last-y : self.pressed-position.y) - y;
+                self.dragging=true;
+                self.last-y=y;
+                if delta!=0px {root.manual-scroll(delta/1px);}
+            }
+            moved => {if self.swiping {self.publish-delta();}}
+            swiped => {self.publish-delta();self.dragging=false;}
+            cancelled => {self.dragging=false;}
+            changed enabled => {if !self.enabled {self.cancel();}}
+            TouchArea {
+                enabled:root.enabled && root.active;
+                clicked => {root.focus-panel();}
+                scroll-event(event) => {
+                    if event.delta-y!=0px {root.manual-scroll(-event.delta-y/1px);return accept;}
+                    reject
+                }
+            }
+            // The presenter publishes one offset and the rows covering that offset.
+            content:=Rectangle {
+                x:0px;y:-root.scroll-y*1px;width:parent.width;height:root.content-height*1px;
+                accessible-role:list;accessible-label:root.synchronized ? "Synchronized lyrics" : "Plain lyrics";accessible-item-count:root.total-rows;
+                for row in root.rows:LyricPanelLine {
+                    x:0px;y:row.top*1px;width:parent.width;height:row.height*1px;
+                    row-data:row;synchronized:root.synchronized;current-size:root.current-size;other-size:root.other-size;
+                    active-opacity:root.active-opacity;inactive-opacity:root.inactive-opacity;enabled:root.enabled && root.active;
+                    in-viewport:self.y - root.scroll-y*1px + self.height > 0px && self.y - root.scroll-y*1px < root.viewport-height;
+                    allow-clipped-focus:root.viewport-height-settled;
+                    page-step:root.page-step;
+                    measure-width:root.layout-viewport-width;
+                    focus-request:row.index==root.focus-request-index ? root.focus-request-sequence : 0;
+                    layout-token:root.layout-token;motion-speed:root.motion-speed;motion-allowed:root.motion-allowed && root.active && self.in-viewport;
+                    activated(token)=>{root.activated(token);}manual-scroll(delta)=>{root.manual-scroll(delta);}measured(token,index,height)=>{root.measured(token,index,height);}
+                    focused(index)=>{
+                        if index==root.focus-request-index {root.focus-request-index=-1;}
+                        root.focus-line(index);
+                    }
+                    return-focus=>{root.focus-panel();}browse-edge(end)=>{root.manual-position(end ? root.content-height : 0);}
+                    browse-tab(index,backwards)=>{return root.browse-tab(index,backwards);}
+                }
+            }
+        }
+    }
+    LyricScrollBar {
+        x:max(0px,root.width - 14px);y:root.body-top;height:root.viewport-height;
+        visible:root.scrollable && root.message=="";
+        enabled:root.enabled && root.active;motion-allowed:root.motion-allowed;motion-speed:root.motion-speed;
+        position:root.scroll-y;content-height:root.content-height;page-size:root.layout-viewport-height/1px;
+        wheel(delta)=>{root.manual-scroll(delta);}positioned(value)=>{root.manual-position(value);}
+    }
+    Text {x:12px;y:root.body-top + 12px;width:max(0px,root.viewport-width - 24px);text:root.message;wrap:word-wrap;color:UiColors.secondary;visible:root.message!="";}
+    keys:=FocusScope {
+        width:0px;height:0px;enabled:root.enabled && root.active;
+        key-pressed(event)=>{
+            if event.text==Key.UpArrow {root.manual-scroll(-48);return accept;}if event.text==Key.DownArrow {root.manual-scroll(48);return accept;}
+            if event.text==Key.PageUp {root.manual-scroll(-root.page-step);return accept;}if event.text==Key.PageDown {root.manual-scroll(root.page-step);return accept;}
+            if event.text==Key.Home {root.manual-position(0);return accept;}if event.text==Key.End {root.manual-position(root.content-height);return accept;}reject
+        }
+    }
+    Text {x:12px;y:max(root.body-top,root.height - 23px);width:max(0px,parent.width - 24px);text:root.synchronized ? "Select a line to seek • Scroll to browse" : "";font-size:11px;color:UiColors.secondary;overflow:elide;visible:root.message=="";}
+}

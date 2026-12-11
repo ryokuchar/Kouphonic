@@ -1,0 +1,75 @@
+{
+  "archive": {
+    "path": "dev/research/tool-cache/cargo/registry/cache/index.crates.io-1949cf8c6b5b557f/symphonia-codec-vorbis-0.6.1.crate",
+    "bytes": 32024,
+    "sha256": "73d90b4fcf796137cc683c538282804ff9629f8ad9dbfd881fcbba331ac4e986"
+  },
+  "source": "https://crates.io/crates/symphonia-codec-vorbis/0.6.1",
+  "files": [
+    {
+      "path": "crates/decoder-core/vendor/symphonia-codec-vorbis-0.6.1/.cargo_vcs_info.json",
+      "bytes": 116,
+      "sha256": "26ff91cd411b8e652a7b468a8aead9e59f0df6173724477d18459da12ed4af7b"
+    },
+    {
+      "path": "crates/decoder-core/vendor/symphonia-codec-vorbis-0.6.1/Cargo.lock",
+      "bytes": 2892,
+      "sha256": "71a0fa954048fdc352dce67256701770b6b00d3e29097783629241e1f4c01276"
+    },
+    {
+      "path": "crates/decoder-core/vendor/symphonia-codec-vorbis-0.6.1/Cargo.toml",
+      "bytes": 1441,
+      "sha256": "9cb94d28f4a13e3b86eddae57096a28f1ceda1fc1b70372c6fc6afbdae5a190d"
+    },
+    {
+      "path": "crates/decoder-core/vendor/symphonia-codec-vorbis-0.6.1/Cargo.toml.orig",
+      "bytes": 742,
+      "sha256": "2e31a03934495da2096b63eabf2584f498b309c595dc9c2cd761062f5ccbebf6"
+    },
+    {
+      "path": "crates/decoder-core/vendor/symphonia-codec-vorbis-0.6.1/LICENSE",
+      "bytes": 16725,
+      "sha256": "c76f740d1521b9bed9ca7a04ad526c310493c62621b1341d623b431736533b30"
+    },
+    {
+      "path": "crates/decoder-core/vendor/symphonia-codec-vorbis-0.6.1/README.md",
+      "bytes": 715,
+      "sha256": "9a33c9e7e6c843a2233dadda99d7a1b21bf773697730c3599747f2edbbb0473d"
+    },
+    {
+      "path": "crates/decoder-core/vendor/symphonia-codec-vorbis-0.6.1/src/codebook.rs",
+      "bytes": 18326,
+      "sha256": "53e21dd4dc1bf6ab5b859e5c03efb3bccfca5dea72a16ef6dee0128d7ba9caca"
+    },
+    {
+      "path": "crates/decoder-core/vendor/symphonia-codec-vorbis-0.6.1/src/common.rs",
+      "bytes": 4234,
+      "sha256": "8c85c437077c5195c0085860aec18eec51058dcabcfa4c1f5c6b5266fcc7ba5d"
+    },
+    {
+      "path": "crates/decoder-core/vendor/symphonia-codec-vorbis-0.6.1/src/dsp.rs",
+      "bytes": 4454,
+      "sha256": "fc954b5108f2266a5f4987fb3d23821b393e842a8e43ec83755fb7cf480a3fd3"
+    },
+    {
+      "path": "crates/decoder-core/vendor/symphonia-codec-vorbis-0.6.1/src/floor.rs",
+      "bytes": 28277,
+      "sha256": "30ce54933ba642abe04060956bbfe08fed1f35b4462e15430fc692eb73e0e292"
+    },
+    {
+      "path": "crates/decoder-core/vendor/symphonia-codec-vorbis-0.6.1/src/lib.rs",
+      "bytes": 25742,
+      "sha256": "dc3da3d2add9258eeb15c4de51b94cdcad4638306cefce5f8a7b5c3917fea63c"
+    },
+    {
+      "path": "crates/decoder-core/vendor/symphonia-codec-vorbis-0.6.1/src/residue.rs",
+      "bytes": 19589,
+      "sha256": "4b8d100bff3cb18f58e5ee29b461234f373f7e9665019a38a0496983f5b9537e"
+    },
+    {
+      "path": "crates/decoder-core/vendor/symphonia-codec-vorbis-0.6.1/src/window.rs",
+      "bytes": 1147,
+      "sha256": "32b8cddd16d3758fb022cd0c804855d44cef4c4d9cf0b030c785c6a787b04dfa"
+    }
+  ]
+}

@@ -1,0 +1,317 @@
+import { FocusPolicy } from "focus_policy.slint";
+// GPL-3.0-only. Multiple bounded entries. Owner receipts stay in Rust owners.
+import { VerticalBox } from "std-widgets.slint";
+import { PopupScrollView } from "popup_style.slint";
+import { UiColors, CardRect, Typography } from "workspace.slint";
+import { PlaylistButton } from "playlist_gestures.slint";
+export struct NotificationRow { id:string, generation:string, text:string, error:bool, action:string, action-token:string, settings:bool, fixed-height:bool }
+
+export component NotificationEntry inherits Rectangle {
+    in property <bool> available: true;
+    in property <bool> reading;
+    in property <NotificationRow> row-data;
+    in property <string> progress-suffix;
+    private property <string> message-text: root.progress-suffix == "" ? root.row-data.text : root.row-data.text + root.progress-suffix;
+    in property <bool> copy-busy;
+    in property <int> focus-sequence;
+    in property <bool> focus-match;
+    in property <int> focus-slot;
+    in property <bool> restore-on-init;
+    in property <length> restore-message-offset;
+    in property <int> publication-epoch;
+    private property <int> instance-epoch;
+    callback dismiss(string);
+    callback action(string,string);
+    callback copy(string);
+    callback focus-reveal(string,string,int,length,length,int);
+    callback focus-state(string,string,int,bool,int,length);
+    metric := Text { text:"Ag";visible:false; }
+    private property <length> gap:max(3px,metric.preferred-height * 0.18);
+    private property <length> pad:root.gap * 0.5;
+    private property <length> message-padding:max(6px,metric.preferred-height * 0.3);
+    private property <bool> wrap-message: root.reading && root.row-data.settings;
+    private property <length> control-height:max(32px,metric.preferred-height + root.gap);
+    private property <length> band-height:!root.wrap-message ? root.control-height :
+        max(root.control-height,(root.row-data.fixed-height ? fixed-metric.preferred-height : message.preferred-height) + root.gap);
+    fixed-metric := Text { text:"Ag\nAg"; visible:false; accessible-role:none; }
+    wrap-metric := Text { visible:false; text:root.wrap-message ? root.message-text : ""; wrap:word-wrap; }
+    private property <string> short-action:root.row-data.action == "Apply pending settings" ? "Reload" : root.row-data.action == "Retry remaining" ? "Retry" : root.row-data.action == "Waiting for retirement" ? "Wait" : root.row-data.action == "Acknowledge and exit" ? "Exit" : root.row-data.action;
+    action-metric := Text {text:root.row-data.fixed-height ? "Apply now" : root.short-action;visible:false;}
+    dismiss-metric := Text {text:"Dismiss";visible:false;}
+    private property <length> button-padding:dismiss-button.horizontal-label-padding;
+    private property <length> text-action-width:max(32px,action-metric.preferred-width + root.button-padding);
+    private property <length> text-dismiss-width:max(32px,dismiss-metric.preferred-width + root.button-padding);
+    private property <bool> compact:root.width < metric.preferred-height * 3 +
+        (root.row-data.fixed-height || root.row-data.action != "" ? root.text-action-width + root.gap : 0px) +
+        root.text-dismiss-width + root.gap + root.pad * 2;
+    height:root.band-height + root.pad * 2;
+    out property <CardRect> text-rect:{x:body.x + viewport.x,y:body.y,width:viewport.width,height:viewport.height};
+    out property <CardRect> action-rect:{x:action-button.x,y:action-button.y,width:action-button.width,height:action-button.height};
+    out property <CardRect> dismiss-rect:{x:dismiss-button.x,y:dismiss-button.y,width:dismiss-button.width,height:dismiss-button.height};
+    out property <bool> compact-icons:root.compact;
+    out property <string> visible-action:root.short-action;
+    out property <string> full-message:message.accessible-label;
+    out property <string> action-accessible-name:action-button.accessible-label;
+    out property <bool> action-enabled:action-button.enabled;
+    private property <length> message-offset;
+    private property <length> message-limit:min(0px,viewport.width - message.preferred-width);
+    out property <length> message-x:max(root.message-limit,root.message-offset);
+    out property <length> message-width:message.preferred-width;
+    private property <bool> focus-current;
+    changed row-data => {
+        root.message-offset=0px;root.focus-current=false;
+        root.restore-focus();
+    }
+    background: root.row-data.error ? UiColors.error-surface : UiColors.surface;
+    accessible-role: groupbox; accessible-label: root.message-text;
+    forward-focus: text-keys;
+    public function focus-message() {if !root.available {return;}text-keys.focus();root.focus-current=true;root.publish-focus(0,true);root.reveal-focused();}
+    public function focus-action() {if !root.available {return;}action-button.focus();root.publish-focus(1,true);root.reveal-focused();}
+    public function focus-dismiss() {if !root.available {return;}dismiss-button.focus();root.publish-focus(3,true);root.reveal-focused();}
+    public function reveal-focused() {
+        if text-keys.has-focus {root.focus-reveal(root.row-data.id,root.row-data.generation,0,text-keys.absolute-position.y,text-keys.height,root.instance-epoch);}
+        else if action-button.has-focus {root.focus-reveal(root.row-data.id,root.row-data.generation,1,action-button.absolute-position.y,action-button.height,root.instance-epoch);}
+        else if dismiss-button.has-focus {root.focus-reveal(root.row-data.id,root.row-data.generation,3,dismiss-button.absolute-position.y,dismiss-button.height,root.instance-epoch);}
+    }
+    changed y => {root.reveal-focused();}
+    changed height => {root.reveal-focused();}
+    public function focus-entry() {root.focus-message();}
+    public function focus-control(slot:int) {
+        if slot == 1 && action-button.enabled { root.focus-action(); }
+        else if slot == 2 {root.focus-message();}
+        else if slot == 3 { root.focus-dismiss(); }
+        else {root.focus-message();}
+    }
+    changed focus-sequence => { if root.focus-match { root.focus-control(root.focus-slot); } }
+    function restore-focus() {
+        if root.restore-on-init && root.focus-match {
+            root.message-offset=root.restore-message-offset;
+            root.focus-control(root.focus-slot);
+        }
+    }
+    function pan-message(offset:length) {
+        root.message-offset=offset;
+        root.publish-focus(0,true);
+    }
+    function publish-focus(slot:int,focused:bool) {
+        root.focus-state(root.row-data.id,root.row-data.generation,slot,focused,root.instance-epoch,slot == 0 ? root.message-x : 0px);
+    }
+    // The root captures actual focus before swapping an admitted model. The
+    // successor delegate may restore only that same occurrence and control.
+    init => {root.instance-epoch=root.publication-epoch;root.restore-focus();}
+    keys := FocusScope {
+        width: root.width; height: root.height; focus-on-tab-navigation:false; focus-on-click:false;
+        body := Rectangle {
+            x:root.pad;y:root.pad;
+            width:max(0px,root.width - root.pad * 2 - (dismiss-button.visible ? dismiss-button.width + root.gap : 0px) - (action-button.visible ? action-button.width + root.gap : 0px));
+            height:root.band-height;
+            border-width:(text-keys.has-focus && FocusPolicy.keyboard-focus-visible) ? 1px : 0px;border-color:UiColors.focus;
+            // Full keyboard-readable text shares the existing cached string.
+            Tooltip {text:@markdown("Focus the message and use Left/Right or Home/End to read it. Click or focus the message and press Ctrl+C to copy its exact text.");}
+            viewport := Rectangle {
+                x:min(root.message-padding,parent.width / 2);y:0px;
+                width:parent.width - self.x * 2;height:parent.height;
+                clip:true;
+                text-keys := FocusScope {
+                    enabled: root.available;
+                    width:parent.width;height:parent.height;
+                    changed has-focus => {root.focus-current=self.has-focus;root.publish-focus(0,self.has-focus);if self.has-focus {root.focus-reveal(root.row-data.id,root.row-data.generation,0,self.absolute-position.y,self.height,root.instance-epoch);}}
+                    key-pressed(event) => {
+                        if event.modifiers.control && !event.modifiers.alt && (event.text=="c" || event.text=="C") {
+                            if root.focus-current && !root.copy-busy && !event.repeat {root.copy(root.row-data.id+":"+root.row-data.generation);}
+                            return accept;
+                        }
+                        if event.text == Key.Home {root.pan-message(0px);return accept;}
+                        if event.text == Key.End {root.pan-message(root.message-limit);return accept;}
+                        if event.text == Key.LeftArrow {root.pan-message(min(0px,root.message-x + self.width / 2));return accept;}
+                        if event.text == Key.RightArrow {root.pan-message(max(root.message-limit,root.message-x - self.width / 2));return accept;}
+                        reject
+                    }
+                    message := Text {
+                        private property <bool> panning: text-keys.has-focus && FocusPolicy.keyboard-focus-visible;
+                        x: self.panning ? root.message-x : 0px;
+                        width: self.panning ? max(parent.width,self.preferred-width) : parent.width;
+                        height:parent.height;text:root.message-text;color:root.row-data.error ? UiColors.error-text : UiColors.primary;
+                        wrap: !root.wrap-message || (root.row-data.fixed-height && self.panning) ? no-wrap : wrap-metric.min-width > viewport.width ? char-wrap : word-wrap;
+                        overflow:((root.wrap-message && !root.row-data.fixed-height) || self.panning) ? clip : elide;vertical-alignment:center;accessible-label:root.message-text;
+                    }
+                }
+            }
+            TouchArea {
+                enabled: root.available;
+                width:parent.width;height:parent.height;
+                pointer-event(event)=>{if event.kind==PointerEventKind.down && (event.button==PointerEventButton.left || event.button==PointerEventButton.right) {root.focus-message();}}
+            }
+        }
+        action-button := PlaylistButton {
+            x:body.x + body.width + root.gap;y:root.pad;
+            width:self.visible ? (root.compact ? root.control-height : self.natural-width) : 0px;
+            height:root.control-height;visible:root.row-data.action != "";
+            label:root.short-action;accessible-label:root.row-data.action;
+            icon-only:root.compact;icon-size:metric.preferred-height;glyph:root.compact ? (root.row-data.action == "Cancel" ? "\u{e711}" : root.row-data.action == "Waiting for retirement" ? "\u{e73e}" : root.row-data.action == "Acknowledge and exit" ? "\u{e8bb}" : root.row-data.action == "Apply now" ? "\u{e768}" : "\u{e72c}") : "";
+            target:root.row-data.id;revision:root.row-data.generation;context:root.row-data.action-token;
+            repeat-activation:false;
+            enabled:root.available && root.row-data.action != "" && root.row-data.action != "Waiting for retirement";
+            clicked => { root.action(root.row-data.id,root.row-data.action-token); }
+            changed has-focus => {root.publish-focus(1,self.has-focus); if self.has-focus { root.focus-reveal(root.row-data.id,root.row-data.generation,1,self.absolute-position.y,self.height,root.instance-epoch); } }
+        }
+        dismiss-button := PlaylistButton {
+            enabled: root.available;
+            x:root.width - root.pad - self.width;y:root.pad;
+            width:root.compact ? root.control-height : self.natural-width;height:root.control-height;
+            label:"Dismiss";accessible-label:"Dismiss notification";icon-only:root.compact;icon-size:metric.preferred-height;glyph:root.compact ? "\u{e711}" : "";
+            target:root.row-data.id;revision:root.row-data.generation;
+            repeat-activation:false;
+            clicked => { root.dismiss(root.row-data.id); }
+            changed has-focus => {root.publish-focus(3,self.has-focus); if self.has-focus { root.focus-reveal(root.row-data.id,root.row-data.generation,3,self.absolute-position.y,self.height,root.instance-epoch); } }
+        }
+
+    }
+}
+export component NotificationCenter inherits Rectangle {
+    in property <string> thumbnail-id;
+    in property <string> thumbnail-count;
+    in property <bool> available: true;
+    in property <bool> reading;
+    in property <[NotificationRow]> rows;
+    in property <int> suppressed;
+    in property <length> client-height:600px;
+    in property <bool> copy-busy;
+    callback dismiss(string);
+    callback action(string,string);
+    callback copy(string);
+    private property <string> focused-id;
+    private property <string> focused-generation;
+    private property <int> focused-slot;
+    private property <bool> focus-owned;
+    private property <int> publication-epoch;
+    private property <bool> restore-on-init;
+    private property <length> focus-content-y;
+    private property <length> focus-height;
+    private property <length> focused-message-offset;
+    private property <string> focus-target-id;
+    private property <string> focus-target-generation;
+    private property <int> focus-target-slot;
+    private property <length> focus-target-message-offset;
+    private property <int> focus-sequence;
+    out property <bool> owns-focus: root.focus-owned;
+    out property <int> reveal-count;
+    height:root.rows.length == 0 && root.suppressed == 0 ? 0px : min(content.preferred-height,max(48px,min(root.client-height * 0.25,240px)));
+    out property <length> content-height:content.preferred-height;
+    out property <length> scroll-y:scroll.content-y;
+    out property <length> viewport-top:scroll.absolute-position.y;
+    out property <length> viewport-height:scroll.visible-height;
+    out property <length> focused-top:scroll.absolute-position.y + scroll.content-y + root.focus-content-y;
+    out property <length> focused-height:min(root.focus-height,scroll.visible-height);
+    out property <string> focus-id:root.focused-id;
+    out property <int> focus-control-slot:root.focused-slot;
+    changed reading => { if root.reading { scroll.reset-position(); } }
+    public function prepare-publication(show-latest:bool,preserve-reading:bool) {
+        if show-latest && !root.focus-owned { scroll.reset-position(); }
+        root.focus-target-id=root.focus-owned ? root.focused-id : "";
+        root.focus-target-generation=root.focus-owned ? root.focused-generation : "";
+        root.focus-target-slot=root.focused-slot;
+        root.focus-target-message-offset=preserve-reading && root.focus-owned ? root.focused-message-offset : 0px;
+        root.restore-on-init=root.focus-owned;
+        // Removed/evicted occurrences have no successor to reacquire focus.
+        root.focus-owned=false;
+        root.publication-epoch=root.publication-epoch==2147483647 ? 0 : root.publication-epoch+1;
+    }
+    public function focus-notification(index:int,slot:int) {
+        if !root.available || index < 0 || index >= root.rows.length { return; }
+        root.focus-target-id=root.rows[index].id;root.focus-target-generation=root.rows[index].generation;root.focus-target-slot=slot;root.focus-sequence+=1;
+    }
+    public function traverse(backwards: bool) {
+        if !root.available || root.rows.length == 0 { return; }
+        let index = root.focused-index;
+        if backwards {
+            if root.focused-slot == 3 && root.has-action(index) { root.focus-notification(index,1); }
+            else if root.focused-slot != 0 { root.focus-notification(index,0); }
+            else { root.focus-notification(Math.mod(index - 1,root.rows.length),3); }
+        } else {
+            if root.focused-slot == 0 && root.has-action(index) { root.focus-notification(index,1); }
+            else if root.focused-slot != 3 { root.focus-notification(index,3); }
+            else { root.focus-notification(Math.mod(index + 1,root.rows.length),0); }
+        }
+    }
+    private property <int> focused-index;
+    function has-action(index: int) -> bool {
+        return root.rows[index].action != "" && root.rows[index].action != "Waiting for retirement";
+    }
+    public function reveal(y:length,h:length) {
+        root.reveal-count+=1;
+        let height=min(h,scroll.visible-height);
+        if y < scroll.absolute-position.y { scroll.content-y=min(0px,scroll.content-y + scroll.absolute-position.y - y); }
+        else if y+height > scroll.absolute-position.y+scroll.visible-height {
+            scroll.content-y=max(min(0px,scroll.visible-height - scroll.content-height),scroll.content-y - (y + height - scroll.absolute-position.y - scroll.visible-height));
+        }
+    }
+    // Unhandled clicks and wheel input in the notification band stay in it.
+    TouchArea {
+        enabled: root.available && root.height > 0px;
+        clicked => {}
+        scroll-event(event) => { return accept; }
+    }
+    scroll := PopupScrollView {
+        enabled: root.available;
+        width:root.width;height:root.height;
+        content-width:self.visible-width;body-height:content.preferred-height;
+        horizontal-scrollbar-policy:always-off;
+        content := VerticalBox {
+            y: scroll.body-y;
+            width:scroll.visible-width;height:self.preferred-height;padding:0px;spacing:6px;
+            for row[index] in root.rows: NotificationEntry {
+                available: root.available; reading: root.reading;
+                progress-suffix:row.id == root.thumbnail-id ? root.thumbnail-count : "";
+                row-data:row;copy-busy:root.copy-busy;
+                restore-on-init:root.restore-on-init;publication-epoch:root.publication-epoch;
+                restore-message-offset:root.focus-target-message-offset;
+                focus-sequence:root.focus-sequence;focus-match:root.focus-target-id == row.id && root.focus-target-generation == row.generation;focus-slot:root.focus-target-slot;
+                dismiss(id) => { root.dismiss(id); } action(id,token) => { root.action(id,token); }
+                copy(token) => {root.copy(token);}
+                focus-state(id,generation,slot,focused,epoch,message-offset) => {
+                    if epoch!=root.publication-epoch {return;}
+                    if focused && root.available {
+                        root.focused-id=id;root.focused-generation=generation;root.focused-slot=slot;root.focused-index=index;root.focus-owned=true;
+                        root.focused-message-offset=message-offset;
+                    } else if root.focused-id==id && root.focused-generation==generation && root.focused-slot==slot {
+                        root.focus-owned=false;
+                    }
+                }
+                focus-reveal(id,generation,slot,y,h,epoch) => {
+                    if epoch!=root.publication-epoch || !root.available {return;}
+                    root.focused-id=id;root.focused-generation=generation;root.focused-slot=slot;
+                    root.focus-content-y=y - scroll.absolute-position.y - scroll.content-y;root.focus-height=h;
+                    root.reveal(y,h);
+                }
+            }
+            if root.suppressed > 0: Text { text:root.suppressed + " earlier notifications hidden. Operation results remain available from their owners.";color:UiColors.secondary;wrap:word-wrap;min-width:0px; }
+        }
+    }
+
+}
+
+// Place at the bottom of Library, after all source/field content. Tokens always
+// come from the same admitted application owner as top Apply/Retry actions.
+export component LibraryMaintenanceAction inherits VerticalBox {
+    public function focus-action() {button.focus();}
+    in property <bool> available;
+    in property <bool> running;
+    in property <bool> retiring;
+    in property <string> active-id;
+    in property <string> saved-token;
+    callback force(string);
+    callback cancel(string);
+    callback reveal(length,length);
+    padding: 0px; spacing: 8px;
+    Text { text: "Refresh all registrations and metadata"; font-size: Typography.large; color: UiColors.primary; wrap: word-wrap; min-width: 0px; }
+    Text { text: "Reconcile every registered file and folder and reread metadata, including unchanged files. Use Retry remaining in notifications to resume interrupted work."; color: UiColors.secondary; wrap: word-wrap; min-width: 0px; }
+    button := PlaylistButton {
+        width: min(root.width,self.natural-width); horizontal-stretch: 0;
+        label: root.retiring ? "Waiting for retirement" : root.running ? "Cancel" : "Refresh all registrations and metadata";
+        target: root.running ? root.active-id : root.saved-token;
+        enabled: root.available && !root.retiring;
+        clicked => { if root.running { root.cancel(root.active-id); } else { root.force(root.saved-token); } }
+        changed has-focus => { if self.has-focus { root.reveal(self.absolute-position.y,self.height); } }
+    }
+}

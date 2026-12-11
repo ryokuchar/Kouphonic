@@ -1,0 +1,1 @@
+/* GPL-3.0-only. Private bounded index ownership protocol; public ABI unchanged. */

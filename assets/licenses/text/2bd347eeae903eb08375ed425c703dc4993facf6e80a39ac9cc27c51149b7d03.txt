@@ -1,0 +1,1 @@
+/* GPL-3.0-only. Private constructor-owned format Packet object authority. */

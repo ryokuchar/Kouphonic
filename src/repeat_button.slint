@@ -1,0 +1,33 @@
+// GPL-3.0-only. A request does not change the acknowledged repeat projection.
+import { Button, Palette } from "std-widgets.slint";
+import { ButtonIcon } from "button_icon.slint";
+export enum QueueRepeat { off, queue, one }
+export component RepeatButton inherits Rectangle {
+    in property <QueueRepeat> mode: off;
+    in property <bool> enabled: true;
+    callback requested(QueueRepeat);
+    out property <string> state-label: root.mode == QueueRepeat.off ? "Off" : root.mode == QueueRepeat.queue ? "Queue" : "One";
+    out property <bool> has-focus: frame.has-focus;
+    public function focus-button() { frame.focus(); }
+    public function cycle() {
+        if root.enabled { root.requested(root.mode == QueueRepeat.off ? QueueRepeat.queue : root.mode == QueueRepeat.queue ? QueueRepeat.one : QueueRepeat.off); }
+    }
+    width: 40px; height: 40px; horizontal-stretch: 0;
+    forward-focus: frame;
+    accessible-role: none;
+    Tooltip { text: @markdown("Repeat: \{root.state-label}"); }
+    // The same standard control as the adjacent EQ/mute buttons owns every
+    // frame, hover, pressed, disabled and keyboard-focus state.
+    frame := Button {
+        width: parent.width; height: parent.height; enabled: root.enabled;
+        accessible-label: "Repeat: " + root.state-label;
+        accessible-value: root.state-label;
+        accessible-action-default => { root.cycle(); }
+        clicked => { frame.focus(); root.cycle(); }
+    }
+    ButtonIcon {
+        face-width:root.width;face-height:root.height;
+        source: root.mode == QueueRepeat.off ? @image-url("../assets/icons/repeat-off.svg") : root.mode == QueueRepeat.queue ? @image-url("../assets/icons/repeat-queue.svg") : @image-url("../assets/icons/repeat-one.svg");
+        tint: Palette.control-foreground; enabled: root.enabled;
+    }
+}

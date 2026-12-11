@@ -1,0 +1,145 @@
+import { FocusPolicy } from "focus_policy.slint";
+// GPL-3.0-only. Bounded page presentation, separate from playback/selection policy.
+import { ScrollView } from "std-widgets.slint";
+import { UiColors, CardRect } from "workspace.slint";
+import { QueueChoice, QueueTrackRow } from "queue_types.slint";
+import { LyricScrollBar } from "lyric_scrollbar.slint";
+
+export component QueueTrackEntry inherits Rectangle {
+    in property <bool> enabled:true;
+    callback press-begin(string)->string;
+    callback press-consume(string,string)->bool;
+    callback press-cancel(string);
+    callback activated(string);
+    private property <string> press;
+    private property <string> pressed-token;
+    private property <CardRect> geometry:{x:root.absolute-position.x,y:root.absolute-position.y,width:root.width,height:root.height};
+    changed geometry=>{if root.press!=""{root.cancel();}}
+    public function cancel(){let press=root.press;root.press="";if press!=""{root.press-cancel(press);}}
+    changed row-data=>{if root.pressed-token!=root.row-data.token {root.cancel();}}
+    changed enabled=>{if !root.enabled {root.cancel();}}
+    changed visible=>{if !root.visible {root.cancel();}}
+    in property <QueueTrackRow> row-data;
+    in property <bool> show-number;
+    in property <length> number-width: 0px;
+    // A readable line plus four pixels per side, rather than a 44px floor.
+    height: max(metric.preferred-height,number-metric.preferred-height) + 8px;
+    background: root.row-data.current ? UiColors.selected : transparent;
+    accessible-role: list-item; accessible-label: (root.show-number ? root.row-data.relative-number + ", " : "") + root.row-data.title + (root.row-data.current ? ", current track" : "");
+    accessible-item-selected: root.row-data.current;
+    accessible-enabled:root.enabled && root.row-data.token!="";
+    accessible-action-default=>{if root.enabled && root.row-data.token!=""{root.activated(root.row-data.token);}}
+    border-width:(keys.has-focus && FocusPolicy.keyboard-focus-visible) ? 2px : 0px;border-color:UiColors.focus;
+    keys:=FocusScope{enabled:root.enabled;key-pressed(event)=>{if root.enabled && root.row-data.token!="" && (event.text==Key.Return || event.text==Key.Space){root.activated(root.row-data.token);return accept;}reject}}
+    metric := Text { text: "Ag"; visible: false; }
+    number-metric := Text { text: root.row-data.relative-number; visible: false; }
+    number := Text { x: 8px; width: root.show-number ? min(max(root.number-width,number-metric.preferred-width),max(0px,parent.width - 24px)) : 0px; height: parent.height; visible: root.show-number; text: root.row-data.relative-number; horizontal-alignment: right; vertical-alignment: center; color: UiColors.primary; overflow: elide; accessible-role: none; }
+    title := Text { x: root.show-number ? number.x + number.width + 6px : 8px; width: max(0px,parent.width - self.x - 8px); height: parent.height; text: root.row-data.title; color: UiColors.primary; vertical-alignment: center; overflow: elide; accessible-role: none; }
+    out property <CardRect> number-rect: {x:number.x,y:0px,width:number.width,height:number.height};
+    out property <CardRect> title-rect: {x:title.x,y:0px,width:title.width,height:title.height};
+    TouchArea{enabled:root.enabled;pointer-event(event)=>{if event.kind==PointerEventKind.down && event.button==PointerEventButton.left{root.cancel();root.pressed-token=root.row-data.token;root.press=root.press-begin(root.pressed-token);}else if event.kind==PointerEventKind.up || event.kind==PointerEventKind.cancel{root.cancel();}}clicked=>{let press=root.press;root.press="";if press!="" && root.pressed-token==root.row-data.token && root.press-consume(press,root.row-data.token){keys.focus();}}}
+}
+
+export component QueuePanel inherits Rectangle {
+    callback member-begin(string)->string;
+    callback member-consume(string,string)->bool;
+    callback member-cancel(string);
+    callback member-activated(string);
+    callback manual-activity;
+    callback follow-finished(string);
+    in property <bool> motion-allowed:true;
+    in property <int> motion-speed;
+    private property <bool> following;
+    private property <string> follow-key;
+    private property <length> follow-target;
+    private property <duration> follow-duration:!root.motion-allowed || root.motion-speed==3 ? 0ms : root.motion-speed==0 ? 300ms : root.motion-speed==1 ? 210ms : 135ms;
+    public function cancel-follow(){if root.following || root.follow-key!="" {let current=list.content-y;root.following=false;root.follow-key="";list.content-y=current;}}
+    public function reveal-follow(key:string,offset:length){root.following=true;root.follow-key=key;root.follow-target=clamp(offset,min(0px,list.visible-height - list.content-height),0px);list.content-y=root.follow-target;}
+    public function manual-scroll-activity(){root.cancel-follow();root.manual-activity();}
+    Timer{interval:root.follow-duration;running:root.follow-key!="";triggered=>{let key=root.follow-key;root.following=false;root.follow-key="";root.follow-finished(key);}}
+    changed visible=>{if !root.visible{root.cancel-follow();}}
+    changed motion-allowed=>{if !root.motion-allowed && root.follow-key!=""{let key=root.follow-key;root.following=false;root.follow-key="";list.content-y=root.follow-target;root.follow-finished(key);}}
+    row-metric:=Text{text:"Ag";visible:false;}
+    out property <length> row-height:row-metric.preferred-height+8px;
+    out property <length> viewport-width:list.visible-width;
+    out property <length> viewport-height:list.visible-height;
+    out property <length> content-height:list.content-height;
+    out property <length> rows-y:rows-keys.y;
+    out property <bool> rows-focused:rows-keys.has-focus;
+    private property<int> first-row:max(0,floor(-list.content-y / max(1px,root.row-height)));
+    out property<int> realized-rows:max(0,min(root.rows.length - root.first-row,ceil(list.visible-height/max(1px,root.row-height))+2));
+    in property <string> selected-name;
+    in property <bool> selected-temporary;
+    in property <bool> enabled: true;
+    in property <bool> has-current;
+    in property <[QueueTrackRow]> rows;
+    // Host measures actual formatted labels over the bounded retained pages.
+    in property <length> number-width: 0px;
+    in property <length> sidebar-font-size: 14px;
+    callback menu-requested(length,length,length); // global anchor x/y/width
+    out property <bool> header-focused: header-keys.has-focus;
+    public function focus-header() { header-keys.focus(); }
+    public function focus-rows() { rows-keys.focus(); }
+    public function open-menu() { if root.enabled { root.menu-requested(header.absolute-position.x,header.absolute-position.y + header.height,header.width); } }
+    background: UiColors.surface; border-radius: 8px;
+    private property <length> icon-size: root.sidebar-font-size * 20 / 14;
+    private property <length> header-padding: root.sidebar-font-size * 8 / 14;
+    private property <length> header-height: max(32px,max(name-metric.preferred-height,root.icon-size) + root.header-padding * 2);
+    private property <length> marker-width: root.selected-temporary ? root.icon-size + root.header-padding / 2 : 0px;
+    private property <length> chevron-width: root.sidebar-font-size * 8 / 14;
+    name-metric := Text { visible: false; text: root.selected-temporary ? "Temporary Queue" : root.selected-name; font-size: root.sidebar-font-size; }
+    Image { x: 12px; y: 12px + (root.header-height - root.icon-size) / 2; width: root.icon-size; height: root.icon-size; source: @image-url("../assets/icons/queue.svg"); colorize: UiColors.primary; accessible-role: none; }
+    header := Rectangle {
+        x: 12px + root.icon-size + root.header-padding; y: 12px; width: max(0px,min(root.width - self.x - 12px,name-metric.preferred-width + root.marker-width + root.chevron-width + root.header-padding * 3)); height: root.header-height;
+        background: header-touch.has-hover ? UiColors.selected : UiColors.hover; border-radius: 4px;
+        border-width: (header-keys.has-focus && FocusPolicy.keyboard-focus-visible) ? 2px : 0px; border-color: UiColors.focus;
+        accessible-role: button; accessible-label: "Queue: " + (root.selected-temporary ? "Temporary Queue" : root.selected-name); accessible-enabled: root.enabled;
+        accessible-action-default => { root.open-menu(); }
+        Text { x: root.header-padding; width: root.marker-width; height: parent.height; visible: root.selected-temporary; text: "\u{e90b}"; font-family: "Segoe MDL2 Assets"; font-size: root.icon-size; vertical-alignment: center; color: UiColors.primary; accessible-role: none; }
+        Text { x: root.header-padding + root.marker-width; width: max(0px,parent.width - self.x - root.chevron-width - root.header-padding * 2); height: parent.height; text: root.selected-temporary ? "Temporary Queue" : root.selected-name; font-size: root.sidebar-font-size; color: UiColors.primary; vertical-alignment: center; overflow: elide; accessible-role: none; }
+        Path { x: max(0px,parent.width - root.header-padding - root.chevron-width); y: (parent.height - self.height) / 2; width: root.chevron-width; height: self.width / 2; commands: "M 0 0 L 4 4 L 8 0"; stroke: UiColors.primary; stroke-width: 1px; }
+        forward-focus: header-keys;
+        header-keys := FocusScope { enabled: root.enabled; key-pressed(event) => { if event.text == Key.Return || event.text == Key.Space || event.text == Key.DownArrow { root.open-menu(); return accept; } reject } }
+        header-touch := TouchArea { enabled: root.enabled; clicked => { header-keys.focus(); root.open-menu(); } }
+    }
+    rows-keys := FocusScope {
+        x: 12px; y: 24px + root.header-height; width: max(0px,parent.width - 24px); height: max(0px,parent.height - self.y - 12px);
+        accessible-role: AccessibleRole.list; accessible-label: "Queue tracks"; accessible-item-count: root.rows.length;
+        key-pressed(event) => {
+            if event.text==Key.Home || event.text==Key.End || event.text==Key.UpArrow || event.text==Key.DownArrow || event.text==Key.PageUp || event.text==Key.PageDown {root.manual-scroll-activity();}
+            if event.text == Key.Home { list.content-y = 0px; return accept; }
+            if event.text == Key.End { list.content-y = min(0px,list.visible-height - list.content-height); return accept; }
+            if event.text == Key.UpArrow || event.text == Key.PageUp { list.content-y = min(0px,list.content-y + (event.text == Key.PageUp ? list.visible-height : root.header-height)); return accept; }
+            if event.text == Key.DownArrow || event.text == Key.PageDown { list.content-y = max(min(0px,list.visible-height - list.content-height),list.content-y - (event.text == Key.PageDown ? list.visible-height : root.header-height)); return accept; }
+            reject
+        }
+        list := ScrollView {
+            width:max(0px,parent.width - (root.rows.length*root.row-height>parent.height ? 14px : 0px)); height: parent.height;
+            vertical-scrollbar-policy:always-off;horizontal-scrollbar-policy:always-off;
+            content-height:root.rows.length*root.row-height;
+            // Flickable emits this after installing native wheel motion. Retire
+            // only our reveal receipt; writing content-y here cancels that wheel.
+            scrolled=>{root.following=false;root.follow-key="";root.manual-activity();}
+            animate content-y{duration:root.following ? root.follow-duration : 0ms;easing:ease-out;}
+            // Child observation covers clamped edges. Flickable's scrolled
+            // callback covers wheel bursts captured above the child observer.
+            content-width:self.visible-width;
+            Rectangle{width:list.visible-width;height:list.content-height;
+                TouchArea{x:0px;y:-list.content-y;width:list.visible-width;height:list.visible-height;scroll-event(event)=>{if root.enabled && event.delta-y!=0px{root.manual-scroll-activity();}reject}}
+                for slot in root.realized-rows: QueueTrackEntry {
+                    private property<int> index:root.first-row+slot;
+                    x:0px;y:self.index*root.row-height;width:list.visible-width;height:root.row-height;
+                    row-data:root.rows[self.index];enabled:root.enabled;show-number:root.has-current;number-width:root.number-width;
+                    press-begin(token)=>{return root.member-begin(token);}press-consume(key,token)=>{return root.member-consume(key,token);}press-cancel(key)=>{root.member-cancel(key);}activated(token)=>{root.member-activated(token);}
+                }
+            }
+        }
+        LyricScrollBar{x:max(0px,parent.width - 14px);width:14px;height:parent.height;visible:root.rows.length*root.row-height>parent.height;enabled:root.enabled;motion-allowed:root.motion-allowed;motion-speed:root.motion-speed;position:-list.content-y/1px;content-height:list.content-height/1px;page-size:list.visible-height/1px;wheel(delta)=>{root.manual-scroll-activity();list.content-y=clamp(list.content-y - delta*1px,min(0px,list.visible-height - list.content-height),0px);}positioned(value)=>{root.manual-scroll-activity();list.content-y=clamp(-value*1px,min(0px,list.visible-height - list.content-height),0px);}}
+        Rectangle { width: parent.width; height: parent.height; background: transparent; border-width: (rows-keys.has-focus && FocusPolicy.keyboard-focus-visible) ? 2px : 0px; border-color: UiColors.focus; }
+    }
+    out property <length> scroll-y: list.content-y;
+    out property <CardRect> selector-rect: {x:header.x,y:header.y,width:header.width,height:header.height};
+    out property <length> selector-icon-size: root.icon-size;
+}
+
+

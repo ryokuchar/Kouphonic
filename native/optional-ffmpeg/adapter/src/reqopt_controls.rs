@@ -1,0 +1,30 @@
+// GPL-3.0-only. Actual original Decoder recursion and actual matched FFmpeg DLLs.
+use crate::{decode::Decoder,backing::Owner,reqopt_open::OpenGuard,reqopt_runtime as r};
+use kouphonic_ffmpeg_abi::*;
+use std::{ffi::c_void,path::PathBuf,mem::size_of};
+struct Memory{bytes:Vec<u8>,reads:u32,inspections:u32,change_second:bool}
+impl Memory{
+ fn load(two:bool)->Box<Self>{let root=PathBuf::from(std::env::var_os("KOUPHONIC_S1A_ROOT").unwrap());let path=if two{"dev/artifacts/playback-generalization-20261102-r1/decoder-refusal-d-r1/implementation-r77-alac-aac-remaining/origin-fixtures-r1/origin-c1-r8000-s10203-z0.m4a"}else{"dev/research/decoder-expanded-ffmpeg-runtime-20261018-r1/fixtures-qualified-r2/aac-mp4.m4a"};Box::new(Self{bytes:std::fs::read(root.join(path)).unwrap(),reads:0,inspections:0,change_second:false})}
+ fn source(&mut self)->Source{Source{size:size_of::<Source>()as u32,flags:0,context:(self as*mut Self).cast(),length:self.bytes.len()as u64,read_at:Some(read)}}
+}
+unsafe extern "C" fn read(c:*mut c_void,at:u64,out:*mut u8,cap:u32,n:*mut u32,cause:*mut u64)->u32{
+ let m=unsafe{&mut*c.cast::<Memory>()};unsafe{*n=0;*cause=0;}m.reads+=1;
+ if at==0&&cap==7{m.inspections+=1;if m.inspections==2&&m.change_second{let pos=m.bytes.windows(4).position(|w|w==b"elst").unwrap();m.bytes[pos+12]^=1;}}
+ let Some(left)=m.bytes.len().checked_sub(at as usize)else{return IO};if left==0{return EOF;}let count=left.min(cap as usize);unsafe{std::ptr::copy_nonoverlapping(m.bytes.as_ptr().add(at as usize),out,count);*n=count as u32;}OK
+}
+fn run(m:&mut Memory,g:&mut OpenGuard,o:Owner)->Result<Decoder,crate::decode::Fault>{Decoder::reqopt_preparatory(m.source(),o,MP4,g)}
+fn setup(two:bool)->(Box<Memory>,Owner,OpenGuard){let mut m=Memory::load(two);let o=Owner::fresh_test();let g=OpenGuard::new(m.source(),o).unwrap();(m,o,g)}
+#[test]fn reqopt_original_two_constructors_one_epoch_no_block_replay(){
+ let(mut m,o,mut g)=setup(true);let d=run(&mut m,&mut g,o).unwrap();assert_eq!((g.constructors,g.positive_ends,g.prepays,g.begins,g.ends),(2,2,1,1,1));assert!(g.first_ended&&g.settled&&!g.pinned&&!g.failed);assert!(g.current_nonce>g.old_nonce);assert_eq!(g.trace.iter().filter(|x|**x=="BEGIN1").count(),1);
+ assert!(g.trace.iter().position(|x|*x=="ACTUAL_RETIRE1").unwrap()<g.trace.iter().position(|x|*x=="BIND2").unwrap());assert_eq!((g.actual_ops,g.remaining_ops),(72,88));assert_eq!((g.actual_bytes,g.remaining_bytes),(73728,8192));let s=g.native.as_ref().unwrap().snapshot().0;assert_eq!((s.block,s.borrow_active,s.page.root.request),(1,0,0));assert!(m.inspections>=2);
+ println!("reqopt_open_trace={{\"constructors\":2,\"positive_ends\":2,\"prepays\":1,\"begin1\":1,\"end1\":1,\"actual_ops\":{},\"remaining_ops\":{},\"actual_bytes\":{},\"remaining_bytes\":{},\"full_complete\":false,\"trace\":{:?}}}",g.actual_ops,g.remaining_ops,g.actual_bytes,g.remaining_bytes,g.trace);drop(d);assert!(o.ledger.counts().format_default.retired());
+}
+#[test]fn reqopt_original_one_constructor_has_no_page(){let(mut m,o,mut g)=setup(false);let d=run(&mut m,&mut g,o).unwrap();assert_eq!((g.constructors,g.positive_ends,g.begins,g.ends),(1,1,1,1));assert!(g.native.is_none());assert_eq!((g.actual_ops,g.remaining_ops),(16,144));drop(d);}
+#[test]fn reqopt_failed_actual_first_retirement_prevents_second_bind(){let(mut m,o,mut g)=setup(true);crate::format_default::REFUSE_CREDIT.with(|v|v.set(true));let e=run(&mut m,&mut g,o).err().unwrap();assert_eq!(e.status,POISONED);assert_eq!(g.constructors,1);assert!(!g.first_ended&&g.native.is_none()&&g.pinned);assert_eq!(g.ends,0);assert!(o.ledger.counts().format_default.counts.bytes==3);}
+#[test]fn reqopt_changed_source_is_read_only_before_native_entry(){let(mut m,o,mut g)=setup(true);let mut s=m.source();s.length-=1;let before=o.ledger.counts();assert!(Decoder::reqopt_preparatory(s,o,MP4,&mut g).is_err());assert_eq!(o.ledger.counts(),before);assert_eq!((g.constructors,m.reads),(0,0));}
+#[test]fn reqopt_original_changed_selected_second_pass_fails_and_cleans_page(){let(mut m,o,mut g)=setup(true);m.change_second=true;let e=run(&mut m,&mut g,o).err().unwrap();assert_eq!(e.status,INVALID);assert_eq!(g.constructors,2);assert!(g.failed&&g.settled&&!g.pinned);assert_eq!(g.native.as_ref().unwrap().snapshot().0.page.root.request,0);}
+#[test]fn reqopt_genuine_page_NULL_preserves_native_cause_after_actual_second_bind(){let(mut m,o,mut g)=setup(true);g.page_null=true;let e=run(&mut m,&mut g,o).err().unwrap();assert_eq!(e.native,-12);assert_eq!(g.constructors,2);assert!(g.failed&&g.settled&&!g.pinned);let s=g.native.as_ref().unwrap().snapshot().0;assert_eq!((s.phase,s.page.root.request,s.borrow_active),(r::RETIRED,0,0));}
+#[test]fn reqopt_failed_later_ack_keeps_dead_original_debt_and_no_complete(){let(mut m,o,mut g)=setup(true);g.refuse_ack=true;let e=run(&mut m,&mut g,o).err().unwrap();assert_eq!(e.status,POISONED);assert!(g.pinned&&!g.settled);let f=g.native.as_ref().unwrap();let(s,st)=f.snapshot();assert_eq!((s.page.root.request,s.page.root.physical_dead,st.free_count),(4096,1,1));assert_eq!((g.ends,s.borrow_active),(0,0));}
+#[test]fn reqopt_later_frames_reload_remaining_without_refund(){let(mut m,o,mut g)=setup(true);g.exhaust_probe=true;let d=run(&mut m,&mut g,o).unwrap();assert!(g.probe_limit);assert_eq!((g.actual_ops,g.remaining_ops,g.remaining_bytes),(72,88,8192));drop(d);}
+#[test]fn reqopt_old_positive_and_zero_caps_cannot_claim_later_owner(){let(mut m,o,mut g)=setup(true);let d=run(&mut m,&mut g,o).unwrap();let f=g.native.as_ref().unwrap();let s=f.snapshot().0;let before=f.diag();for ctor in [0,g.old_nonce]{let mut stale=s;stale.cap.constructor_serial=ctor;let mut c=r::zero();assert_eq!(unsafe{r::kpx_util_claim_v1(f.ptr(),&stale,&mut c)},r::POISONED);assert_eq!(f.diag().frames_created,before.frames_created);}drop(d);}
+#[test]fn reqopt_wrong_actual_Format_parent_cannot_bind(){let(mut m,o,mut g)=setup(false);let mut root=crate::format_root::FormatRoot::new(o).unwrap();let before=o.ledger.counts();assert!(g.bind(m.source(),o,None,root.as_ptr().wrapping_add(1)).is_err());assert_eq!(o.ledger.counts(),before);assert_eq!(g.constructors,0);root.retire().unwrap();}

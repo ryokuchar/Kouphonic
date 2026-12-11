@@ -1,0 +1,3 @@
+/* GPL-3.0-only. Included after original Format Packet helpers in options.c.
+ * Two finite records; callbacks outside the lock, full-value revalidation.
+ * Cleared native index is not a credit: Rust retains refused original debt. */

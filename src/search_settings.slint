@@ -1,0 +1,189 @@
+import { PopupPolicy } from "popup_motion.slint";
+// GPL-3.0-only. Search preferences for the shared collection track table.
+import { VerticalBox } from "std-widgets.slint";
+import { CardRect, UiColors, Typography } from "workspace.slint";
+import { ContentPopupFrame, PopupBody, PopupCloseFooter, PopupKeys, PopupPanel, PopupLayout, PopupText, PopupTextMeasure } from "popup_style.slint";
+import { AdaptiveButton } from "adaptive_button.slint";
+import { PlaylistCheckBox } from "playlist_gestures.slint";
+
+export struct SearchFieldRow { token: string, label: string, checked: bool }
+
+component SearchFieldChoice inherits Rectangle {
+    in property <SearchFieldRow> field;
+    in property <bool> enabled;
+    in property <int> focus-request;
+    in property <length> line-height;
+    callback toggled(string, bool);
+    callback focused(length, length);
+    in property <length> checkbox-lane;
+    in property <length> label-gap;
+    in property <length> row-padding;
+    min-width: 0px;
+    // The shaped label width guides the layout, up to a readable measure for
+    // a custom field name. Longer names wrap at the chosen width.
+    preferred-width: root.checkbox-lane + root.label-gap + measurement.measured-width;
+    height: max(root.checkbox-lane,name.preferred-height + root.row-padding);
+    changed focus-request => { if root.focus-request > 0 && root.enabled { box.focus(); } }
+    box := PlaylistCheckBox {
+        x: 0px; y: 0px; width: root.checkbox-lane; height: parent.height;
+        row-height: root.checkbox-lane;
+        target: root.field.token; label: root.field.label;
+        checked: root.field.checked; enabled: root.enabled;
+        toggled(value) => { root.toggled(root.field.token,value); }
+        changed has-focus => { if self.has-focus { root.focused(root.absolute-position.y,root.height); } }
+    }
+    measurement := PopupTextMeasure { text: root.field.label; measurement-limit: root.line-height * 12; }
+    name := Text {
+        x: box.width + root.label-gap; width: max(0px,parent.width - self.x);
+        y: (parent.height - self.height) / 2; height: self.preferred-height;
+        text: root.field.label;
+        color: UiColors.primary; wrap: word-wrap; accessible-role: none;
+    }
+    TouchArea {
+        x: name.x; y: 0px; width: name.width; height: parent.height; enabled: root.enabled;
+        clicked => { if root.enabled { box.focus(); box.toggle(); } }
+    }
+}
+
+component SearchSettingsBody inherits VerticalBox {
+    in property <[SearchFieldRow]> rows;
+    in property <bool> enabled;
+    in property <length> line-height;
+    in property <length> gap;
+    in property <int> focus-index: -1;
+    in property <int> focus-serial;
+    out property <length> heading-y: heading.absolute-position.y;
+    out property <CardRect> library-rect: { x: library.absolute-position.x, y: library.absolute-position.y, width: library.width, height: library.height };
+    callback focused(int,length,length);
+    callback toggle(string,bool);
+    callback jump;
+
+    height: self.preferred-height;
+    padding: PopupLayout.side-padding;
+    padding-top: PopupLayout.top-padding; padding-bottom: 0px;
+    spacing: root.gap;
+    public function focus-library() { library.focus(); }
+
+    heading := PopupText { text: "Search fields"; font-size: Typography.large; font-weight: 600; }
+    private property <length> checkbox-lane: max(30px,root.line-height * 1.5);
+    private property <length> label-gap: max(4px,root.line-height * 0.3);
+    private property <length> row-padding: max(4px,root.line-height * 0.3);
+    out property <length> label-inset: root.checkbox-lane + root.label-gap;
+    out property <length> label-minimum-height: max(0px,root.checkbox-lane - root.row-padding);
+    out property <string> instructions-text: instructions.text;
+    out property <length> primary-word-width: max(heading.word-wrap-width,library.word-wrap-width);
+    instructions := PopupText {
+        measurement-limit: 0px;
+        text: "Choose which library fields to search. Keep at least one field selected.";
+        text-color: UiColors.secondary;
+    }
+    for row[index] in root.rows : SearchFieldChoice {
+        field: row; enabled: root.enabled; line-height: root.line-height;
+        checkbox-lane: root.checkbox-lane; label-gap: root.label-gap; row-padding: root.row-padding;
+        focus-request: root.focus-index == index ? root.focus-serial : 0;
+        toggled(token,value) => { root.toggle(token,value); }
+        focused(y,h) => { root.focused(index,y,h); }
+    }
+    Rectangle {
+        min-width: 0px; preferred-width: library.natural-width;
+        height: library.height;
+        library := AdaptiveButton {
+            x: 0px; y: 0px; width: min(parent.width,self.natural-width);
+            label: "Go to Library fields settings"; glyph: "\u{e72a}";
+            icon-size: root.line-height * 0.9;
+            enabled: root.enabled;
+            clicked => { if self.enabled { root.jump(); } }
+            changed has-focus => { if self.has-focus { root.focused(root.rows.length,self.absolute-position.y,self.height); } }
+        }
+    }
+}
+
+export component SearchSettings inherits ContentPopupFrame {
+    popup-open: root.shown; interactive: root.shown && root.enabled;
+    request-dismiss => { root.dismissed(false); }
+    visible: root.presenting && !root.superseded;
+    opening-allowed: PopupPolicy.allowed && !root.superseded;
+    action-width: close-button.natural-width;
+    preferred-surface-width: content.preferred-width;
+    primary-word-width: content.primary-word-width;
+    wrap-count: root.rows.length + 1;
+    wrap-line(index) => {
+        return index == 0 ? { text: content.instructions-text, inset: 0px, minimum-height: 0px } :
+            { text: root.rows[index - 1].label, inset: content.label-inset, minimum-height: content.label-minimum-height };
+    }
+    comfortable-content-width: root.line-height * 16;
+    minimum-surface-width: 300px;
+    maximum-surface-width: 480px;
+    in property <bool> shown;
+    in property <bool> enabled;
+    in property <bool> superseded;
+    in property <[SearchFieldRow]> rows;
+    out property <length> scroll-y: scroll.content-y;
+    out property <length> heading-inset: content.heading-y - root.absolute-position.y - root.surface-rect.y;
+    out property <CardRect> library-rect: content.library-rect;
+    out property <CardRect> close-rect: close-button.button-rect;
+    callback toggle(string, bool);
+    callback dismissed(bool);
+    private property <int> focus-index: -1;
+    private property <int> focus-serial;
+    metric := Text { text: "Ag"; visible: false; }
+    private property <length> line-height: metric.preferred-height;
+    private property <length> gap: max(4px,root.line-height * 0.25);
+    accessible-role: groupbox;
+    accessible-label: "Search settings";
+
+    function focus-choice(index: int) {
+        root.focus-index = index;
+        if index == root.rows.length { content.focus-library(); }
+        else if index == root.rows.length + 1 { close-button.focus(); }
+        else { root.focus-serial += 1; }
+    }
+    public function focus-initial() {
+        if root.shown && root.enabled {
+            scroll.reset-position();
+            keys.focus();
+            root.focus-choice(0);
+        }
+    }
+    public function focus-current() {
+        if root.shown && root.enabled { root.focus-choice(clamp(root.focus-index,0,root.rows.length + 1)); }
+    }
+    PopupPanel {
+        x: root.panel-x; y: root.panel-y;
+        width: root.surface-width; height: root.panel-height; opacity: root.surface-opacity;
+        keys := PopupKeys {
+            x: 0px; y: 0px; width: parent.width; height: parent.height; focus-on-tab-navigation: false;
+            interactive: root.shown && root.enabled;
+            dismiss => { root.dismissed(false); }
+            handle-key(event) => {
+                if event.text == Key.Tab && !event.modifiers.control && !event.modifiers.alt && !event.modifiers.meta {
+                    let size = root.rows.length + 2;
+                    root.focus-choice(Math.mod(root.focus-index + size + (event.modifiers.shift ? -1 : 1),size));
+                    return accept;
+                }
+                if scroll.scroll-key(event) { return accept; }
+                reject
+            }
+            scroll := PopupBody {
+                width: parent.width; bottom: close-button.y;
+                enabled: root.shown && root.enabled;
+                body-height: content.preferred-height;
+                content := SearchSettingsBody {
+                    x: 0px; y: scroll.body-y; width: scroll.visible-width;
+                    rows: root.rows; enabled: scroll.enabled;
+                    line-height: root.line-height; gap: root.gap;
+                    focus-index: root.focus-index; focus-serial: root.focus-serial;
+                    focused(index,y,h) => { root.focus-index = index; scroll.reveal(y,h); }
+                    toggle(token,value) => { root.toggle(token,value); }
+                    jump => { root.dismissed(true); }
+                }
+            }
+            close-button := PopupCloseFooter {
+                host-width: parent.width; host-height: parent.height;
+                enabled: root.shown && root.enabled;
+                dismissed => { root.dismissed(false); }
+                changed has-focus => { if self.has-focus { root.focus-index = root.rows.length + 1; } }
+            }
+        }
+    }
+}

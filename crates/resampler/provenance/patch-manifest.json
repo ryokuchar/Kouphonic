@@ -1,0 +1,496 @@
+{
+  "upstream": "rubato 0.16.2; MIT; c20dfb7fa80fa43d0781312be67efe81f2607219",
+  "original_archive": {
+    "path": "dev/research/decoder-resampler-qualification-20261018-r2/cargo-home/registry/cache/index.crates.io-1949cf8c6b5b557f/rubato-0.16.2.crate",
+    "bytes": 55477,
+    "sha256": "5258099699851CFD0082AEB645FEB9C084D9A5E1F1B8D5372086B989FC5E56A1"
+  },
+  "original_archive_expected_sha256": "5258099699851CFD0082AEB645FEB9C084D9A5E1F1B8D5372086B989FC5E56A1",
+  "original_files": [
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/cargo-home/registry/src/index.crates.io-1949cf8c6b5b557f/rubato-0.16.2/.cargo-ok",
+      "bytes": 7,
+      "sha256": "AFBF9D0F3560B0FD7795E81C42A0A79EE6B6FC67E064F77826AEE642CAD28D91"
+    },
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/cargo-home/registry/src/index.crates.io-1949cf8c6b5b557f/rubato-0.16.2/.cargo_vcs_info.json",
+      "bytes": 94,
+      "sha256": "C8ED4FD551A6718C9B26734AB24AD39797219710731D9C9C94544D908D5133FB"
+    },
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/cargo-home/registry/src/index.crates.io-1949cf8c6b5b557f/rubato-0.16.2/.github/workflows/ci_test.yml",
+      "bytes": 2249,
+      "sha256": "998FEEF5EF9AD2B7C732D74986CFE706D18B5A86AD5294BE123B2E1574E9BABD"
+    },
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/cargo-home/registry/src/index.crates.io-1949cf8c6b5b557f/rubato-0.16.2/.github/workflows/publish.yml",
+      "bytes": 501,
+      "sha256": "15BAAE0D8F9A6DF0E706ABAE27AB54028ACA7BFB7C0C86D3AF0AEF26A6168A70"
+    },
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/cargo-home/registry/src/index.crates.io-1949cf8c6b5b557f/rubato-0.16.2/.gitignore",
+      "bytes": 25,
+      "sha256": "5A2F4CEA92DF799195DC62F2FDD6A3E6503DA3DEE4126E3C19F06662C5D43DC1"
+    },
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/cargo-home/registry/src/index.crates.io-1949cf8c6b5b557f/rubato-0.16.2/benches/resamplers.rs",
+      "bytes": 11738,
+      "sha256": "4722C0FA76B077E3F6DD6C35C3704E9CBCC75EC7826D7509B07F72DAA489731E"
+    },
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/cargo-home/registry/src/index.crates.io-1949cf8c6b5b557f/rubato-0.16.2/Cargo.lock",
+      "bytes": 27460,
+      "sha256": "843B49E2852B1A51A07B0241FC0C81EEA617B2319F48FF5BFB0DA4D2D42A6608"
+    },
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/cargo-home/registry/src/index.crates.io-1949cf8c6b5b557f/rubato-0.16.2/Cargo.toml",
+      "bytes": 2015,
+      "sha256": "7FA80D64BD33E3BE0F27A3347D973F304B78EC6F8B1590298E6E31539F0C49BC"
+    },
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/cargo-home/registry/src/index.crates.io-1949cf8c6b5b557f/rubato-0.16.2/Cargo.toml.orig",
+      "bytes": 1014,
+      "sha256": "97CB52DC7E56330117408B910A246CDF9CE663BAD64DBFF6A967C175B703DE24"
+    },
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/cargo-home/registry/src/index.crates.io-1949cf8c6b5b557f/rubato-0.16.2/examples/analyze_result.py",
+      "bytes": 1584,
+      "sha256": "9E554A574251CDD87BC3D8F962665D1086A363C6FA0657758BF0A33DD9C3C5C7"
+    },
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/cargo-home/registry/src/index.crates.io-1949cf8c6b5b557f/rubato-0.16.2/examples/fastfixedin_ramp64.rs",
+      "bytes": 5622,
+      "sha256": "F6EE37C9791DC1B85A5197BA3A3234D0527546242E34085C04BD9F11829F6845"
+    },
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/cargo-home/registry/src/index.crates.io-1949cf8c6b5b557f/rubato-0.16.2/examples/fixedout_ramp64.rs",
+      "bytes": 6117,
+      "sha256": "85A27A4565C1C450F909D1E5E557E4B09388B70709C9AF62F249A514762999FB"
+    },
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/cargo-home/registry/src/index.crates.io-1949cf8c6b5b557f/rubato-0.16.2/examples/makemultitone.py",
+      "bytes": 651,
+      "sha256": "A6B4FE70DB821725B4150D7EDA86CBE81B5679C9234C27F157392196115898C3"
+    },
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/cargo-home/registry/src/index.crates.io-1949cf8c6b5b557f/rubato-0.16.2/examples/makesineraw.py",
+      "bytes": 435,
+      "sha256": "E0103B2C1243664C6BFEF0A33B4B0CA81859091AD602F2DCE0AE886B524B1594"
+    },
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/cargo-home/registry/src/index.crates.io-1949cf8c6b5b557f/rubato-0.16.2/examples/makespike.py",
+      "bytes": 165,
+      "sha256": "B23F93AFD2589A832E5274D8794D8C68075FBA7FD445CE2CCCDD3D1348C71AB0"
+    },
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/cargo-home/registry/src/index.crates.io-1949cf8c6b5b557f/rubato-0.16.2/examples/process_f64.rs",
+      "bytes": 8754,
+      "sha256": "EE1D401A99C0D7A54DC953361CAE4F8085976557A0DB613DAA7924B269F23F93"
+    },
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/cargo-home/registry/src/index.crates.io-1949cf8c6b5b557f/rubato-0.16.2/LICENSE.txt",
+      "bytes": 1057,
+      "sha256": "36DBD32F27ADB0D2477B3D3F6ECBDE9CA9AD8D72E24766BEBE3EA631D235A7EF"
+    },
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/cargo-home/registry/src/index.crates.io-1949cf8c6b5b557f/rubato-0.16.2/README.md",
+      "bytes": 12783,
+      "sha256": "1196CC47E13F04372EBC683466F4800A543D751595ED3575916738DF3B4FD3A9"
+    },
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/cargo-home/registry/src/index.crates.io-1949cf8c6b5b557f/rubato-0.16.2/src/asynchro_fast.rs",
+      "bytes": 46295,
+      "sha256": "B8CA04639BAA4FD2959A2FE9ACFEDF225C34E007C03B031CF84B77CB9F11C538"
+    },
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/cargo-home/registry/src/index.crates.io-1949cf8c6b5b557f/rubato-0.16.2/src/asynchro_sinc.rs",
+      "bytes": 55540,
+      "sha256": "C82270F2E777B480764EC9CBBEB523D815EFE023833269A2FAC693D896442C25"
+    },
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/cargo-home/registry/src/index.crates.io-1949cf8c6b5b557f/rubato-0.16.2/src/error.rs",
+      "bytes": 7994,
+      "sha256": "CC09F7196DF1F30A2E4463D17DA7F20EA1A1912142CCFFBE57541103D8E6AE37"
+    },
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/cargo-home/registry/src/index.crates.io-1949cf8c6b5b557f/rubato-0.16.2/src/interpolation.rs",
+      "bytes": 3984,
+      "sha256": "0EC6F9C56365C814F71C4DDDA46B78315C4D508C39B161603DAE59B562FC544B"
+    },
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/cargo-home/registry/src/index.crates.io-1949cf8c6b5b557f/rubato-0.16.2/src/lib.rs",
+      "bytes": 29554,
+      "sha256": "3C024EAB3A63DC401249837E20D4BAEE910F63007E31FA32B03B50CF003B4BB1"
+    },
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/cargo-home/registry/src/index.crates.io-1949cf8c6b5b557f/rubato-0.16.2/src/sample.rs",
+      "bytes": 2888,
+      "sha256": "2E2C15C112680E52B2CEA9509B31736CEFF2FF6D90C1D64A3572866F7BCBF7F8"
+    },
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/cargo-home/registry/src/index.crates.io-1949cf8c6b5b557f/rubato-0.16.2/src/sinc.rs",
+      "bytes": 1691,
+      "sha256": "BB8423FDDEA4D4085F142ADAC3ACC5801B77B4BFB679AE631FCA583B1199397A"
+    },
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/cargo-home/registry/src/index.crates.io-1949cf8c6b5b557f/rubato-0.16.2/src/sinc_interpolator/mod.rs",
+      "bytes": 6445,
+      "sha256": "2F240423D408DB5E65AE14F3FC8DD25D42584FC70C5F21684509C937DAEDCC12"
+    },
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/cargo-home/registry/src/index.crates.io-1949cf8c6b5b557f/rubato-0.16.2/src/sinc_interpolator/sinc_interpolator_avx.rs",
+      "bytes": 9373,
+      "sha256": "612B674773B683A9CAEF45A0B89AAA63575391049C2218BD2F2FE43A1E19F60F"
+    },
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/cargo-home/registry/src/index.crates.io-1949cf8c6b5b557f/rubato-0.16.2/src/sinc_interpolator/sinc_interpolator_neon.rs",
+      "bytes": 9145,
+      "sha256": "11E3BCA74F74ED9D10ECEA884638FA50814247014250A19E42CB0CE74BCBABFF"
+    },
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/cargo-home/registry/src/index.crates.io-1949cf8c6b5b557f/rubato-0.16.2/src/sinc_interpolator/sinc_interpolator_sse.rs",
+      "bytes": 9339,
+      "sha256": "4DE579F61456E283D7EE82F651BFC4A0C52D455282987CE87A8F463039CF577C"
+    },
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/cargo-home/registry/src/index.crates.io-1949cf8c6b5b557f/rubato-0.16.2/src/synchro.rs",
+      "bytes": 37766,
+      "sha256": "701FB07C0FF574489CBEA6AFE10F3F38FA6AEFE34B5BC5A9C7984343E3D28304"
+    },
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/cargo-home/registry/src/index.crates.io-1949cf8c6b5b557f/rubato-0.16.2/src/windows.rs",
+      "bytes": 8253,
+      "sha256": "5D19DE6584724080EE34AC087C01986955D1B710FD3345AC96B821A11B82086B"
+    },
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/cargo-home/registry/src/index.crates.io-1949cf8c6b5b557f/rubato-0.16.2/utils/cutoff_check_cubic.py",
+      "bytes": 2534,
+      "sha256": "9C632E7EC549192B3ACFCE88F9A1E99A20A46B033B448DFAD73D79309634BA43"
+    },
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/cargo-home/registry/src/index.crates.io-1949cf8c6b5b557f/rubato-0.16.2/utils/cutoff_fit_cubic.py",
+      "bytes": 5392,
+      "sha256": "AE1BF73BD2E37002D419A06DE0CD9F65B3A8E0C8B471ED17467B007F9EB8297C"
+    }
+  ],
+  "patched_files": [
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/vendor/rubato-0.16.2/.cargo-ok",
+      "bytes": 7,
+      "sha256": "AFBF9D0F3560B0FD7795E81C42A0A79EE6B6FC67E064F77826AEE642CAD28D91"
+    },
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/vendor/rubato-0.16.2/.cargo_vcs_info.json",
+      "bytes": 94,
+      "sha256": "C8ED4FD551A6718C9B26734AB24AD39797219710731D9C9C94544D908D5133FB"
+    },
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/vendor/rubato-0.16.2/.github/workflows/ci_test.yml",
+      "bytes": 2249,
+      "sha256": "998FEEF5EF9AD2B7C732D74986CFE706D18B5A86AD5294BE123B2E1574E9BABD"
+    },
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/vendor/rubato-0.16.2/.github/workflows/publish.yml",
+      "bytes": 501,
+      "sha256": "15BAAE0D8F9A6DF0E706ABAE27AB54028ACA7BFB7C0C86D3AF0AEF26A6168A70"
+    },
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/vendor/rubato-0.16.2/.gitignore",
+      "bytes": 25,
+      "sha256": "5A2F4CEA92DF799195DC62F2FDD6A3E6503DA3DEE4126E3C19F06662C5D43DC1"
+    },
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/vendor/rubato-0.16.2/benches/resamplers.rs",
+      "bytes": 11738,
+      "sha256": "4722C0FA76B077E3F6DD6C35C3704E9CBCC75EC7826D7509B07F72DAA489731E"
+    },
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/vendor/rubato-0.16.2/Cargo.lock",
+      "bytes": 27460,
+      "sha256": "843B49E2852B1A51A07B0241FC0C81EEA617B2319F48FF5BFB0DA4D2D42A6608"
+    },
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/vendor/rubato-0.16.2/Cargo.toml",
+      "bytes": 2015,
+      "sha256": "7FA80D64BD33E3BE0F27A3347D973F304B78EC6F8B1590298E6E31539F0C49BC"
+    },
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/vendor/rubato-0.16.2/Cargo.toml.orig",
+      "bytes": 1014,
+      "sha256": "97CB52DC7E56330117408B910A246CDF9CE663BAD64DBFF6A967C175B703DE24"
+    },
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/vendor/rubato-0.16.2/examples/analyze_result.py",
+      "bytes": 1584,
+      "sha256": "9E554A574251CDD87BC3D8F962665D1086A363C6FA0657758BF0A33DD9C3C5C7"
+    },
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/vendor/rubato-0.16.2/examples/fastfixedin_ramp64.rs",
+      "bytes": 5622,
+      "sha256": "F6EE37C9791DC1B85A5197BA3A3234D0527546242E34085C04BD9F11829F6845"
+    },
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/vendor/rubato-0.16.2/examples/fixedout_ramp64.rs",
+      "bytes": 6117,
+      "sha256": "85A27A4565C1C450F909D1E5E557E4B09388B70709C9AF62F249A514762999FB"
+    },
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/vendor/rubato-0.16.2/examples/makemultitone.py",
+      "bytes": 651,
+      "sha256": "A6B4FE70DB821725B4150D7EDA86CBE81B5679C9234C27F157392196115898C3"
+    },
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/vendor/rubato-0.16.2/examples/makesineraw.py",
+      "bytes": 435,
+      "sha256": "E0103B2C1243664C6BFEF0A33B4B0CA81859091AD602F2DCE0AE886B524B1594"
+    },
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/vendor/rubato-0.16.2/examples/makespike.py",
+      "bytes": 165,
+      "sha256": "B23F93AFD2589A832E5274D8794D8C68075FBA7FD445CE2CCCDD3D1348C71AB0"
+    },
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/vendor/rubato-0.16.2/examples/process_f64.rs",
+      "bytes": 8754,
+      "sha256": "EE1D401A99C0D7A54DC953361CAE4F8085976557A0DB613DAA7924B269F23F93"
+    },
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/vendor/rubato-0.16.2/LICENSE.txt",
+      "bytes": 1057,
+      "sha256": "36DBD32F27ADB0D2477B3D3F6ECBDE9CA9AD8D72E24766BEBE3EA631D235A7EF"
+    },
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/vendor/rubato-0.16.2/README.md",
+      "bytes": 12783,
+      "sha256": "1196CC47E13F04372EBC683466F4800A543D751595ED3575916738DF3B4FD3A9"
+    },
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/vendor/rubato-0.16.2/src/asynchro_fast.rs",
+      "bytes": 46295,
+      "sha256": "B8CA04639BAA4FD2959A2FE9ACFEDF225C34E007C03B031CF84B77CB9F11C538"
+    },
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/vendor/rubato-0.16.2/src/asynchro_sinc.rs",
+      "bytes": 58615,
+      "sha256": "FCA3A5EDB707DC3CFEB2962C2F13E2977E62F8240FAFC05E8C227E52A19DC49F"
+    },
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/vendor/rubato-0.16.2/src/error.rs",
+      "bytes": 8395,
+      "sha256": "8A545B1D55092962C9DF348F57D1C2B114AC4B2299C2B938DC78787E60768B68"
+    },
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/vendor/rubato-0.16.2/src/fixed_grid.rs",
+      "bytes": 4594,
+      "sha256": "04EC16D0659E141D137C9CAA9E5FB2DF39D2E4BDB72279354CFE2A84206819C5"
+    },
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/vendor/rubato-0.16.2/src/interpolation.rs",
+      "bytes": 3984,
+      "sha256": "0EC6F9C56365C814F71C4DDDA46B78315C4D508C39B161603DAE59B562FC544B"
+    },
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/vendor/rubato-0.16.2/src/lib.rs",
+      "bytes": 30304,
+      "sha256": "03DD745684B9E66C352F71F028D2AB9529A955AF2A3F2BC016C6535D22CB6802"
+    },
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/vendor/rubato-0.16.2/src/sample.rs",
+      "bytes": 2888,
+      "sha256": "2E2C15C112680E52B2CEA9509B31736CEFF2FF6D90C1D64A3572866F7BCBF7F8"
+    },
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/vendor/rubato-0.16.2/src/sinc.rs",
+      "bytes": 1805,
+      "sha256": "5A25E79D614C0CE8403C47FF37403FD76949E72273F9C87D813E9C669DD39F08"
+    },
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/vendor/rubato-0.16.2/src/sinc_interpolator/mod.rs",
+      "bytes": 6655,
+      "sha256": "11D9B61E975B2D4FAB1F9D18F64E13111DA7427BE4C1A1C045D2ADF555B9737B"
+    },
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/vendor/rubato-0.16.2/src/sinc_interpolator/sinc_interpolator_avx.rs",
+      "bytes": 9658,
+      "sha256": "5649CE260406094695BC69CE039DA064026734307CA12AA7378565DD71E1DBD2"
+    },
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/vendor/rubato-0.16.2/src/sinc_interpolator/sinc_interpolator_neon.rs",
+      "bytes": 9418,
+      "sha256": "C47EF1FD5546183306EBC3F0CC3EAD739E79903214B9929C7E36A5A1371BD9CA"
+    },
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/vendor/rubato-0.16.2/src/sinc_interpolator/sinc_interpolator_sse.rs",
+      "bytes": 9620,
+      "sha256": "97EDD9A48031519E792F76D22A877F8156EC6EB74FFC8E2FEA2C3245CB4A23FB"
+    },
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/vendor/rubato-0.16.2/src/synchro.rs",
+      "bytes": 37766,
+      "sha256": "701FB07C0FF574489CBEA6AFE10F3F38FA6AEFE34B5BC5A9C7984343E3D28304"
+    },
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/vendor/rubato-0.16.2/src/windows.rs",
+      "bytes": 8253,
+      "sha256": "5D19DE6584724080EE34AC087C01986955D1B710FD3345AC96B821A11B82086B"
+    },
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/vendor/rubato-0.16.2/utils/cutoff_check_cubic.py",
+      "bytes": 2534,
+      "sha256": "9C632E7EC549192B3ACFCE88F9A1E99A20A46B033B448DFAD73D79309634BA43"
+    },
+    {
+      "path": "dev/research/decoder-resampler-qualification-20261018-r2/vendor/rubato-0.16.2/utils/cutoff_fit_cubic.py",
+      "bytes": 5392,
+      "sha256": "AE1BF73BD2E37002D419A06DE0CD9F65B3A8E0C8B471ED17467B007F9EB8297C"
+    }
+  ],
+  "license_unchanged": true,
+  "changes": [
+    {
+      "path": "src/asynchro_sinc.rs",
+      "original": {
+        "path": "dev/research/decoder-resampler-qualification-20261018-r2/cargo-home/registry/src/index.crates.io-1949cf8c6b5b557f/rubato-0.16.2/src/asynchro_sinc.rs",
+        "bytes": 55540,
+        "sha256": "C82270F2E777B480764EC9CBBEB523D815EFE023833269A2FAC693D896442C25"
+      },
+      "patched": {
+        "path": "dev/research/decoder-resampler-qualification-20261018-r2/vendor/rubato-0.16.2/src/asynchro_sinc.rs",
+        "bytes": 58615,
+        "sha256": "FCA3A5EDB707DC3CFEB2962C2F13E2977E62F8240FAFC05E8C227E52A19DC49F"
+      },
+      "added_lines": 82,
+      "removed_lines": 4,
+      "patch_reconstruction_matches": true
+    },
+    {
+      "path": "src/error.rs",
+      "original": {
+        "path": "dev/research/decoder-resampler-qualification-20261018-r2/cargo-home/registry/src/index.crates.io-1949cf8c6b5b557f/rubato-0.16.2/src/error.rs",
+        "bytes": 7994,
+        "sha256": "CC09F7196DF1F30A2E4463D17DA7F20EA1A1912142CCFFBE57541103D8E6AE37"
+      },
+      "patched": {
+        "path": "dev/research/decoder-resampler-qualification-20261018-r2/vendor/rubato-0.16.2/src/error.rs",
+        "bytes": 8395,
+        "sha256": "8A545B1D55092962C9DF348F57D1C2B114AC4B2299C2B938DC78787E60768B68"
+      },
+      "added_lines": 3,
+      "removed_lines": 0,
+      "patch_reconstruction_matches": true
+    },
+    {
+      "path": "src/fixed_grid.rs",
+      "original": null,
+      "patched": {
+        "path": "dev/research/decoder-resampler-qualification-20261018-r2/vendor/rubato-0.16.2/src/fixed_grid.rs",
+        "bytes": 4594,
+        "sha256": "04EC16D0659E141D137C9CAA9E5FB2DF39D2E4BDB72279354CFE2A84206819C5"
+      },
+      "added_lines": 143,
+      "removed_lines": 0,
+      "patch_reconstruction_matches": true
+    },
+    {
+      "path": "src/lib.rs",
+      "original": {
+        "path": "dev/research/decoder-resampler-qualification-20261018-r2/cargo-home/registry/src/index.crates.io-1949cf8c6b5b557f/rubato-0.16.2/src/lib.rs",
+        "bytes": 29554,
+        "sha256": "3C024EAB3A63DC401249837E20D4BAEE910F63007E31FA32B03B50CF003B4BB1"
+      },
+      "patched": {
+        "path": "dev/research/decoder-resampler-qualification-20261018-r2/vendor/rubato-0.16.2/src/lib.rs",
+        "bytes": 30304,
+        "sha256": "03DD745684B9E66C352F71F028D2AB9529A955AF2A3F2BC016C6535D22CB6802"
+      },
+      "added_lines": 1,
+      "removed_lines": 0,
+      "patch_reconstruction_matches": true
+    },
+    {
+      "path": "src/sinc.rs",
+      "original": {
+        "path": "dev/research/decoder-resampler-qualification-20261018-r2/cargo-home/registry/src/index.crates.io-1949cf8c6b5b557f/rubato-0.16.2/src/sinc.rs",
+        "bytes": 1691,
+        "sha256": "BB8423FDDEA4D4085F142ADAC3ACC5801B77B4BFB679AE631FCA583B1199397A"
+      },
+      "patched": {
+        "path": "dev/research/decoder-resampler-qualification-20261018-r2/vendor/rubato-0.16.2/src/sinc.rs",
+        "bytes": 1805,
+        "sha256": "5A25E79D614C0CE8403C47FF37403FD76949E72273F9C87D813E9C669DD39F08"
+      },
+      "added_lines": 16,
+      "removed_lines": 18,
+      "patch_reconstruction_matches": true
+    },
+    {
+      "path": "src/sinc_interpolator/mod.rs",
+      "original": {
+        "path": "dev/research/decoder-resampler-qualification-20261018-r2/cargo-home/registry/src/index.crates.io-1949cf8c6b5b557f/rubato-0.16.2/src/sinc_interpolator/mod.rs",
+        "bytes": 6445,
+        "sha256": "2F240423D408DB5E65AE14F3FC8DD25D42584FC70C5F21684509C937DAEDCC12"
+      },
+      "patched": {
+        "path": "dev/research/decoder-resampler-qualification-20261018-r2/vendor/rubato-0.16.2/src/sinc_interpolator/mod.rs",
+        "bytes": 6655,
+        "sha256": "11D9B61E975B2D4FAB1F9D18F64E13111DA7427BE4C1A1C045D2ADF555B9737B"
+      },
+      "added_lines": 1,
+      "removed_lines": 1,
+      "patch_reconstruction_matches": true
+    },
+    {
+      "path": "src/sinc_interpolator/sinc_interpolator_avx.rs",
+      "original": {
+        "path": "dev/research/decoder-resampler-qualification-20261018-r2/cargo-home/registry/src/index.crates.io-1949cf8c6b5b557f/rubato-0.16.2/src/sinc_interpolator/sinc_interpolator_avx.rs",
+        "bytes": 9373,
+        "sha256": "612B674773B683A9CAEF45A0B89AAA63575391049C2218BD2F2FE43A1E19F60F"
+      },
+      "patched": {
+        "path": "dev/research/decoder-resampler-qualification-20261018-r2/vendor/rubato-0.16.2/src/sinc_interpolator/sinc_interpolator_avx.rs",
+        "bytes": 9658,
+        "sha256": "5649CE260406094695BC69CE039DA064026734307CA12AA7378565DD71E1DBD2"
+      },
+      "added_lines": 1,
+      "removed_lines": 1,
+      "patch_reconstruction_matches": true
+    },
+    {
+      "path": "src/sinc_interpolator/sinc_interpolator_neon.rs",
+      "original": {
+        "path": "dev/research/decoder-resampler-qualification-20261018-r2/cargo-home/registry/src/index.crates.io-1949cf8c6b5b557f/rubato-0.16.2/src/sinc_interpolator/sinc_interpolator_neon.rs",
+        "bytes": 9145,
+        "sha256": "11E3BCA74F74ED9D10ECEA884638FA50814247014250A19E42CB0CE74BCBABFF"
+      },
+      "patched": {
+        "path": "dev/research/decoder-resampler-qualification-20261018-r2/vendor/rubato-0.16.2/src/sinc_interpolator/sinc_interpolator_neon.rs",
+        "bytes": 9418,
+        "sha256": "C47EF1FD5546183306EBC3F0CC3EAD739E79903214B9929C7E36A5A1371BD9CA"
+      },
+      "added_lines": 1,
+      "removed_lines": 1,
+      "patch_reconstruction_matches": true
+    },
+    {
+      "path": "src/sinc_interpolator/sinc_interpolator_sse.rs",
+      "original": {
+        "path": "dev/research/decoder-resampler-qualification-20261018-r2/cargo-home/registry/src/index.crates.io-1949cf8c6b5b557f/rubato-0.16.2/src/sinc_interpolator/sinc_interpolator_sse.rs",
+        "bytes": 9339,
+        "sha256": "4DE579F61456E283D7EE82F651BFC4A0C52D455282987CE87A8F463039CF577C"
+      },
+      "patched": {
+        "path": "dev/research/decoder-resampler-qualification-20261018-r2/vendor/rubato-0.16.2/src/sinc_interpolator/sinc_interpolator_sse.rs",
+        "bytes": 9620,
+        "sha256": "97EDD9A48031519E792F76D22A877F8156EC6EB74FFC8E2FEA2C3245CB4A23FB"
+      },
+      "added_lines": 1,
+      "removed_lines": 1,
+      "patch_reconstruction_matches": true
+    }
+  ],
+  "patch": {
+    "path": "dev/artifacts/decoder-resampler-qualification-20261018-r2/vendor.patch",
+    "bytes": 15437,
+    "sha256": "FFC44AAF1D19AF9DC03696D14A7ED4D7767C40E3A6EEDFB59BE143C1110DD5BA"
+  }
+}

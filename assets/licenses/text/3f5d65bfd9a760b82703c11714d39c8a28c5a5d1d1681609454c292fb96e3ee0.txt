@@ -1,0 +1,1 @@
+/* GPL-3.0-only. Standalone disabled primitive; no ordinary dispatch. */

@@ -1,0 +1,41 @@
+import { FocusPolicy, PointerFocusScope } from "focus_policy.slint";
+import { UiColors } from "workspace.slint";
+export struct ValueIntent { row:int, field:string, ordinal:int, scope:string, display:string }
+export component MetadataValue inherits Rectangle {
+    in property <bool> enabled:true;
+    in property <string> text;
+    in property <bool> linked;
+    in property <bool> reveal-on-pointer-focus: true;
+    in property <ValueIntent> intent;
+    callback activated(ValueIntent);
+    callback focused;
+    out property <length> natural-width: label.preferred-width;
+    private property <ValueIntent> pressed;
+    private property <bool> armed;
+    height: label.preferred-height;
+    accessible-role:none;
+    if root.linked:Rectangle {width:parent.width;height:parent.height;accessible-role:button;accessible-label:root.text;accessible-enabled:root.enabled;
+        accessible-action-default=>{if root.enabled {keys.focus();root.activated(root.intent);}}
+    }
+    if !root.linked:Rectangle {width:parent.width;height:parent.height;accessible-role:AccessibleRole.text;accessible-label:root.text;}
+    border-width: keys.has-focus && FocusPolicy.keyboard-focus-visible ? 2px : 0px;
+    border-color: UiColors.focus;
+    label := Text { accessible-role:none;width:parent.width; height:parent.height; text:root.text; color:root.linked ? UiColors.focus : UiColors.primary; overflow:elide; vertical-alignment:center; }
+    keys := PointerFocusScope {
+        focus-width: root.width; focus-height: root.height;
+        focus-changed-event=>{if self.has-focus {root.focused();}} enabled:root.linked && root.enabled; focus-on-tab-navigation:root.linked;
+        key-pressed(event)=>{if event.text==Key.Return || event.text==Key.Space {root.activated(root.intent);return accept;}reject}
+    }
+    touch := TouchArea { enabled:root.linked && root.enabled; mouse-cursor:pointer;
+        pointer-event(event)=>{if event.kind==PointerEventKind.down && event.button==PointerEventButton.left {root.pressed=root.intent;root.armed=true;}else if event.kind==PointerEventKind.cancel {root.armed=false;}}
+        clicked => {
+            if root.armed && root.pressed == root.intent {
+                let intent = root.pressed;
+                if root.reveal-on-pointer-focus { keys.focus(); }
+                else { keys.focus-at-pointer(touch.mouse-x, touch.mouse-y); }
+                root.activated(intent);
+            }
+            root.armed = false;
+        }
+    }
+}

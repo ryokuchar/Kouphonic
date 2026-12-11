@@ -1,0 +1,17 @@
+[package]
+name = "kouphonic-pcm-core"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+license = "GPL-3.0-only"
+publish = false
+autotests = false
+
+[lib]
+path = "src/lib.rs"
+
+[[test]]
+name = "pcm_core"
+path = "../../dev/tests/pcm_core.rs"
+
+[workspace]

@@ -1,0 +1,402 @@
+import { AnimatedComboBox as ComboBox } from "animated_combo.slint";
+// GPL-3.0-only. One overall vertical scroll; bounded repeaters, no nested point list.
+import { VerticalBox, HorizontalBox, CheckBox } from "std-widgets.slint";
+import { UiColors, Typography } from "workspace.slint";
+import { PopupBody, PopupCloseFooter, PopupKeys, PopupLayout } from "popup_style.slint";
+import { AdaptiveButton } from "adaptive_button.slint";
+import { EqScalar, EqNumber } from "eq_controls.slint";
+import { EqIconButton } from "eq_icon_button.slint";
+import { TableCheckFace } from "table_primitives.slint";
+
+export struct EqPointRow {
+    id: string, frequency: string, gain: string, q: string,
+    x: float, y: float, selected: bool, overlap: int, reason: string,
+    frequency-invalid: bool, gain-invalid: bool, q-invalid: bool,
+    frequency-edit-available: bool, gain-edit-available: bool, q-edit-available: bool,
+}
+export struct EqScalarView { text: string, scalar: float, position: float, minimum: float, maximum: float, step: float, invalid: bool, interactive: bool, edit-available: bool }
+export struct EqGraphTick { label: string, y: float }
+
+component EqLabel inherits Text { min-width: 0px; height: self.preferred-height; wrap: word-wrap; color: UiColors.secondary; }
+
+// Fluent CheckBox writes checked before toggled. Keep the independent selected
+// input authoritative after every user write and owner/model publication.
+export component EqPointCheckBox inherits CheckBox {
+    in property <bool> selected;
+    callback selection-requested;
+    checked: root.selected;
+    function hydrate() { root.checked = root.selected; }
+    init => { root.hydrate(); }
+    changed selected => { root.hydrate(); }
+    changed enabled => { root.hydrate(); }
+    toggled => { root.selection-requested(); root.hydrate(); }
+}
+
+export component EqPanel inherits Rectangle {
+    in property <bool> available;
+    in property <bool> presented: true;
+    in property <bool> pending;
+    // Scalar persistence keeps the editor live; only structural/uncertain
+    // operations block controls. Pending remains truthful status, not styling.
+    private property <bool> controls-ready: root.presented && root.available && root.scalars.length > 0 && root.scalars[0].interactive;
+    in property <[string]> profile-names;
+    in property <[string]> profile-ids;
+    in property <int> profile-index;
+    in property <bool> eq-enabled;
+    in property <bool> processing-bypassed;
+    in property <bool> processing-edit-available;
+    in property <string> processing-status;
+    callback processing-bypass-requested(bool);
+    in property <int> mode-index: 4;
+    in property <int> target-index;
+    in property <bool> suppression;
+    in property <string> status;
+    in property <string> effective-status;
+    in property <string> gain-status;
+    in property <string> notice;
+    in property <string> graph-status;
+    in property <string> selected-id;
+    in property <[EqPointRow]> points;
+    in property <[EqScalarView]> scalars;
+    in property <int> dialog;
+    in property <bool> draft;
+    in property <bool> graph-draft;
+    in property <bool> readback-available;
+    callback retry-readback;
+    in property <float> nyquist-x: 1;
+    in property <string> composite-path;
+    in property <string> disabled-preview-path;
+    in property <string> selected-path;
+    in property <string> actual-path;
+    in property <float> zero-y: 0.5;
+    in property <[EqGraphTick]> graph-ticks;
+    callback action(int,string);
+    callback select-point(string,bool);
+    callback graph-hit(float,float,float);
+    callback begin(string,int) -> string;
+    callback edit(string,string);
+    callback move(string,float);
+    callback increment(string,int);
+    callback wheel(string,int);
+    callback set-scalar(string,float);
+    callback finish(string,bool);
+    callback cancel(string);
+    callback close;
+    out property <int> point-count: root.points.length;
+    out property <length> content-height: content.preferred-height;
+    out property <length> viewport-height: scroll.visible-height;
+    out property <length> content-width: scroll.content-width;
+    out property <bool> single-scroll: true;
+    out property <int> profile-control-index: -1;
+    out property <int> profile-action-focused: edit-profile.has-focus ? 1 : delete-profile.has-focus ? 2 : new-profile.has-focus ? 3 : 0;
+    out property <string> profile-control-value;
+    public function focus-first() { if root.presented { keys.focus(); } }
+    changed readback-available => {
+        // Retire the focused recovery action through a visible owner before
+        // native traversal discards the now-hidden focus item and its trap.
+        if !root.readback-available && readback.has-focus && close-equalizer.enabled {
+            close-equalizer.focus();
+        }
+    }
+    function focus-entry() {
+        if processing-bypass.enabled { root.focus-processing(); }
+        else if profile.enabled { root.reveal-area(profile.absolute-position.y,profile.height); profile.focus(); }
+        else if readback.enabled { root.reveal-area(readback.absolute-position.y,readback.height); readback.focus(); }
+        else { close-equalizer.focus(); }
+    }
+    public function focus-processing() { if processing-bypass.enabled { root.reveal-area(processing-bypass.absolute-position.y,processing-bypass.height); processing-bypass.focus(); } }
+    out property <bool> processing-checkbox-checked: processing-bypass.checked;
+    out property <bool> processing-checkbox-focused: processing-bypass.has-focus;
+    private property <bool> reveal-graph-request;
+    public function show-graph() { root.reveal-graph-request = !root.reveal-graph-request; }
+    public function focus-profile-action(kind: int) {
+        if kind == 1 && edit-profile.enabled { edit-profile.focus-button(); }
+        else if kind == 2 && delete-profile.enabled { delete-profile.focus-button(); }
+        else if kind == 3 && new-profile.enabled { new-profile.focus-button(); }
+        else { root.focus-first(); }
+    }
+    // Measure the normal editor so inline validation leaves the checkbox size stable.
+    private property <length> point-control-height: point-number-metric.preferred-height;
+    private property <length> point-action-width: min(root.point-control-height,point-table.width / 6);
+    private property <length> point-column-gap: 6px;
+    private property <length> number-column: max(0px,(point-table.width - root.point-action-width * 2 - root.point-column-gap * 4) / 3);
+    private property <length> point-first-column: root.point-action-width + root.point-column-gap;
+    private property <length> point-column-step: root.number-column + root.point-column-gap;
+    out property <length> plot-x: plot.absolute-position.x;
+    out property <length> plot-y: plot.absolute-position.y;
+    out property <length> plot-width: plot.width;
+    out property <length> plot-height: plot.height;
+    out property <length> graph-readable-surface-width: graph.single-row-plot-width + graph.gutter + 8px + 2 * PopupLayout.side-padding + 16px;
+    out property <length> db-label-right: graph.absolute-position.x + graph.gutter - 8px;
+    out property <length> table-number-width: root.number-column;
+    out property <length> actions-width: close-equalizer.natural-width;
+    // Size status rows from the rendered font, independent of their current text.
+    graph-status-metric := Text {
+        visible: false; accessible-role: none; text: "Ag\nAg\nAg\nAg";
+    }
+    status-line := Text { visible: false; accessible-role: none; text: "Ag"; }
+    add-point-metric := Text { visible: false; accessible-role: none; text: "Add point"; }
+    point-number-metric := EqNumber { visible: false; enabled: false; accessible-role: none; }
+    graph-heading-metric := Text {
+        visible: false; accessible-role: none; wrap: word-wrap;
+        width: graph-heading.width;
+        text: "EQ response · Saved EQ (disabled)";
+    }
+
+    public function reveal(y: length) {
+        root.reveal-area(y,48px);
+    }
+    public function reveal-area(y: length, extent: length) {
+        scroll.reveal(y,extent);
+    }
+    forward-focus: keys;
+    keys := PopupKeys {
+        width: parent.width; height: parent.height;
+        interactive: root.presented;
+        dismiss => { root.close(); }
+        handle-key(event) => {
+            if event.text == Key.Tab && !event.modifiers.control && !event.modifiers.alt && !event.modifiers.meta {
+                // The opening container and the recovery/Close-only states are
+                // real traversal boundaries too. Never focus a disabled profile.
+                if !event.modifiers.shift && (keys.has-focus || close-equalizer.has-focus) { root.focus-entry(); return accept; }
+                if event.modifiers.shift && (keys.has-focus || processing-bypass.has-focus || (!processing-bypass.enabled && profile.has-focus) || (!profile.enabled && readback.has-focus) || (!profile.enabled && !readback.visible && close-equalizer.has-focus)) { close-equalizer.focus(); return accept; }
+            }
+            reject
+        }
+        scroll := PopupBody {
+            enabled: root.presented;
+            width: parent.width; bottom: close-equalizer.y;
+
+            body-height: content.preferred-height;
+            content := VerticalBox {
+                y: scroll.body-y;
+                width: scroll.visible-width; height: self.preferred-height;
+                min-width: 0px; padding: PopupLayout.side-padding;
+                padding-top: PopupLayout.top-padding; padding-bottom: 0px; spacing: 10px;
+                Text { min-width: 0px; height: self.preferred-height; wrap: word-wrap; text: "Equalizer and ReplayGain"; color: UiColors.primary; font-size: Typography.large; }
+                processing-bypass := EqPointCheckBox {
+                    text: "Disable all optional EQ and ReplayGain processing";
+                    accessible-label: "Disable all optional EQ and ReplayGain processing";
+                    selected: root.processing-bypassed;
+                    enabled: root.controls-ready && root.processing-edit-available;
+                    selection-requested => { root.processing-bypass-requested(!root.processing-bypassed); }
+                    changed has-focus => { if self.has-focus { root.reveal(self.absolute-position.y); } }
+                }
+                EqLabel { text: "Bypasses EQ, ReplayGain, both profile preamps and boost suppression. Profiles are preserved. Decoder-required gain and the app's volume and mute still apply."; }
+                VerticalBox {
+                    min-width: 0px; padding: 0px; spacing: 10px;
+                    EqLabel { text: "Profile"; }
+                    HorizontalBox {
+                        min-width: 0px; padding: 0px; spacing: 6px;
+                        profile := ComboBox {
+                        // ComboBox mutates index/value during model initialization.
+                        // Keep independent owner bindings so those writes cannot
+                        // detach synchronization with the durable saved profile.
+                        property <int> saved-index: root.profile-index;
+                        property <string> saved-value: root.profile-names[self.saved-index];
+                        function hydrate() {
+                            self.current-index = self.saved-index;
+                            self.current-value = self.saved-value;
+                        }
+                        min-width: 0px; model: root.profile-names;
+                        page-scroll-y <=> scroll.content-y; page-scroll-min: min(0px,scroll.visible-height - scroll.content-height);
+                        current-index: self.saved-index; current-value: self.saved-value;
+                        accessible-label: "EQ profile"; enabled: root.controls-ready;
+                        // The pinned ComboBox's popup rows expose selection
+                        // state but no accessible Click action. Provide the
+                        // standard value action on the combo itself; hydration
+                        // stays separate from user intent and durable success.
+                        accessible-action-set-value(value) => {
+                            if self.enabled { root.action(14,value); }
+                            self.hydrate();
+                        }
+                        init => { self.hydrate(); root.profile-control-index = self.current-index; root.profile-control-value = self.current-value; }
+                        changed saved-index => { self.hydrate(); }
+                        changed saved-value => { self.hydrate(); }
+                        changed enabled => { self.hydrate(); }
+                        changed current-index => { root.profile-control-index = self.current-index; root.profile-control-value = self.current-value; }
+                        changed current-value => { root.profile-control-index = self.current-index; root.profile-control-value = self.current-value; }
+                        selected(value) => { root.action(0,root.profile-ids[self.current-index]); self.hydrate(); }
+                        changed has-focus => { if self.has-focus { root.reveal(self.absolute-position.y); } }
+                        }
+                        edit-profile := EqIconButton { height: profile.height; glyph: "\u{e70f}"; label: "Edit profile"; repeat-activation: false; enabled: root.controls-ready; clicked => { root.action(1,""); } changed has-focus => { if self.has-focus { root.reveal-area(self.absolute-position.y,self.height); } } }
+                        delete-profile := EqIconButton { height: profile.height; glyph: "\u{e74d}"; label: "Delete profile"; repeat-activation: false; enabled: root.controls-ready && root.profile-names.length > 1; clicked => { root.action(2,""); } changed has-focus => { if self.has-focus { root.reveal-area(self.absolute-position.y,self.height); } } }
+                        new-profile := EqIconButton { height: profile.height; glyph: "\u{e710}"; label: "New profile"; repeat-activation: false; enabled: root.controls-ready && root.profile-names.length < 8; clicked => { root.action(3,""); } changed has-focus => { if self.has-focus { root.reveal-area(self.absolute-position.y,self.height); } } }
+                    }
+                    CheckBox { text: "Enable EQ for this profile"; checked: root.eq-enabled; enabled: root.controls-ready; toggled => { root.action(4,self.checked ? "true" : "false"); } }
+                    EqLabel { text: "ReplayGain"; }
+                    ComboBox { min-width: 0px; accessible-label: "ReplayGain mode"; model: ["Track", "Album", "Track fallback Album", "Album fallback Track", "Disabled"]; current-index: root.mode-index; enabled: root.controls-ready; selected(value) => { root.action(5,self.current-index); }
+                        page-scroll-y <=> scroll.content-y; page-scroll-min: min(0px,scroll.visible-height - scroll.content-height);
+                    }
+                    EqLabel { text: "Target loudness"; }
+                    ComboBox { min-width: 0px; accessible-label: "Target loudness in LUFS"; model: ["-18 LUFS (ReplayGain 2.0)", "-23 LUFS (EBU R128)"]; current-index: root.target-index; enabled: root.controls-ready; selected(value) => { root.action(6,self.current-index); }
+                        page-scroll-y <=> scroll.content-y; page-scroll-min: min(0px,scroll.visible-height - scroll.content-height);
+                    }
+                    for scalar[index] in root.scalars: EqScalar {
+                        // The two preamps occur before the graph, selected-point controls below.
+                        visible: index < 2; height: index < 2 ? self.preferred-height : 0px;
+                        label: index == 0 ? "Preamp when ReplayGain is applied (dB)" : "Preamp without ReplayGain (dB)";
+                        enabled: root.controls-ready; edit-available: scalar.edit-available; value: scalar.text; scalar: scalar.scalar; position: scalar.position; minimum: scalar.minimum; maximum: scalar.maximum; step: scalar.step; invalid: scalar.invalid;
+                        begin => { root.begin("",index) } begin-gesture => { root.begin("",index + 5) } edit(token,text) => { root.edit(token,text); } move(token,v) => { root.move(token,v); } increment(token,n) => { root.increment(token,n); } wheel(token,n) => { root.wheel(token,n); } set-scalar(token,v) => { root.set-scalar(token,v); } finish(token,blur) => { root.finish(token,blur); } cancel(token) => { root.cancel(token); } reveal(y) => { root.reveal(y); }
+                    }
+                    CheckBox { text: "Suppress boosts (best effort)"; checked: root.suppression; enabled: root.controls-ready; toggled => { root.action(7,self.checked ? "true" : "false"); } }
+                    EqLabel { text: root.draft ? "Draft" : ""; height: status-line.preferred-height; }
+                    HorizontalBox {
+                        min-width: 0px; padding: 0px;
+                        graph-heading := EqLabel { text: "EQ response · " + (root.graph-draft ? "Draft" : root.eq-enabled ? "Saved EQ" : "Saved EQ (disabled)"); height: graph-heading-metric.preferred-height; overflow: elide; preferred-width: 0px; horizontal-stretch: 1; }
+                        AdaptiveButton { label: "Add point"; horizontal-stretch: 0; preferred-width: min(parent.width / 2,add-point-metric.preferred-width + 24px); enabled: root.controls-ready && root.points.length < 32; clicked => { root.action(8,""); } }
+                    }
+                    graph := Rectangle {
+                        private property <bool> reveal-request: root.reveal-graph-request;
+                        changed reveal-request => { scroll.content-y = clamp(scroll.content-y - (self.absolute-position.y - scroll.absolute-position.y) + 8px,min(0px,scroll.visible-height - scroll.content-height),0px); }
+                        private property <length> plot-height: max(180px,tick-metric.preferred-height * 10);
+                        private property <length> gutter: max(52px,tick-metric.preferred-width + 16px);
+                        private property <length> single-row-plot-width: graph-label.preferred-width * 8;
+                        private property <bool> narrow-labels: plot.width < self.single-row-plot-width;
+                        private property <length> label-height: graph-label.preferred-height;
+                        private property <length> frequency-labels-height: self.label-height * (self.narrow-labels ? 4 : 1);
+                        min-width: 0px;
+                        height: plot.y + plot.height + max(tick-metric.preferred-height / 2,4px + self.frequency-labels-height) + 12px;
+                        tick-metric := Text { visible: false; text: "-9999 dB"; }
+                        accessible-role: image; accessible-label: "Log frequency EQ graph. " + root.graph-status + ". All stored points are editable below.";
+                        for tick in root.graph-ticks: Text {
+                            x: 0px; width: graph.gutter - 8px; horizontal-alignment: right;
+                            y: plot.y + tick.y * plot.height - self.height / 2; height: self.preferred-height;
+                            text: tick.label; color: UiColors.secondary;
+                        }
+                        // An exposed gray zero tick remains visible when a genuine
+                        // flat response occupies the gray grid inside the plot.
+                        Rectangle { x: graph.gutter - 6px; y: plot.y + root.zero-y * plot.height; width: 6px; height: 1px; background: UiColors.border; }
+                        plot := Rectangle {
+                            x: graph.gutter; y: max(8px,tick-metric.preferred-height / 2); width: max(0px,parent.width - graph.gutter - 8px); height: graph.plot-height;
+                            background: UiColors.surface; border-width: 1px; border-color: UiColors.border;
+                            if root.nyquist-x < 1: Rectangle { x: root.nyquist-x * parent.width; width: max(0px,parent.width - self.x); height: parent.height; background: #8884; }
+                            Rectangle { y: root.zero-y * parent.height; width: parent.width; height: 1px; background: UiColors.border; }
+                            for tick in [0.0,0.333333333333333,0.566323334778673,1.0]: Rectangle { x: tick * parent.width; width: 1px; height: parent.height; background: UiColors.border; }
+                            Path { width: parent.width; height: parent.height; viewbox-width: 1000; viewbox-height: 1000; fit: fill; commands: root.composite-path; stroke: UiColors.accent; stroke-width: 2px; fill: transparent; }
+                            Path { width: parent.width; height: parent.height; viewbox-width: 1000; viewbox-height: 1000; fit: fill; commands: root.disabled-preview-path; stroke: UiColors.accent; stroke-width: 2px; fill: transparent; }
+                            Path { width: parent.width; height: parent.height; viewbox-width: 1000; viewbox-height: 1000; fit: fill; commands: root.selected-path; stroke: UiColors.graph-highlight; stroke-width: 2px; fill: transparent; }
+                            Path { width: parent.width; height: parent.height; viewbox-width: 1000; viewbox-height: 1000; fit: fill; commands: root.actual-path; stroke: UiColors.primary; stroke-width: 1px; fill: transparent; }
+                            TouchArea { enabled: root.controls-ready; clicked => { if plot.width > 0px && self.mouse-x >= 0px && self.mouse-x <= plot.width && self.mouse-y >= 0px && self.mouse-y <= plot.height { root.graph-hit(self.mouse-x / plot.width,self.mouse-y / plot.height,plot.width / 1px); } } }
+                            for point in root.points: Rectangle {
+                                x: point.x * parent.width - self.width / 2; y: point.y * parent.height - self.height / 2;
+                                width: point.selected ? 14px : 10px; height: self.width; border-radius: self.width / 2;
+                                background: point.selected ? UiColors.accent : UiColors.secondary; accessible-role: none;
+                            }
+                        }
+                        graph-label := Text { visible: false; text: "200 Hz"; }
+                        for tick[index] in [{position: 0.0, label: "20 Hz"},{position: 0.333333333333333, label: "200 Hz"},{position: 0.566323334778673, label: "1 kHz"},{position: 1.0, label: "20 kHz"}]: Text { x: clamp(plot.x + tick.position * plot.width - self.width / 2,plot.x,max(plot.x,plot.x + plot.width - self.width)); y: plot.y + plot.height + 4px + (graph.narrow-labels ? index * graph.label-height : 0px); height: self.preferred-height; text: tick.label; color: UiColors.secondary; }
+                    }
+                    EqLabel {
+                        text: root.graph-status; height: graph-status-metric.preferred-height;
+                        overflow: elide; accessible-label: root.graph-status;
+                        Tooltip { text: @markdown("\{root.graph-status}"); }
+                    }
+                    EqLabel { text: root.selected-id == "" ? "No point selected" : "Selected point"; height: status-line.preferred-height; overflow: elide; }
+                    for scalar[index] in root.scalars: EqScalar {
+                        visible: index >= 2; height: index >= 2 ? self.preferred-height : 0px;
+                        label: index == 2 ? "Frequency (Hz)" : index == 3 ? "Gain (dB)" : "Q";
+                        enabled: root.controls-ready && root.selected-id != ""; edit-available: scalar.edit-available; value: scalar.text; scalar: scalar.scalar; position: scalar.position; minimum: scalar.minimum; maximum: scalar.maximum; step: scalar.step; invalid: scalar.invalid;
+                        begin => { root.begin(root.selected-id,index) } begin-gesture => { root.begin(root.selected-id,index + 5) } edit(token,text) => { root.edit(token,text); } move(token,v) => { root.move(token,v); } increment(token,n) => { root.increment(token,n); } wheel(token,n) => { root.wheel(token,n); } set-scalar(token,v) => { root.set-scalar(token,v); } finish(token,blur) => { root.finish(token,blur); } cancel(token) => { root.cancel(token); } reveal(y) => { root.reveal(y); }
+                    }
+                    EqLabel { text: "Saved control points"; }
+                    point-table := VerticalBox {
+                        min-width: 0px; padding: 0px; spacing: 4px;
+                        Rectangle {
+                            min-width: 0px; height: max(frequency-heading.preferred-height,gain-heading.preferred-height,q-heading.preferred-height);
+                            frequency-heading := Text { x: root.point-first-column; y: 0px; width: root.number-column; height: self.preferred-height; text: "Frequency (Hz)"; wrap: word-wrap; color: UiColors.secondary; }
+                            gain-heading := Text { x: root.point-first-column + root.point-column-step; y: 0px; width: root.number-column; height: self.preferred-height; text: "Gain (dB)"; wrap: word-wrap; color: UiColors.secondary; }
+                            q-heading := Text { x: root.point-first-column + root.point-column-step * 2; y: 0px; width: root.number-column; height: self.preferred-height; text: "Q"; color: UiColors.secondary; }
+                        }
+                        for point in root.points: FocusScope {
+                            min-width: 0px; height: row-content.preferred-height;
+                            focus-on-tab-navigation: false;
+                            // Reveal the next field before native traversal tests
+                            // clipping, in either direction and for oversized rows.
+                            capture-key-pressed(event) => {
+                                if event.text == Key.Tab && !event.modifiers.control && !event.modifiers.alt && !event.modifiers.meta {
+                                    if event.modifiers.shift {
+                                        if delete-point.has-focus { root.reveal-area(point-q.absolute-position.y,point-q.height); }
+                                        else if point-q.has-input-focus { root.reveal-area(point-gain.absolute-position.y,point-gain.height); }
+                                        else if point-gain.has-input-focus { root.reveal-area(point-frequency.absolute-position.y,point-frequency.height); }
+                                        else if point-frequency.has-input-focus { root.reveal-area(select-point.absolute-position.y,select-point.height); }
+                                    } else {
+                                        if select-point.has-focus { root.reveal-area(point-frequency.absolute-position.y,point-frequency.height); }
+                                        else if point-frequency.has-input-focus { root.reveal-area(point-gain.absolute-position.y,point-gain.height); }
+                                        else if point-gain.has-input-focus { root.reveal-area(point-q.absolute-position.y,point-q.height); }
+                                        else if point-q.has-input-focus { root.reveal-area(delete-point.absolute-position.y,delete-point.height); }
+                                    }
+                                }
+                                reject
+                            }
+                            row-content := VerticalBox {
+                                width: parent.width; height: self.preferred-height; min-width: 0px; padding: 0px; spacing: 4px;
+                                Rectangle {
+                                    min-width: 0px; height: max(root.point-control-height,point-frequency.height,point-gain.height,point-q.height);
+                                    select-point := Rectangle {
+                                        x: 0px; y: 0px; width: root.point-action-width; height: root.point-control-height;
+                                        out property <bool> has-focus: select-keys.has-focus;
+                                        accessible-role: checkbox;
+                                        accessible-label: "Select control point " + point.id + (point.overlap > 1 ? "; " + point.overlap + " overlapping points" : "") + (point.reason != "" ? ". " + point.reason : "");
+                                        accessible-checkable: true;
+                                        accessible-checked: point.selected;
+                                        accessible-enabled: root.controls-ready;
+                                        accessible-action-default => { self.request-selection(); }
+                                        forward-focus: select-keys;
+                                        function request-selection() {
+                                            if root.controls-ready {
+                                                root.select-point(point.id,false);
+                                                root.reveal-area(self.absolute-position.y,self.height);
+                                            }
+                                        }
+                                        changed has-focus => { if self.has-focus { root.reveal-area(self.absolute-position.y,self.height); } }
+                                        TableCheckFace {
+                                            width: parent.width; height: parent.height;
+                                            row-height: min(self.width,self.height);
+                                            checked: point.selected; enabled: root.controls-ready; focused: select-point.has-focus;
+                                        }
+                                        TouchArea { enabled: root.controls-ready; clicked => { select-point.request-selection(); } }
+                                        select-keys := FocusScope {
+                                            x: 0px; width: 0px; enabled: root.controls-ready;
+                                            key-pressed(event) => {
+                                                if event.text == Key.Space || event.text == Key.Return { select-point.request-selection(); return accept; }
+                                                return reject;
+                                            }
+                                        }
+                                    }
+                                    point-frequency := EqNumber { x: root.point-first-column; y: 0px; width: root.number-column; value: point.frequency; edit-available: point.frequency-edit-available; invalid: point.frequency-invalid; range-label: "20 to 20000 Hz"; label: "Point " + point.id + " frequency in Hz"; enabled: root.controls-ready; begin => { root.begin(point.id,2) } edit(token,text) => { root.edit(token,text); } finish(token,blur) => { root.finish(token,blur); } cancel(token) => { root.cancel(token); } reveal(y) => { root.reveal(y); } }
+                                    point-gain := EqNumber { x: root.point-first-column + root.point-column-step; y: 0px; width: root.number-column; value: point.gain; edit-available: point.gain-edit-available; invalid: point.gain-invalid; range-label: "-24 to +24 dB"; label: "Point " + point.id + " gain in dB"; enabled: root.controls-ready; begin => { root.begin(point.id,3) } edit(token,text) => { root.edit(token,text); } finish(token,blur) => { root.finish(token,blur); } cancel(token) => { root.cancel(token); } reveal(y) => { root.reveal(y); } }
+                                    point-q := EqNumber { x: root.point-first-column + root.point-column-step * 2; y: 0px; width: root.number-column; value: point.q; edit-available: point.q-edit-available; invalid: point.q-invalid; range-label: "0.1 to 20"; label: "Point " + point.id + " Q"; enabled: root.controls-ready; begin => { root.begin(point.id,4) } edit(token,text) => { root.edit(token,text); } finish(token,blur) => { root.finish(token,blur); } cancel(token) => { root.cancel(token); } reveal(y) => { root.reveal(y); } }
+                                    delete-point := EqIconButton { x: parent.width - self.width; y: 0px; width: root.point-action-width; height: root.point-control-height; glyph: "\u{e74d}"; label: "Delete point " + point.id; enabled: root.controls-ready; clicked => { root.action(9,point.id); } }
+                                }
+                            }
+                        }
+                    }
+                }
+                readback := AdaptiveButton {
+                    visible: root.readback-available; enabled: root.presented && root.readback-available;
+                    retain-focus-scope: true;
+                    label: "Retry settings readback"; clicked => { root.retry-readback(); }
+                }
+                if root.points.length == 32: EqLabel { text: "Maximum 32 points reached; delete a point to add another."; }
+                VerticalBox {
+                    min-width: 0px; padding: 0px; spacing: 0px;
+                    // Hidden repeater entries must consume neither height nor spacing.
+                    for point in root.points: EqLabel {
+                        visible: point.reason != "";
+                        height: self.visible ? self.preferred-height + content.spacing : 0px;
+                        vertical-alignment: top;
+                        text: "Point " + point.id + " (" + point.frequency + " Hz) · " + point.reason;
+                    }
+                    EqLabel { text: root.gain-status; }
+                }
+            }
+        }
+        close-equalizer := PopupCloseFooter {
+            host-width: parent.width; host-height: parent.height;
+            button-label: "Close equalizer";
+            enabled: root.presented && root.dialog == 0;
+            dismissed => { root.close(); }
+        }
+    }
+}

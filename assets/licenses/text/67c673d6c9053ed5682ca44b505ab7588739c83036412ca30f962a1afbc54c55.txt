@@ -1,0 +1,1 @@
+/* GPL-3.0-only. Closed constructor dump_separator ownership, no AV layouts. */

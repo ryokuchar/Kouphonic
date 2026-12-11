@@ -1,0 +1,10 @@
+[package]
+name="kouphonic-ffmpeg-external"
+version="0.1.0"
+edition="2024"
+license="GPL-3.0-only"
+publish=false
+[dependencies]
+kouphonic-ffmpeg-abi={path="../abi"}
+kouphonic-ffmpeg-host={path="../host",features=["candidate-verification"]}
+serde_json="=1.0.151"

@@ -1,0 +1,30 @@
+// First/only icon group: Explorer and executable shortcuts use the app identity.
+1 ICON "assets/icons/app-icon-grad.ico"
+
+// Product/file versions come from the root Cargo package in build.rs.
+1 VERSIONINFO
+FILEVERSION KOUPHONIC_VERSION
+PRODUCTVERSION KOUPHONIC_VERSION
+FILEFLAGSMASK 0x3fL
+FILEFLAGS 0x0L
+FILEOS 0x40004L
+FILETYPE 0x1L
+FILESUBTYPE 0x0L
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904b0"
+        BEGIN
+            VALUE "FileDescription", "Kouphonic music player\0"
+            VALUE "FileVersion", KOUPHONIC_VERSION_STRING "\0"
+            VALUE "InternalName", "Kouphonic\0"
+            VALUE "OriginalFilename", "Kouphonic.exe\0"
+            VALUE "ProductName", "Kouphonic\0"
+            VALUE "ProductVersion", KOUPHONIC_VERSION_STRING "\0"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0409, 1200
+    END
+END

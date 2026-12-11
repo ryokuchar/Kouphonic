@@ -1,0 +1,143 @@
+// GPL-3.0-only. Bounded mouse Down -> one opaque Rust-owned press receipt.
+// The host MUST retire before publication; changed handlers are defense only.
+import { UiColors } from "workspace.slint";
+import { ButtonFrame } from "button_base.slint";
+import { ButtonIcon } from "button_icon.slint";
+import { PopupTextMeasure } from "popup_style.slint";
+export struct SongPress {
+    valid: bool, identity: string, scope: string, display: string,
+    capture: string, index: int, checked: bool, shift: bool, action: int
+}
+
+export component SongPressArea inherits TouchArea {
+    in property <bool> diagnostic-enabled;
+    callback diagnostic-event(int,SongPress,float,float,float,float,float,float);
+    public function diagnostic(kind:int) {
+        if root.diagnostic-enabled {root.diagnostic-event(kind,root.current(root.shift),(root.absolute-position.x + root.mouse-x) / 1px,(root.absolute-position.y + root.mouse-y) / 1px,root.absolute-position.x / 1px,root.absolute-position.y / 1px,root.width / 1px,root.height / 1px);}
+    }
+    in property <SongPress> intent;
+    in property <SongPress> right-intent: root.intent;
+    in property <string> boundary;
+    in property <bool> allow-double;
+    in property <int> right-action:-1;
+    callback begin(SongPress) -> string;
+    callback consume(string,SongPress) -> SongPress;
+    callback cancelled(string);
+    callback invoked(SongPress);
+    callback double-invoked(SongPress);
+    private property <string> ticket;
+    private property <bool> shift;
+    private property <int> pointer-action:-1;
+    private property <SongPress> accepted;
+    private property <string> accepted-boundary;
+    public function cancel() {
+        let ticket = root.ticket; root.ticket = "";
+        root.accepted = {valid:false};
+        if ticket != "" { root.cancelled(ticket); }
+    }
+    public pure function current(shift: bool) -> SongPress {
+        let intent = root.pointer-action >= 0 && root.pointer-action == root.right-action ? root.right-intent : root.intent;
+        return {valid:intent.valid,identity:intent.identity,scope:intent.scope,
+            display:intent.display,capture:intent.capture,index:intent.index,
+            checked:intent.checked,shift:shift,action:root.pointer-action>=0 ? root.pointer-action : intent.action};
+    }
+    changed boundary => { root.cancel(); }
+    changed enabled => { if !root.enabled {if root.intent.action == 1 && root.ticket != "" {root.diagnostic(6);} root.cancel(); } }
+    changed visible => { if !root.visible {if root.intent.action == 1 && root.ticket != "" {root.diagnostic(7);} root.cancel(); } }
+    changed intent => {if root.intent.action == 1 && root.ticket != "" {root.diagnostic(9);} root.cancel(); }
+    changed right-intent => { root.cancel(); }
+    pointer-event(event) => {
+        root.diagnostic(event.kind == PointerEventKind.down ? 1 : event.kind == PointerEventKind.up ? 2 : 3);
+        if event.kind == PointerEventKind.down {
+            root.cancel();
+            root.pointer-action=event.button==PointerEventButton.right ? root.right-action : root.intent.action;
+            if (event.button == PointerEventButton.left || (event.button == PointerEventButton.right && root.right-action>=0)) && root.enabled && root.visible && root.current(event.modifiers.shift).valid {
+                root.shift = event.modifiers.shift;
+                root.ticket = root.begin(root.current(root.shift));
+            }
+        } else if event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel {
+            if event.kind==PointerEventKind.up && event.button==PointerEventButton.right {root.invoke-ticket();}
+            // Slint calls clicked before Up; both paths clear idempotently.
+            root.cancel();
+        }
+    }
+    public function invoke-ticket() {
+        root.diagnostic(4);
+        let ticket = root.ticket;
+        root.ticket = "";
+        let current = root.current(root.shift);
+        if ticket != "" && root.enabled && root.visible && current.valid {
+            let accepted = root.consume(ticket,current);
+            if accepted.valid {
+                root.accepted = accepted; root.accepted-boundary = root.boundary;
+                root.invoked(root.accepted);
+            }
+        } else if ticket != "" { root.cancelled(ticket); }
+    }
+    clicked => {root.invoke-ticket();}
+    double-clicked => {
+        root.diagnostic(5);
+        // Native clicked then double-clicked belong to the same RowPointer Down.
+        // No second consume/mint. Publication retirement cancels this derivative
+        // before it can activate a changed/recycled row, including A->B->A.
+        let accepted = root.accepted; root.accepted = {valid:false};
+        if root.allow-double && accepted.action == 2 && root.intent.action == 2 && accepted.capture == "" && root.intent.capture == "" && root.intent.index == accepted.index && root.enabled && root.visible && accepted.valid && root.boundary != "" && root.accepted-boundary == root.boundary && root.intent.identity == accepted.identity && root.intent.scope == accepted.scope && root.intent.display == accepted.display && root.intent.checked == accepted.checked {
+            root.double-invoked(accepted);
+        }
+    }
+}
+
+// Used only by the table footer/action menu. Unlike AdaptiveButton, it resolves
+// and emits immutable validated arguments BEFORE acquiring focus.
+export component SongIntentButton inherits ButtonFrame {
+    out property <length> natural-width: words.preferred-width + 24px;
+    in property <string> label;
+    in property <image> icon;
+    in property <length> icon-size: 20px;
+    in property <bool> focus-after-invoke: true;
+    in property <SongPress> intent;
+    callback begin(SongPress) -> string;
+    callback consume(string,SongPress) -> SongPress;
+    callback validate(SongPress) -> SongPress;
+    callback cancelled(string);
+    callback invoked(SongPress);
+    forward-focus: keys;
+    out property <bool> has-focus: keys.has-focus;
+    public function focus-button() { keys.focus(); }
+    min-width: 0px; preferred-width: 0px; horizontal-stretch: 1; vertical-stretch: 0;
+    height: root.visible ? max(32px,text.preferred-height + 10px) : 0px;
+    hovered: touch.has-hover; focused: keys.has-focus;
+    Tooltip { text: @markdown("\{root.label}"); }
+    accessible-role: button; accessible-label: root.label; accessible-enabled: root.enabled && root.intent.valid;
+    public function immediate() {
+        touch.cancel();
+        if root.enabled && root.visible && root.intent.valid {
+            let accepted = root.validate(root.intent);
+            if accepted.valid { root.invoked(accepted); if root.focus-after-invoke { keys.focus(); } }
+        }
+    }
+    accessible-action-default => { root.immediate(); }
+    ButtonIcon {
+        visible: root.icon.width > 0;
+        face-width: root.width; face-height: root.height;
+        icon-size: min(root.icon-size,root.width * 0.85);
+        source: root.icon; enabled: root.enabled;
+    }
+    words := PopupTextMeasure { text: root.icon.width > 0 ? "" : root.label; }
+    text := Text {
+        x: 12px; y: (parent.height - self.height) / 2; width: max(0px,parent.width - 24px); height: self.preferred-height;
+        text: words.text; wrap: words.min-width > self.width ? char-wrap : word-wrap;
+        horizontal-alignment: center; color: UiColors.primary; opacity: root.enabled ? 1 : 0.45; accessible-role: none;
+    }
+    keys := FocusScope {
+        enabled: root.enabled;
+        key-pressed(event) => { if event.text == Key.Return || event.text == Key.Space { root.immediate(); return accept; } reject }
+    }
+    touch := SongPressArea {
+        enabled: root.enabled; intent: root.intent;
+        begin(intent) => { return root.begin(intent); }
+        consume(ticket,intent) => { return root.consume(ticket,intent); }
+        cancelled(ticket) => { root.cancelled(ticket); }
+        invoked(intent) => { root.invoked(intent); if root.focus-after-invoke { keys.focus(); } }
+    }
+}

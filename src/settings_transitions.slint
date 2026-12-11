@@ -1,0 +1,138 @@
+// GPL-3.0-only. Two transitions by two values, with a stacked layout for narrow viewports.
+import { LineEdit } from "std-widgets.slint";
+import { UiColors } from "workspace.slint";
+
+component TransitionInput inherits LineEdit {
+    in property <float> value;
+    private property <string> draft: root.value + "";
+    callback commit(string);
+    text: root.draft;
+    function rehydrate() {
+        root.draft = root.value + "";
+        root.text = root.draft;
+    }
+    changed value => { root.rehydrate(); }
+    edited => {
+        if root.enabled { root.draft = root.text; }
+        else { root.text = root.draft; }
+    }
+    accepted => {
+        if root.enabled { root.commit(root.text); root.rehydrate(); }
+        else { root.text = root.draft; }
+    }
+}
+
+component TransitionRow inherits Rectangle {
+    in property <string> name;
+    in property <string> aspect-label;
+    in property <string> width-label;
+    in property <float> aspect-value;
+    in property <float> width-value;
+    in property <bool> compact;
+    in property <bool> enabled;
+    in property <length> label-width;
+    in property <length> cell-width;
+    in property <length> gap;
+    in property <length> first-x;
+    in property <length> second-x;
+    callback edited(int, string);
+    callback reveal(length, length);
+
+    out property <int> focused-index: aspect.has-focus ? 0 : minimum-width.has-focus ? 1 : -1;
+    public function focus-field(index: int) {
+        if index == 0 { root.reveal(aspect.absolute-position.y,aspect.height); aspect.focus(); }
+        else if index == 1 { root.reveal(minimum-width.absolute-position.y,minimum-width.height); minimum-width.focus(); }
+    }
+
+    height: root.compact ? minimum-width.y + minimum-width.height : max(heading.height,aspect.height,minimum-width.height);
+    heading := Text {
+        x: 0px; y: root.compact ? 0px : (root.height - self.height) / 2;
+        width: root.compact ? root.width : root.label-width; height: self.preferred-height;
+        text: root.name; wrap: word-wrap; color: UiColors.primary;
+    }
+    aspect-caption := Text {
+        visible: root.compact; x: 0px; y: heading.height + root.gap; width: root.width; height: self.preferred-height;
+        text: root.aspect-label; wrap: word-wrap; color: UiColors.secondary;
+    }
+    aspect := TransitionInput {
+        x: root.first-x; y: root.compact ? aspect-caption.y + aspect-caption.height + 4px : 0px;
+        width: root.cell-width; min-width: 0px; height: max(32px,self.preferred-height + 12px);
+        value: root.aspect-value; accessible-label: root.name + ": " + root.aspect-label; enabled: root.enabled;
+        commit(text) => { root.edited(0,text); }
+        changed has-focus => { if self.has-focus { root.reveal(self.absolute-position.y,self.height); } }
+    }
+    width-caption := Text {
+        visible: root.compact; x: 0px; y: aspect.y + aspect.height + root.gap; width: root.width; height: self.preferred-height;
+        text: root.width-label; wrap: word-wrap; color: UiColors.secondary;
+    }
+    minimum-width := TransitionInput {
+        x: root.second-x; y: root.compact ? width-caption.y + width-caption.height + 4px : 0px;
+        width: root.cell-width; min-width: 0px; height: max(32px,self.preferred-height + 12px);
+        value: root.width-value; accessible-label: root.name + ": Minimum width"; enabled: root.enabled;
+        commit(text) => { root.edited(1,text); }
+        changed has-focus => { if self.has-focus { root.reveal(self.absolute-position.y,self.height); } }
+    }
+}
+
+export component SettingsTransitions inherits Rectangle {
+    in property <bool> enabled;
+    in property <float> landscape-aspect;
+    in property <float> landscape-width;
+    in property <float> wide-aspect;
+    in property <float> wide-width;
+    callback edited(int,string);
+    callback reveal(length,length);
+
+    private property <string> split-name: "Stacked → Split";
+    private property <string> single-row-name: "Split → Single row";
+    private property <string> aspect-label: "Aspect ratio";
+    private property <string> width-label: "Minimum width (effective pixels)";
+    private property <length> gap: 8px;
+    private property <length> label-width: min(240px,max(split-metric.preferred-width,single-row-metric.preferred-width));
+    // Keep room for the numeric value, input padding and focused clear button.
+    private property <length> min-cell-width: max(88px,value-metric.preferred-width + 40px,aspect-header.min-width,width-header.min-width);
+    private property <bool> compact: root.width < root.label-width + (root.min-cell-width + root.gap) * 2;
+    private property <length> cell-width: min(260px,max(0px,root.compact ? root.width : (root.width - root.label-width - root.gap * 2) / 2));
+    private property <length> first-x: root.compact ? 0px : root.label-width + root.gap;
+    private property <length> second-x: root.compact ? 0px : root.first-x + root.cell-width + root.gap;
+    min-width: 0px; vertical-stretch: 0; height: second.y + second.height;
+
+    out property <bool> compact-layout: root.compact;
+    out property <length> aspect-width: root.cell-width;
+    out property <length> width-width: root.cell-width;
+    out property <length> first-row-y: first.y;
+    out property <length> second-row-y: second.y;
+    out property <int> focused-index: first.focused-index >= 0 ? first.focused-index : second.focused-index >= 0 ? second.focused-index + 2 : -1;
+    public function focus-field(index: int) {
+        if index < 2 { first.focus-field(index); }
+        else { second.focus-field(index - 2); }
+    }
+
+    split-metric := Text { text: root.split-name; visible: false; }
+    single-row-metric := Text { text: root.single-row-name; visible: false; }
+    value-metric := Text { text: "0.0000"; visible: false; }
+    aspect-header := Text {
+        visible: !root.compact; x: root.first-x; y: 0px; width: root.cell-width; height: self.preferred-height;
+        text: root.aspect-label; color: UiColors.secondary; wrap: word-wrap;
+    }
+    width-header := Text {
+        visible: !root.compact; x: root.second-x; y: 0px; width: root.cell-width; height: self.preferred-height;
+        text: root.width-label; color: UiColors.secondary; wrap: word-wrap;
+    }
+    first := TransitionRow {
+        x: 0px; y: root.compact ? 0px : max(aspect-header.height,width-header.height) + root.gap; width: root.width;
+        name: root.split-name; aspect-label: root.aspect-label; width-label: root.width-label;
+        aspect-value: root.landscape-aspect; width-value: root.landscape-width; enabled: root.enabled;
+        compact: root.compact; gap: root.gap; label-width: root.label-width; cell-width: root.cell-width; first-x: root.first-x; second-x: root.second-x;
+        edited(index,text) => { root.edited(index,text); }
+        reveal(y,h) => { root.reveal(y,h); }
+    }
+    second := TransitionRow {
+        x: 0px; y: first.y + first.height + (root.compact ? 16px : root.gap); width: root.width;
+        name: root.single-row-name; aspect-label: root.aspect-label; width-label: root.width-label;
+        aspect-value: root.wide-aspect; width-value: root.wide-width; enabled: root.enabled;
+        compact: root.compact; gap: root.gap; label-width: root.label-width; cell-width: root.cell-width; first-x: root.first-x; second-x: root.second-x;
+        edited(index,text) => { root.edited(index + 2,text); }
+        reveal(y,h) => { root.reveal(y,h); }
+    }
+}

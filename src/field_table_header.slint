@@ -1,0 +1,140 @@
+import { FocusPolicy } from "focus_policy.slint";
+// GPL-3.0-only. Captured full-publication header/grip intent. No local Save ACK.
+import { UiColors, CardRect } from "workspace.slint";
+import { FieldTableColumn } from "field_table_types.slint";
+export component FieldTableHeader inherits Rectangle {
+    in property <FieldTableColumn> column;
+    in property <string> scope;
+    in property <string> display;
+    in property <string> header-authority: root.display;
+    in property <bool> geometry-interactive: true;
+    in property <float> geometry-scale: 1;
+    in property <int> geometry-epoch;
+    in property <length> geometry-offset;
+    in property <length> expected-offset:root.geometry-offset;
+    in property <bool> physical-current:true;
+    in property <CardRect> gesture-clip: {x:root.absolute-position.x,y:root.absolute-position.y,width:root.width,height:root.height};
+    in property <bool> enabled: true;
+    in property <bool> active;
+    in property <bool> descending;
+    in property <int> focus-request;
+    callback sorted(string,string,string);
+    callback resized(string,float,string,string);
+    callback preview(float,bool);
+    callback focus-changed(bool);
+    out property <bool> has-focus: keys.has-focus || grip-keys.has-focus;
+    private property <bool> armed;
+    private property <bool> dragging;
+    private property <string> captured-token;
+    private property <string> captured-scope;
+    private property <string> captured-display;
+    private property <int> captured-geometry-epoch;
+    private property <float> captured-scale;
+    private property <CardRect> captured-clip;
+    private property <length> captured-offset;
+    private property <length> captured-origin-x;
+    private property <length> captured-origin-y;
+    private property <length> captured-width;
+    private property <length> captured-height;
+    private property <length> origin;
+    private property <float> origin-width;
+    private property <float> pending-width;
+    out property <float> preview-width: root.dragging ? root.pending-width : root.column.width;
+    public function cancel() { let was = root.dragging; root.armed = false; root.dragging = false; if was {root.preview(root.column.width,false);} }
+    public pure function available() -> bool { return root.enabled && root.geometry-interactive && root.visible && root.gesture-clip.width > 0px && root.gesture-clip.height > 0px && root.column.token != "" && root.scope != "" && root.header-authority != ""; }
+    public function begin() {
+        root.cancel(); root.captured-token = root.column.token; root.captured-scope = root.scope; root.captured-display = root.header-authority;
+        root.captured-geometry-epoch=root.geometry-epoch;root.captured-scale=root.geometry-scale;root.captured-clip=root.gesture-clip;
+        root.captured-offset=root.geometry-offset;root.captured-origin-x=root.absolute-position.x;root.captured-origin-y=root.absolute-position.y;root.captured-width=root.width;root.captured-height=root.height;
+        root.armed = root.available();
+    }
+    public pure function captured-current() -> bool {
+        return root.armed && root.available() && root.captured-token == root.column.token && root.captured-scope == root.scope && root.captured-display == root.header-authority
+            && root.captured-geometry-epoch == root.geometry-epoch && root.captured-scale == root.geometry-scale && root.physical-current
+            && root.captured-clip.x == root.gesture-clip.x && root.captured-clip.y == root.gesture-clip.y && root.captured-clip.width == root.gesture-clip.width && root.captured-clip.height == root.gesture-clip.height
+            && (root.dragging ? root.geometry-offset == root.expected-offset : root.geometry-offset == root.captured-offset && root.absolute-position.x == root.captured-origin-x && root.absolute-position.y == root.captured-origin-y && root.width == root.captured-width && root.height == root.captured-height);
+    }
+    public function release() {
+        let admit = root.captured-current();
+        let token = root.captured-token; let scope = root.captured-scope; let display = root.captured-display;
+        root.cancel(); if admit { root.sorted(token,scope,display); }
+    }
+    public pure function point-in-clip(x:length,y:length) -> bool {return x >= root.gesture-clip.x && x <= root.gesture-clip.x + root.gesture-clip.width && y >= root.gesture-clip.y && y <= root.gesture-clip.y + root.gesture-clip.height;}
+    public function release-at(x:length,y:length) {if root.point-in-clip(x,y) {root.release();} else {root.cancel();}}
+    public function sort-now() { root.cancel(); if root.available() { root.sorted(root.column.token,root.scope,root.header-authority); } }
+    public function resize-now(value: float) { root.cancel(); let width=round(clamp(value,40,2000)); if root.available() && value >= -2000 && value <= 4000 && width != root.column.width { root.resized(root.column.token,width,root.scope,root.header-authority); } }
+    public function drag-begin(position: length) { root.begin(); root.dragging = root.armed; root.origin = position; root.origin-width = root.column.width; root.pending-width = root.column.width; if root.dragging {root.preview(root.pending-width,true);} }
+    public function drag-move(position: length) { if root.dragging && root.captured-current() { root.pending-width = clamp(root.origin-width + (position - root.origin) / 1px,40,2000); root.preview(root.pending-width,true); } else { root.cancel(); } }
+    public function drag-end(position: length) {
+        root.drag-move(position);
+        let admit = root.dragging && root.captured-current();
+        let token = root.captured-token; let scope = root.captured-scope; let display = root.captured-display; let width = root.pending-width;
+        if admit && round(width) != root.column.width {
+            // Leave the table's scalar preview in place through synchronous
+            // admission. The table replaces it with the actual request receipt.
+            root.armed=false;root.dragging=false;root.resized(token,round(width),scope,display);
+        } else {root.cancel();}
+    }
+    changed scope => { root.cancel(); }
+    changed header-authority => { root.cancel(); }
+    changed geometry-epoch => { root.cancel(); }
+    changed geometry-interactive => { root.cancel(); }
+    changed geometry-scale => { root.cancel(); }
+    changed column => { root.cancel(); }
+    changed enabled => { root.cancel(); }
+    changed visible => { root.cancel(); }
+    changed focus-request => { if root.focus-request > 0 && root.available() { keys.focus(); } }
+    forward-focus: keys;
+    accessible-role: button;
+    accessible-label: "Sort by " + root.column.label + (root.active ? root.descending ? ", descending" : ", ascending" : "");
+    accessible-enabled: root.available();
+    accessible-action-default => { root.sort-now(); }
+    background: UiColors.hover;
+    Text { x:8px; width:max(0px,parent.width - 36px); height:parent.height; text:root.column.label; overflow:elide; vertical-alignment:center; color:UiColors.secondary; font-weight:600; }
+    Text { x:max(0px,parent.width - 26px); width:16px; height:parent.height; text:root.active ? root.descending ? "↓" : "↑" : ""; vertical-alignment:center; color:UiColors.secondary; }
+    Rectangle { x:2px; y:2px; width:max(0px,parent.width - 4px); height:max(0px,parent.height - 4px); border-width:(keys.has-focus && FocusPolicy.keyboard-focus-visible) ? 2px : 0px; border-color:UiColors.focus; background:transparent; }
+    keys := FocusScope {
+        enabled:root.enabled;
+        focus-changed-event => { root.focus-changed(root.has-focus); }
+        key-pressed(event) => {
+            if event.text == Key.Escape && root.dragging {root.cancel();return accept;}
+            if root.available() && event.modifiers.alt && event.text == Key.LeftArrow {root.resize-now(root.column.width - 8); return accept;}
+            if root.available() && event.modifiers.alt && event.text == Key.RightArrow {root.resize-now(root.column.width + 8); return accept;}
+            if root.available() && (event.text == Key.Return || event.text == Key.Space) {root.sort-now(); return accept;}
+            reject
+        }
+    }
+    sort-touch := TouchArea {
+        width:max(0px,parent.width - 10px); enabled:root.enabled;
+        pointer-event(event) => { if event.kind == PointerEventKind.down && event.button == PointerEventButton.left { root.begin(); } else if event.kind == PointerEventKind.cancel || event.kind == PointerEventKind.up { root.cancel(); } }
+        clicked => { root.release-at(self.absolute-position.x + self.mouse-x,self.absolute-position.y + self.mouse-y); }
+    }
+    grip := Rectangle {
+        x:max(0px,parent.width - 10px); width:10px; height:parent.height;
+        background:grip-touch.has-hover || (grip-keys.has-focus && FocusPolicy.keyboard-focus-visible) ? UiColors.focus : transparent;
+        accessible-role:slider; accessible-label:"Resize " + root.column.label + " column";
+        accessible-enabled:root.available(); accessible-value:root.preview-width;
+        accessible-value-minimum:40; accessible-value-maximum:2000; accessible-value-step:8;
+        accessible-action-increment => { root.resize-now(root.column.width + 8); }
+        accessible-action-decrement => { root.resize-now(root.column.width - 8); }
+        accessible-action-set-value(value) => { if value.is-float() { root.resize-now(value.to-float()); } }
+        Rectangle { x:4px; y:6px; width:2px; height:max(0px,parent.height - 12px); background:UiColors.divider; }
+        grip-keys := FocusScope {
+            enabled:root.enabled;
+            focus-changed-event => { root.focus-changed(root.has-focus); }
+            key-pressed(event) => { if event.text == Key.Escape && root.dragging {root.cancel();return accept;} if !root.available() { return reject; } if event.text == Key.LeftArrow { root.resize-now(root.column.width - 8); return accept; } if event.text == Key.RightArrow { root.resize-now(root.column.width + 8); return accept; } reject }
+        }
+        grip-touch := TouchArea {
+            enabled:root.enabled; mouse-cursor:ew-resize;
+            pointer-event(event) => {
+                if event.kind == PointerEventKind.down && event.button == PointerEventButton.left { grip-keys.focus(); root.drag-begin(self.absolute-position.x + self.mouse-x); }
+                else if event.kind == PointerEventKind.up && event.button == PointerEventButton.left {
+                    let x=self.absolute-position.x+self.mouse-x; let y=self.absolute-position.y+self.mouse-y;
+                    if root.point-in-clip(x,y) {root.drag-end(x);} else {root.cancel();}
+                }
+                else if event.kind == PointerEventKind.cancel { root.cancel(); }
+            }
+            moved => { if self.pressed { root.drag-move(self.absolute-position.x + self.mouse-x); } }
+        }
+    }
+}

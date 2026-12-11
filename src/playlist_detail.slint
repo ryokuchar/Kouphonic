@@ -1,0 +1,48 @@
+// GPL-3.0-only. Typed Playlist adapter over the shared group-detail surface.
+import { CardRect } from "workspace.slint";
+import { CollectionDetailSurface } from "collection_detail.slint";
+export component PlaylistDetail inherits Rectangle {
+    in property <string> token;
+    in property <string> name;
+    in property <string> scope;
+    in property <string> display;
+    in property <bool> available;
+    in property <bool> interactive:true;
+    in property <bool> navigation-enabled:true;
+    in property <bool> search-enabled;
+    in property <string> search-text;
+    in property <string> search-context;
+    in property <bool> search-settings-enabled:true;
+    out property <string> heading:root.available ? "Playlist – " + root.name : "Playlist unavailable";
+    out property <bool> actions-enabled:root.available && root.interactive && root.token != "";
+    callback back;
+    callback edit-requested(string,string);
+    callback delete-requested(string,string);
+    callback search-edited(string,string);
+    callback search-settings-requested(string);
+    callback geometry-changing;
+    callback cancel-resize() -> bool;
+    out property <bool> back-focused:surface.back-focused;
+    out property <CardRect> content-rect:surface.content-rect;
+    out property <CardRect> body-clip:surface.body-clip;
+    out property <CardRect> edit-rect:surface.edit-rect;
+    out property <CardRect> delete-rect:surface.delete-rect;
+    out property <string> search-draft:surface.search-draft;
+    public function focus-back() {surface.focus-back();}
+    public function focus-search() {surface.focus-search();}
+    public function focus-search-settings() {surface.focus-search-settings();}
+    public function focus-edit() {surface.focus-edit();}
+    public function focus-delete() {surface.focus-delete();}
+    public function focus-dialog-action(deleting: bool) {surface.focus-dialog-action(deleting);}
+    surface := CollectionDetailSurface {
+        search-settings-enabled:root.search-settings-enabled;
+        width:parent.width;height:parent.height;show-heading:true;heading:root.heading;
+        heading-target:root.token;heading-actions-enabled:root.actions-enabled;scope:root.scope;display:root.display;
+        interactive:root.interactive;navigation-enabled:root.navigation-enabled;search-enabled:root.available && root.search-enabled;search-text:root.search-text;search-context:root.search-context;
+        back=>{root.back();}edit-requested=>{root.edit-requested(root.token,root.scope);}delete-requested=>{root.delete-requested(root.token,root.scope);}
+        search-edited(text,context)=>{root.search-edited(text,context);}
+        search-settings-requested(context)=>{root.search-settings-requested(context);}
+        geometry-changing=>{root.geometry-changing();}cancel-resize=>{return root.cancel-resize();}
+        @children
+    }
+}

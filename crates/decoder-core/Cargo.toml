@@ -1,0 +1,58 @@
+[package]
+name = "kouphonic-decoder-core"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+license = "GPL-3.0-only"
+publish = false
+autotests = false
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+symphonia-codec-vorbis = { path = "vendor/symphonia-codec-vorbis-0.6.1", version = "=0.6.1" }
+symphonia = { version = "=0.6.1", default-features = false, features = ["wav", "pcm", "aiff", "mp3", "ogg"] }
+
+[[test]]
+name = "decoder_foundation"
+# Retain the historical r3 gate source unchanged; the maintained copy models
+# cancellation completion as Interrupted under the current source contract.
+path = "../../dev/tests/decoder_capability.rs"
+
+[dev-dependencies]
+kouphonic-pcm-core = { path = "../pcm-core" }
+kouphonic-processing = { path = "../processing" }
+
+[[test]]
+name = "decoder_expansion"
+path = "../../dev/tests/decoder_expansion_baseline.rs"
+
+[[test]]
+name = "decoder_expansion_repair"
+path = "../../dev/tests/decoder_expansion_repair.rs"
+
+[workspace]
+exclude = ["vendor/symphonia-codec-vorbis-0.6.1"]
+
+[[test]]
+name = "decoder_io_boundary"
+path = "../../dev/tests/decoder_io_boundary.rs"
+
+[[test]]
+name = "decoder_f32_closure_20261024"
+path = "../../dev/tests/decoder_f32_closure_20261024.rs"
+
+[[test]]
+name = "decoder_aiff_seek_20261024"
+path = "../../dev/tests/decoder_aiff_seek_20261024.rs"
+
+[[test]]
+name = "decoder_late_position_20261025"
+path = "../../dev/tests/decoder_late_position_20261025.rs"
+
+# Match the application workspace reviewed Ogg continuation/origin repair.
+[patch.crates-io]
+# Reviewed full non-SIMD Vorbis constructor allocation/work hooks.
+symphonia-core = { path = "vendor/symphonia-core-0.6.1" }
+symphonia-format-ogg = { path = "vendor/symphonia-format-ogg-0.6.1" }

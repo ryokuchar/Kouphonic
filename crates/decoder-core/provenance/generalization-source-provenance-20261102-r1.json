@@ -1,0 +1,651 @@
+[
+  {
+    "package": "symphonia-core-0.6.1",
+    "license": "MPL-2.0",
+    "official_archive": {
+      "path": "dev\\research\\tool-cache\\cargo\\registry\\cache\\index.crates.io-1949cf8c6b5b557f\\symphonia-core-0.6.1.crate",
+      "bytes": 150679,
+      "sha256": "01C412864D599D4750D0C3D684D7E093EC05E5309681EF5252CC1096A437F6E0"
+    },
+    "source_files": [
+      {
+        "path": ".cargo-ok",
+        "bytes": 7,
+        "sha256": "AFBF9D0F3560B0FD7795E81C42A0A79EE6B6FC67E064F77826AEE642CAD28D91"
+      },
+      {
+        "path": ".cargo_vcs_info.json",
+        "bytes": 108,
+        "sha256": "A7B0CCB757F465589E21DD50AEC214859078A129CC5CB8A0F815B08B1FAA6751"
+      },
+      {
+        "path": "Cargo.lock",
+        "bytes": 3517,
+        "sha256": "2E189316021A9C8BB4C78D2E88AC68D8B6E3E038B8292C8794920232773AEEC3"
+      },
+      {
+        "path": "Cargo.toml",
+        "bytes": 1955,
+        "sha256": "C525B7B270010C2D79F87AD130C99C8F3D508786BA0951BF8769A2075E9D1143"
+      },
+      {
+        "path": "Cargo.toml.orig",
+        "bytes": 1199,
+        "sha256": "360168939524362D033E4FAAA87800F995147B6CB2C7C3309C280F6F60B82801"
+      },
+      {
+        "path": "LICENSE",
+        "bytes": 16725,
+        "sha256": "C76F740D1521B9BED9CA7A04AD526C310493C62621B1341D623B431736533B30"
+      },
+      {
+        "path": "README.md",
+        "bytes": 760,
+        "sha256": "3E9EA3549C9B02EDA1C213B94CC801649F5C69794E7A31208993D43B0E8CFBF6"
+      },
+      {
+        "path": "src/allocation.rs",
+        "bytes": 1536,
+        "sha256": "0CAF76CC3EF519074B36EB5C7D04348E6013A0B3DF3712FBB059EA11AADA1A37"
+      },
+      {
+        "path": "src/audio/buf.rs",
+        "bytes": 24380,
+        "sha256": "9C1A951A948BA8406FEDF70E85ACF7CCAE2774D7386537E3E191F12C22C3A49D"
+      },
+      {
+        "path": "src/audio/channels.rs",
+        "bytes": 39153,
+        "sha256": "9974F6B0F7AB3C1548C94E73DC9A29CAD99D2D6E0ABBEF31BF3889C763B97E8F"
+      },
+      {
+        "path": "src/audio/conv.rs",
+        "bytes": 41557,
+        "sha256": "88ECAB16169F7F0A9C4298E9AAB00F9CC12301822DDCFC75F8304AC6D608CB72"
+      },
+      {
+        "path": "src/audio/generic.rs",
+        "bytes": 36962,
+        "sha256": "01C9F8B0A5E3049E76926A1AE353276608D88647A76CB5289BA27A091C72E381"
+      },
+      {
+        "path": "src/audio/mod.rs",
+        "bytes": 22434,
+        "sha256": "9F8D2CF59ECD7180F13036D3B3369CD99C837EA7D94B862C3FF0C2DF5100FB04"
+      },
+      {
+        "path": "src/audio/sample.rs",
+        "bytes": 18356,
+        "sha256": "DDD69BC53CAAADB61BEA495E6D0A9FCEE1794FB47CE5F4F1982F7485DC136207"
+      },
+      {
+        "path": "src/audio/slice.rs",
+        "bytes": 8496,
+        "sha256": "33A14FC29E44C8EDB2C446164C6ECF4E49B47B3E9CB6CD7D976DE975068BD4A8"
+      },
+      {
+        "path": "src/audio/util.rs",
+        "bytes": 11238,
+        "sha256": "DF43726E2755DD88E9939F00F441B0498BC36770B7E8E689640AA82986A4415B"
+      },
+      {
+        "path": "src/checksum/crc16.rs",
+        "bytes": 25341,
+        "sha256": "4D126B45D645079796199E65F9226078A0922044C02A03FF227FCD8297FD117F"
+      },
+      {
+        "path": "src/checksum/crc32.rs",
+        "bytes": 31952,
+        "sha256": "42530FB72A161A22285604C1F0B3BCC41A0E2C1CA0FA8B3CBB11BD2DA7E69FE4"
+      },
+      {
+        "path": "src/checksum/crc8.rs",
+        "bytes": 2806,
+        "sha256": "E47833E0DE27B2404DDAB8B98F08400F87AE860B304A720CB69A3D823C0B9052"
+      },
+      {
+        "path": "src/checksum/md5.rs",
+        "bytes": 12665,
+        "sha256": "D82457E979E71D1085B5BEA6EDB7109AE15A98D5C894E0423DEF6BB4F545A9BB"
+      },
+      {
+        "path": "src/checksum/mod.rs",
+        "bytes": 541,
+        "sha256": "CCA2FB9D839F9C5EADDA2BF35A6FFB0B8D4D42DAC1DEE09C920615ACF5C793B8"
+      },
+      {
+        "path": "src/codecs/audio.rs",
+        "bytes": 20855,
+        "sha256": "6ED8C1FA3FA0F0153A9F1FFEE319F46283D35095CF301A86E67745DA4EB3EAFA"
+      },
+      {
+        "path": "src/codecs/mod.rs",
+        "bytes": 6743,
+        "sha256": "65EF1A33E2B5AB7BA2A28BB9307E53F9DF71F2DA61D24185C5724238026113A3"
+      },
+      {
+        "path": "src/codecs/registry.rs",
+        "bytes": 16765,
+        "sha256": "B42F50E251343595EB8CA5D6B5BBE7F252D51E67F597BCEAE57BCD7C92DA219F"
+      },
+      {
+        "path": "src/codecs/subtitle.rs",
+        "bytes": 6886,
+        "sha256": "804C615229861050A5092129DCE88F18366CE62ACCF57F73B2719C8A64255D32"
+      },
+      {
+        "path": "src/codecs/video.rs",
+        "bytes": 15560,
+        "sha256": "78105CBCC058070624C600E007CD461006C4A147251A9E5C93A73A3F93C932F5"
+      },
+      {
+        "path": "src/common.rs",
+        "bytes": 3147,
+        "sha256": "0BB7347E5DDF9B9F96D9CD27D427B3E6AC03B1F7C93EAEED7166E90502DF20F2"
+      },
+      {
+        "path": "src/dsp/fft/mod.rs",
+        "bytes": 8604,
+        "sha256": "2B3E588352084696638FC59172C77E6B8BF55A484837D51667F9E36427266730"
+      },
+      {
+        "path": "src/dsp/fft/no_simd.rs",
+        "bytes": 16484,
+        "sha256": "05827981ADE726754E8C31C877BCDFE44A756D660A02FED7E41716B45791E168"
+      },
+      {
+        "path": "src/dsp/fft/simd.rs",
+        "bytes": 3653,
+        "sha256": "2B11EFDA759B04136EE824BC7D79D93689F6F35A3288D80BC1665C2B688FD7B8"
+      },
+      {
+        "path": "src/dsp/mdct.rs",
+        "bytes": 8937,
+        "sha256": "09AB9A1B8ED7471571DD0D29975CFB817184CCB19F43697D1128092336E7B012"
+      },
+      {
+        "path": "src/dsp/mod.rs",
+        "bytes": 438,
+        "sha256": "48CB9398064D2C45C9B55785A64F157E306ED275B773CC97F701FEA284A523C5"
+      },
+      {
+        "path": "src/errors.rs",
+        "bytes": 4034,
+        "sha256": "410253BD9BD6D2574B8CD712E3480C37CA5638318C932DF18804B856861E4899"
+      },
+      {
+        "path": "src/formats/mod.rs",
+        "bytes": 29116,
+        "sha256": "EEF1DB0ECCBC8E75E733AC86093072C3635053A177CE98B8D143DE4B9F952A93"
+      },
+      {
+        "path": "src/formats/probe.rs",
+        "bytes": 29163,
+        "sha256": "11266217CEA0022A3695AE68C63D02DEBE40AF4F19D8035A4A66A0D0BBE40637"
+      },
+      {
+        "path": "src/formats/util.rs",
+        "bytes": 9016,
+        "sha256": "4BACED4C70B649BCB7226CF26F361B22BF561B279DD25517D2C66C08E5F717FE"
+      },
+      {
+        "path": "src/io/bit.rs",
+        "bytes": 81193,
+        "sha256": "01FC69AAE0EB5C658F66C29A47236FA6ABCECC45424B7C6408639A41133C065D"
+      },
+      {
+        "path": "src/io/buf_reader.rs",
+        "bytes": 8936,
+        "sha256": "9DBCD43F37898CAD2367AAE5C728CE1657D89DF8E4102AD265F648132D140C58"
+      },
+      {
+        "path": "src/io/media_source_stream.rs",
+        "bytes": 24812,
+        "sha256": "0B314BE7C3A6709D75529A73191C39911BD4B3F4988BB46545588D402939C027"
+      },
+      {
+        "path": "src/io/mod.rs",
+        "bytes": 23041,
+        "sha256": "F17B9B0EA2E318DD1EDD194B006ABCE431BCB17FFB378CF3A7BAF21D2C7B0B31"
+      },
+      {
+        "path": "src/io/monitor_stream.rs",
+        "bytes": 4012,
+        "sha256": "4843C63830E1EF5B48093D1274226B53D3A8C17F4290CABF05FAF6F5EF36D9D2"
+      },
+      {
+        "path": "src/io/scoped_stream.rs",
+        "bytes": 6169,
+        "sha256": "1F3D5FA941AC67A64ECB5472326096EFC0D34EBE4A7B8E824588DAA7D227260A"
+      },
+      {
+        "path": "src/lib.rs",
+        "bytes": 798,
+        "sha256": "91ACB8CD03196B2D41136B64C44949862230334A8425B4C56178F63C20B4A023"
+      },
+      {
+        "path": "src/meta.rs",
+        "bytes": 31783,
+        "sha256": "A44AEBC5AA68BA85DB8D07914A740A25DE08E9F22CE7DADF53DE790AF631A9CD"
+      },
+      {
+        "path": "src/packet.rs",
+        "bytes": 17643,
+        "sha256": "5DBE02799F8FC58F5ED8736081EF59CDA1522966C9BDF12BCA895704632970D5"
+      },
+      {
+        "path": "src/subtitle/mod.rs",
+        "bytes": 792,
+        "sha256": "60A49E35BDF34CF16C7BC7B8843186B15F4E3B91AEE5C38C75D61F3503A73856"
+      },
+      {
+        "path": "src/units.rs",
+        "bytes": 54064,
+        "sha256": "84DE229767D2F8EE54FEA5D8D718B140B3764DFDA83E3421A719043564A85C71"
+      },
+      {
+        "path": "src/util.rs",
+        "bytes": 23683,
+        "sha256": "6DBEC0B948A729A269C1E2BFB84472B3436477F6BC622EFAF42F2EF93F52965F"
+      },
+      {
+        "path": "src/video/mod.rs",
+        "bytes": 589,
+        "sha256": "7F4D6F6A63930BC99EBCC1C02393FFE236B1F5C5CE79B60C7AA0BB5E1FEF6CE9"
+      }
+    ],
+    "modified_files": [
+      "src/allocation.rs",
+      "src/audio/buf.rs",
+      "src/dsp/fft/no_simd.rs",
+      "src/dsp/mdct.rs",
+      "src/io/bit.rs",
+      "src/io/mod.rs",
+      "src/lib.rs"
+    ],
+    "patch": {
+      "file": "symphonia-core-0.6.1-kouphonic-generalization-20261102-r1.patch",
+      "bytes": 89047,
+      "sha256": "7272D34E63A1D0C97024924C34F65EA2BE0B64A4D59579115749FACFB14C9E1E"
+    },
+    "scope": "Exact current selected source against original official archive; local .cargo-ok cache marker excluded from patch. No distribution/relinking acceptance.",
+    "retained_archive": {
+      "path": "crates\\decoder-core\\provenance\\symphonia-core-0.6.1.crate",
+      "bytes": 150679,
+      "sha256": "01C412864D599D4750D0C3D684D7E093EC05E5309681EF5252CC1096A437F6E0"
+    },
+    "retained_patch": {
+      "path": "crates\\decoder-core\\provenance\\symphonia-core-0.6.1-kouphonic-generalization-20261102-r1.patch",
+      "bytes": 89047,
+      "sha256": "7272D34E63A1D0C97024924C34F65EA2BE0B64A4D59579115749FACFB14C9E1E"
+    },
+    "current_source_tree": {
+      ".cargo_vcs_info.json": {
+        "bytes": 108,
+        "sha256": "A7B0CCB757F465589E21DD50AEC214859078A129CC5CB8A0F815B08B1FAA6751"
+      },
+      "Cargo.lock": {
+        "bytes": 3517,
+        "sha256": "2E189316021A9C8BB4C78D2E88AC68D8B6E3E038B8292C8794920232773AEEC3"
+      },
+      "Cargo.toml": {
+        "bytes": 1955,
+        "sha256": "C525B7B270010C2D79F87AD130C99C8F3D508786BA0951BF8769A2075E9D1143"
+      },
+      "Cargo.toml.orig": {
+        "bytes": 1199,
+        "sha256": "360168939524362D033E4FAAA87800F995147B6CB2C7C3309C280F6F60B82801"
+      },
+      "LICENSE": {
+        "bytes": 16725,
+        "sha256": "C76F740D1521B9BED9CA7A04AD526C310493C62621B1341D623B431736533B30"
+      },
+      "README.md": {
+        "bytes": 760,
+        "sha256": "3E9EA3549C9B02EDA1C213B94CC801649F5C69794E7A31208993D43B0E8CFBF6"
+      },
+      "src/allocation.rs": {
+        "bytes": 1536,
+        "sha256": "0CAF76CC3EF519074B36EB5C7D04348E6013A0B3DF3712FBB059EA11AADA1A37"
+      },
+      "src/audio/buf.rs": {
+        "bytes": 24380,
+        "sha256": "9C1A951A948BA8406FEDF70E85ACF7CCAE2774D7386537E3E191F12C22C3A49D"
+      },
+      "src/audio/channels.rs": {
+        "bytes": 39153,
+        "sha256": "9974F6B0F7AB3C1548C94E73DC9A29CAD99D2D6E0ABBEF31BF3889C763B97E8F"
+      },
+      "src/audio/conv.rs": {
+        "bytes": 41557,
+        "sha256": "88ECAB16169F7F0A9C4298E9AAB00F9CC12301822DDCFC75F8304AC6D608CB72"
+      },
+      "src/audio/generic.rs": {
+        "bytes": 36962,
+        "sha256": "01C9F8B0A5E3049E76926A1AE353276608D88647A76CB5289BA27A091C72E381"
+      },
+      "src/audio/mod.rs": {
+        "bytes": 22434,
+        "sha256": "9F8D2CF59ECD7180F13036D3B3369CD99C837EA7D94B862C3FF0C2DF5100FB04"
+      },
+      "src/audio/sample.rs": {
+        "bytes": 18356,
+        "sha256": "DDD69BC53CAAADB61BEA495E6D0A9FCEE1794FB47CE5F4F1982F7485DC136207"
+      },
+      "src/audio/slice.rs": {
+        "bytes": 8496,
+        "sha256": "33A14FC29E44C8EDB2C446164C6ECF4E49B47B3E9CB6CD7D976DE975068BD4A8"
+      },
+      "src/audio/util.rs": {
+        "bytes": 11238,
+        "sha256": "DF43726E2755DD88E9939F00F441B0498BC36770B7E8E689640AA82986A4415B"
+      },
+      "src/checksum/crc16.rs": {
+        "bytes": 25341,
+        "sha256": "4D126B45D645079796199E65F9226078A0922044C02A03FF227FCD8297FD117F"
+      },
+      "src/checksum/crc32.rs": {
+        "bytes": 31952,
+        "sha256": "42530FB72A161A22285604C1F0B3BCC41A0E2C1CA0FA8B3CBB11BD2DA7E69FE4"
+      },
+      "src/checksum/crc8.rs": {
+        "bytes": 2806,
+        "sha256": "E47833E0DE27B2404DDAB8B98F08400F87AE860B304A720CB69A3D823C0B9052"
+      },
+      "src/checksum/md5.rs": {
+        "bytes": 12665,
+        "sha256": "D82457E979E71D1085B5BEA6EDB7109AE15A98D5C894E0423DEF6BB4F545A9BB"
+      },
+      "src/checksum/mod.rs": {
+        "bytes": 541,
+        "sha256": "CCA2FB9D839F9C5EADDA2BF35A6FFB0B8D4D42DAC1DEE09C920615ACF5C793B8"
+      },
+      "src/codecs/audio.rs": {
+        "bytes": 20855,
+        "sha256": "6ED8C1FA3FA0F0153A9F1FFEE319F46283D35095CF301A86E67745DA4EB3EAFA"
+      },
+      "src/codecs/mod.rs": {
+        "bytes": 6743,
+        "sha256": "65EF1A33E2B5AB7BA2A28BB9307E53F9DF71F2DA61D24185C5724238026113A3"
+      },
+      "src/codecs/registry.rs": {
+        "bytes": 16765,
+        "sha256": "B42F50E251343595EB8CA5D6B5BBE7F252D51E67F597BCEAE57BCD7C92DA219F"
+      },
+      "src/codecs/subtitle.rs": {
+        "bytes": 6886,
+        "sha256": "804C615229861050A5092129DCE88F18366CE62ACCF57F73B2719C8A64255D32"
+      },
+      "src/codecs/video.rs": {
+        "bytes": 15560,
+        "sha256": "78105CBCC058070624C600E007CD461006C4A147251A9E5C93A73A3F93C932F5"
+      },
+      "src/common.rs": {
+        "bytes": 3147,
+        "sha256": "0BB7347E5DDF9B9F96D9CD27D427B3E6AC03B1F7C93EAEED7166E90502DF20F2"
+      },
+      "src/dsp/fft/mod.rs": {
+        "bytes": 8604,
+        "sha256": "2B3E588352084696638FC59172C77E6B8BF55A484837D51667F9E36427266730"
+      },
+      "src/dsp/fft/no_simd.rs": {
+        "bytes": 16484,
+        "sha256": "05827981ADE726754E8C31C877BCDFE44A756D660A02FED7E41716B45791E168"
+      },
+      "src/dsp/fft/simd.rs": {
+        "bytes": 3653,
+        "sha256": "2B11EFDA759B04136EE824BC7D79D93689F6F35A3288D80BC1665C2B688FD7B8"
+      },
+      "src/dsp/mdct.rs": {
+        "bytes": 8937,
+        "sha256": "09AB9A1B8ED7471571DD0D29975CFB817184CCB19F43697D1128092336E7B012"
+      },
+      "src/dsp/mod.rs": {
+        "bytes": 438,
+        "sha256": "48CB9398064D2C45C9B55785A64F157E306ED275B773CC97F701FEA284A523C5"
+      },
+      "src/errors.rs": {
+        "bytes": 4034,
+        "sha256": "410253BD9BD6D2574B8CD712E3480C37CA5638318C932DF18804B856861E4899"
+      },
+      "src/formats/mod.rs": {
+        "bytes": 29116,
+        "sha256": "EEF1DB0ECCBC8E75E733AC86093072C3635053A177CE98B8D143DE4B9F952A93"
+      },
+      "src/formats/probe.rs": {
+        "bytes": 29163,
+        "sha256": "11266217CEA0022A3695AE68C63D02DEBE40AF4F19D8035A4A66A0D0BBE40637"
+      },
+      "src/formats/util.rs": {
+        "bytes": 9016,
+        "sha256": "4BACED4C70B649BCB7226CF26F361B22BF561B279DD25517D2C66C08E5F717FE"
+      },
+      "src/io/bit.rs": {
+        "bytes": 81193,
+        "sha256": "01FC69AAE0EB5C658F66C29A47236FA6ABCECC45424B7C6408639A41133C065D"
+      },
+      "src/io/buf_reader.rs": {
+        "bytes": 8936,
+        "sha256": "9DBCD43F37898CAD2367AAE5C728CE1657D89DF8E4102AD265F648132D140C58"
+      },
+      "src/io/media_source_stream.rs": {
+        "bytes": 24812,
+        "sha256": "0B314BE7C3A6709D75529A73191C39911BD4B3F4988BB46545588D402939C027"
+      },
+      "src/io/mod.rs": {
+        "bytes": 23041,
+        "sha256": "F17B9B0EA2E318DD1EDD194B006ABCE431BCB17FFB378CF3A7BAF21D2C7B0B31"
+      },
+      "src/io/monitor_stream.rs": {
+        "bytes": 4012,
+        "sha256": "4843C63830E1EF5B48093D1274226B53D3A8C17F4290CABF05FAF6F5EF36D9D2"
+      },
+      "src/io/scoped_stream.rs": {
+        "bytes": 6169,
+        "sha256": "1F3D5FA941AC67A64ECB5472326096EFC0D34EBE4A7B8E824588DAA7D227260A"
+      },
+      "src/lib.rs": {
+        "bytes": 798,
+        "sha256": "91ACB8CD03196B2D41136B64C44949862230334A8425B4C56178F63C20B4A023"
+      },
+      "src/meta.rs": {
+        "bytes": 31783,
+        "sha256": "A44AEBC5AA68BA85DB8D07914A740A25DE08E9F22CE7DADF53DE790AF631A9CD"
+      },
+      "src/packet.rs": {
+        "bytes": 17643,
+        "sha256": "5DBE02799F8FC58F5ED8736081EF59CDA1522966C9BDF12BCA895704632970D5"
+      },
+      "src/subtitle/mod.rs": {
+        "bytes": 792,
+        "sha256": "60A49E35BDF34CF16C7BC7B8843186B15F4E3B91AEE5C38C75D61F3503A73856"
+      },
+      "src/units.rs": {
+        "bytes": 54064,
+        "sha256": "84DE229767D2F8EE54FEA5D8D718B140B3764DFDA83E3421A719043564A85C71"
+      },
+      "src/util.rs": {
+        "bytes": 23683,
+        "sha256": "6DBEC0B948A729A269C1E2BFB84472B3436477F6BC622EFAF42F2EF93F52965F"
+      },
+      "src/video/mod.rs": {
+        "bytes": 589,
+        "sha256": "7F4D6F6A63930BC99EBCC1C02393FFE236B1F5C5CE79B60C7AA0BB5E1FEF6CE9"
+      }
+    }
+  },
+  {
+    "package": "symphonia-codec-vorbis-0.6.1",
+    "license": "MPL-2.0",
+    "official_archive": {
+      "path": "dev\\research\\tool-cache\\cargo\\registry\\cache\\index.crates.io-1949cf8c6b5b557f\\symphonia-codec-vorbis-0.6.1.crate",
+      "bytes": 32024,
+      "sha256": "73D90B4FCF796137CC683C538282804FF9629F8AD9DBFD881FCBBA331AC4E986"
+    },
+    "source_files": [
+      {
+        "path": ".cargo_vcs_info.json",
+        "bytes": 116,
+        "sha256": "26FF91CD411B8E652A7B468A8AEAD9E59F0DF6173724477D18459DA12ED4AF7B"
+      },
+      {
+        "path": "Cargo.lock",
+        "bytes": 2892,
+        "sha256": "71A0FA954048FDC352DCE67256701770B6B00D3E29097783629241E1F4C01276"
+      },
+      {
+        "path": "Cargo.toml",
+        "bytes": 1441,
+        "sha256": "9CB94D28F4A13E3B86EDDAE57096A28F1CEDA1FC1B70372C6FC6AFBDAE5A190D"
+      },
+      {
+        "path": "Cargo.toml.orig",
+        "bytes": 742,
+        "sha256": "2E31A03934495DA2096B63EABF2584F498B309C595DC9C2CD761062F5CCBEBF6"
+      },
+      {
+        "path": "LICENSE",
+        "bytes": 16725,
+        "sha256": "C76F740D1521B9BED9CA7A04AD526C310493C62621B1341D623B431736533B30"
+      },
+      {
+        "path": "README.md",
+        "bytes": 715,
+        "sha256": "9A33C9E7E6C843A2233DADDA99D7A1B21BF773697730C3599747F2EDBBB0473D"
+      },
+      {
+        "path": "src/codebook.rs",
+        "bytes": 20153,
+        "sha256": "14B45653BD55C8509805A7CD6DEA40849843E693ABC6B7F61C6B7EE4FF20488C"
+      },
+      {
+        "path": "src/common.rs",
+        "bytes": 4234,
+        "sha256": "8C85C437077C5195C0085860AEC18EEC51058DCABCFA4C1F5C6B5266FCC7BA5D"
+      },
+      {
+        "path": "src/dsp.rs",
+        "bytes": 4659,
+        "sha256": "D99CE2E78417D36F0C8774990A94320D8CCFD3EE5C35485FEC2C6247C57BAEA0"
+      },
+      {
+        "path": "src/floor.rs",
+        "bytes": 30415,
+        "sha256": "23C597BE80A419D7CD742527E33AB38C34CD0FA1DAF7004462EAEBE32899A105"
+      },
+      {
+        "path": "src/full_resource.rs",
+        "bytes": 35482,
+        "sha256": "93988761BFBC36805CDC756428ED2951AEA856E8696A61749EE52D5473FA9323"
+      },
+      {
+        "path": "src/lib.rs",
+        "bytes": 34492,
+        "sha256": "CC8FD1E4E3E1DEB7BD7050ED0C0182C339805E2CAB46170DE0CEE7207A5CA911"
+      },
+      {
+        "path": "src/residue.rs",
+        "bytes": 25329,
+        "sha256": "C54E49DDF643B8A62BDAFEF0BF8FF73D32DB14679629D7F784392AE39CF7634C"
+      },
+      {
+        "path": "src/resource.rs",
+        "bytes": 34253,
+        "sha256": "D532AA41ADE1E02236C3A3033FD62AF15F7454F246F3ABDD95CC8C5B97A28711"
+      },
+      {
+        "path": "src/window.rs",
+        "bytes": 1286,
+        "sha256": "B922FA284E393693884B88A4C0A0BBC0D1DFECFA87FFD559410AB620B6CDE549"
+      }
+    ],
+    "modified_files": [
+      "src/codebook.rs",
+      "src/dsp.rs",
+      "src/floor.rs",
+      "src/full_resource.rs",
+      "src/lib.rs",
+      "src/residue.rs",
+      "src/resource.rs",
+      "src/window.rs"
+    ],
+    "patch": {
+      "file": "symphonia-codec-vorbis-0.6.1-kouphonic-generalization-20261102-r1.patch",
+      "bytes": 169277,
+      "sha256": "65461DAC877F3B20B9FE816DF96402EED1D2BA4CB1C3F76E7D298932753A839E"
+    },
+    "scope": "Exact current selected source against original official archive; local .cargo-ok cache marker excluded from patch. No distribution/relinking acceptance.",
+    "retained_archive": {
+      "path": "crates\\decoder-core\\provenance\\symphonia-codec-vorbis-0.6.1.crate",
+      "bytes": 32024,
+      "sha256": "73D90B4FCF796137CC683C538282804FF9629F8AD9DBFD881FCBBA331AC4E986"
+    },
+    "retained_patch": {
+      "path": "crates\\decoder-core\\provenance\\symphonia-codec-vorbis-0.6.1-kouphonic-generalization-20261102-r1.patch",
+      "bytes": 169277,
+      "sha256": "65461DAC877F3B20B9FE816DF96402EED1D2BA4CB1C3F76E7D298932753A839E"
+    },
+    "current_source_tree": {
+      ".cargo_vcs_info.json": {
+        "bytes": 116,
+        "sha256": "26FF91CD411B8E652A7B468A8AEAD9E59F0DF6173724477D18459DA12ED4AF7B"
+      },
+      "Cargo.lock": {
+        "bytes": 2892,
+        "sha256": "71A0FA954048FDC352DCE67256701770B6B00D3E29097783629241E1F4C01276"
+      },
+      "Cargo.toml": {
+        "bytes": 1441,
+        "sha256": "9CB94D28F4A13E3B86EDDAE57096A28F1CEDA1FC1B70372C6FC6AFBDAE5A190D"
+      },
+      "Cargo.toml.orig": {
+        "bytes": 742,
+        "sha256": "2E31A03934495DA2096B63EABF2584F498B309C595DC9C2CD761062F5CCBEBF6"
+      },
+      "LICENSE": {
+        "bytes": 16725,
+        "sha256": "C76F740D1521B9BED9CA7A04AD526C310493C62621B1341D623B431736533B30"
+      },
+      "README.md": {
+        "bytes": 715,
+        "sha256": "9A33C9E7E6C843A2233DADDA99D7A1B21BF773697730C3599747F2EDBBB0473D"
+      },
+      "src/codebook.rs": {
+        "bytes": 20153,
+        "sha256": "14B45653BD55C8509805A7CD6DEA40849843E693ABC6B7F61C6B7EE4FF20488C"
+      },
+      "src/common.rs": {
+        "bytes": 4234,
+        "sha256": "8C85C437077C5195C0085860AEC18EEC51058DCABCFA4C1F5C6B5266FCC7BA5D"
+      },
+      "src/dsp.rs": {
+        "bytes": 4659,
+        "sha256": "D99CE2E78417D36F0C8774990A94320D8CCFD3EE5C35485FEC2C6247C57BAEA0"
+      },
+      "src/floor.rs": {
+        "bytes": 30415,
+        "sha256": "23C597BE80A419D7CD742527E33AB38C34CD0FA1DAF7004462EAEBE32899A105"
+      },
+      "src/full_resource.rs": {
+        "bytes": 35482,
+        "sha256": "93988761BFBC36805CDC756428ED2951AEA856E8696A61749EE52D5473FA9323"
+      },
+      "src/lib.rs": {
+        "bytes": 34492,
+        "sha256": "CC8FD1E4E3E1DEB7BD7050ED0C0182C339805E2CAB46170DE0CEE7207A5CA911"
+      },
+      "src/residue.rs": {
+        "bytes": 25329,
+        "sha256": "C54E49DDF643B8A62BDAFEF0BF8FF73D32DB14679629D7F784392AE39CF7634C"
+      },
+      "src/resource.rs": {
+        "bytes": 34253,
+        "sha256": "D532AA41ADE1E02236C3A3033FD62AF15F7454F246F3ABDD95CC8C5B97A28711"
+      },
+      "src/window.rs": {
+        "bytes": 1286,
+        "sha256": "B922FA284E393693884B88A4C0A0BBC0D1DFECFA87FFD559410AB620B6CDE549"
+      }
+    }
+  }
+]

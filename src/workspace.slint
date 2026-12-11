@@ -1,0 +1,329 @@
+import { FocusPolicy } from "focus_policy.slint";
+// GPL-3.0-only. Bounded presentation geometry; no media/model ownership.
+import { Palette, VerticalBox, ScrollView } from "std-widgets.slint";
+
+export global Typography {
+    // Integer settings and shared rendered sizes have one synchronous owner.
+    // Keep the length API for components and standalone presentation harnesses.
+    in-out property <int> large-size: 20;
+    in-out property <int> current-lyric-size: 22;
+    in-out property <int> other-lyrics-size: 18;
+    in-out property <length> large: root.large-size * 1px;
+    in-out property <length> current-lyric: root.current-lyric-size * 1px;
+    in-out property <length> other-lyrics: root.other-lyrics-size * 1px;
+}
+
+export global UiColors {
+    // Fluent resolves Unknown against the live system scheme. Its effective
+    // foreground is opaque white in dark mode and translucent black in light.
+    out property <bool> dark: Palette.color-scheme == ColorScheme.dark
+        || (Palette.color-scheme == ColorScheme.unknown && Palette.foreground == #ffffff);
+    out property <color> window: root.dark ? #212021 : #f2f2f3;
+    out property <color> rail: root.dark ? #282728 : #e9e9eb;
+    out property <color> surface: root.dark ? #2c2b2c : #ffffff;
+    out property <color> hover: root.dark ? #3a393a : #eeeef0;
+    out property <color> selected: root.dark ? #414041 : #dedee1;
+    out property <color> border: root.dark ? #666566 : #76767d;
+    out property <color> divider: root.dark ? #9b9a9b : #66666d;
+    out property <color> primary: root.dark ? #f5f5f5 : #161519;
+    out property <color> secondary: root.dark ? #c8c7c8 : #53525a;
+    out property <color> accent: root.dark ? #4dc0fd : #005da8;
+    out property <color> focus: root.accent;
+    out property <color> error-surface: root.dark ? #482d2d : #fbe8e6;
+    out property <color> error-text: root.dark ? #ffe2df : #8c2626;
+    out property <color> danger: root.dark ? #a2343d : #a8212e;
+    out property <color> danger-hover: root.dark ? #b93d47 : #921b26;
+    out property <color> graph-highlight: root.dark ? #ffcc66 : #8c5200;
+}
+
+export struct CardRect { x: length, y: length, width: length, height: length }
+export struct WorkspaceScene { library: CardRect, lyrics: CardRect, artwork: CardRect, information: CardRect, queue: CardRect, rail: length }
+
+export struct DividerSpec { key: int, horizontal: bool, direction: float, rect: CardRect }
+
+export component WorkspaceMetrics inherits Rectangle {
+    min-width: 0px; preferred-width: 0px; min-height: 0px; preferred-height: 0px;
+    in property <length> target-width: root.width;
+    in property <length> target-rail: 56px;
+    in property <bool> artwork-focus;
+    in property <float> text-scale: 1;
+    in property <float> landscape-aspect: 1.1;
+    in property <float> wide-aspect: 1.8;
+    in property <float> landscape-width: 1050;
+    in property <float> wide-width: 1350;
+    in property <[float]> ratios: [0.6,0.45,0.5,0.35,0.7,0.6,0.35,0.35,0.65,0.6,0.35,0.65,0.8];
+    in property <float> expanded-right-ratio;
+    // Effective panel dimensions, before inner padding; no outer-window aspect.
+    private property <length> aspect-height: max(root.height, 330px);
+    out property <int> mode: root.target-width >= root.wide-width * 1px && root.target-width > root.aspect-height * root.wide-aspect ? 2 : root.target-width >= root.landscape-width * 1px && root.target-width >= root.aspect-height * root.landscape-aspect ? 1 : 0;
+    out property <length> w: max(0px, root.target-width - 24px);
+    out property <length> h: max(0px, root.height - 20px);
+    private property <length> left: root.mode == 2 ? root.w * root.ratios[10] - 4px : root.mode == 1 ? root.artwork-focus ? root.w * root.ratios[3] - 4px : root.w * root.ratios[0] : max(0px, root.w - min(root.w * root.ratios[6], max(0px, (root.w - 8px) / 2)) - 8px);
+    private property <length> right: max(0px, root.w - root.left - 8px);
+    private property <length> side: root.left + 8px;
+    private property <length> top: root.h * (root.artwork-focus ? root.ratios[5] : root.mode == 1 ? root.ratios[2] : root.ratios[7]);
+    private property <length> info: max(0px, root.right * root.ratios[1] - 4px);
+    private property <length> cut2: root.w * (root.mode == 2 ? root.ratios[11] : root.ratios[4]);
+    private property <length> cut3: root.w * root.ratios[12];
+    public pure function rect(x: length, y: length, width: length, height: length) -> CardRect {
+        return { x: 12px + max(0px, x), y: 12px + max(0px, y), width: max(0px, width), height: max(0px, height) };
+    }
+    private property <CardRect> first: root.mode == 0 && root.artwork-focus ? root.rect(0px, root.h * root.ratios[9] + 4px, root.left, root.h * (1 - root.ratios[9]) - 4px) : root.rect(0px, 0px, root.left, root.h);
+    out property <length> songs-width: root.left;
+    // Narrow expansion shares a column cut and has a row cut for each column.
+    // Middle/wide keep their existing ratio families, with Lyrics in the first slot.
+    private property <length> expanded-left:max(0px,root.w - min(root.w * root.ratios[6],max(0px,(root.w - 8px)/2)) - 8px);
+    private property <length> expanded-right:max(0px,root.w - root.expanded-left - 8px);
+    private property <length> expanded-side:root.expanded-left + 8px;
+    private property <length> expanded-left-cut:root.h * root.ratios[9];
+    // An unset right cut starts at the previously saved shared cut.
+    out property <float> effective-expanded-right-ratio:root.expanded-right-ratio > 0 ? root.expanded-right-ratio : root.ratios[9];
+    private property <length> expanded-right-cut:root.h * root.effective-expanded-right-ratio;
+    out property <CardRect> expanded-lyrics:root.mode == 0
+        ? root.rect(0px,root.expanded-left-cut + 4px,root.expanded-left,root.h - root.expanded-left-cut - 4px)
+        : root.rect(0px,0px,root.mode == 1 ? root.w * root.ratios[3] - 4px : root.left,root.h);
+    out property <WorkspaceScene> scene: root.artwork-focus && root.mode == 0 ? {
+        rail:root.target-rail,
+        library:root.expanded-lyrics,
+        lyrics:root.expanded-lyrics,
+        artwork:root.rect(0px,0px,root.expanded-left,root.expanded-left-cut - 4px),
+        queue:root.rect(root.expanded-side,0px,root.expanded-right,root.expanded-right-cut - 4px),
+        information:root.rect(root.expanded-side,root.expanded-right-cut + 4px,root.expanded-right,root.h - root.expanded-right-cut - 4px)
+    } : {
+        rail: root.target-rail,
+        library: root.first,
+        lyrics: root.artwork-focus ? root.expanded-lyrics : root.first,
+        artwork: root.mode == 2 || (root.mode == 1 && root.artwork-focus) ? root.rect(root.side, 0px, root.cut2 - root.side - 4px, root.h) : root.mode == 1 ? root.rect(root.side, root.top + 4px, root.right, root.h - root.top - 4px) : root.artwork-focus ? root.rect(0px, 0px, root.left, root.h * root.ratios[9] - 4px) : root.rect(root.side, root.h * root.ratios[8] + 4px, root.right, root.h * (1 - root.ratios[8]) - 4px),
+        information: root.mode == 2 ? root.rect(root.cut2 + 4px, 0px, root.cut3 - root.cut2 - 8px, root.h) : root.mode == 1 && !root.artwork-focus ? root.rect(root.side, 0px, root.info, root.top - 4px) : root.mode == 1 ? root.rect(root.cut2 + 4px, root.top + 4px, root.w - root.cut2 - 4px, root.h - root.top - 4px) : root.rect(root.side, root.top + 4px, root.right, root.artwork-focus ? root.h - root.top - 4px : root.h * root.ratios[8] - root.top - 8px),
+        queue: root.mode == 2 ? root.rect(root.cut3 + 4px, 0px, root.w - root.cut3 - 4px, root.h) : root.mode == 1 && !root.artwork-focus ? root.rect(root.side + root.info + 8px, 0px, root.right - root.info - 8px, root.top - 4px) : root.mode == 1 ? root.rect(root.cut2 + 4px, 0px, root.w - root.cut2 - 4px, root.top - 4px) : root.rect(root.side, 0px, root.right, root.top - 4px)
+    };
+    // Exactly three active seams. Coordinates share the card geometry.
+    out property <[DividerSpec]> dividers: root.artwork-focus && root.mode == 0 ? [
+        {key:6,horizontal:false,direction:-1,rect:root.rect(root.expanded-left,0px,8px,root.h)},
+        {key:9,horizontal:true,direction:1,rect:root.rect(0px,root.expanded-left-cut - 4px,root.expanded-left,8px)},
+        {key:13,horizontal:true,direction:1,rect:root.rect(root.expanded-side,root.expanded-right-cut - 4px,root.expanded-right,8px)}
+    ] : root.mode == 2 ? [
+        {key:10, horizontal:false, direction:1, rect:root.rect(root.w * root.ratios[10] - 4px,0px,8px,root.h)},
+        {key:11, horizontal:false, direction:1, rect:root.rect(root.cut2 - 4px,0px,8px,root.h)},
+        {key:12, horizontal:false, direction:1, rect:root.rect(root.cut3 - 4px,0px,8px,root.h)}
+    ] : root.mode == 1 && root.artwork-focus ? [
+        {key:3, horizontal:false, direction:1, rect:root.rect(root.left,0px,8px,root.h)},
+        {key:4, horizontal:false, direction:1, rect:root.rect(root.cut2 - 4px,0px,8px,root.h)},
+        {key:5, horizontal:true, direction:1, rect:root.rect(root.cut2 + 4px,root.top - 4px,root.w - root.cut2 - 4px,8px)}
+    ] : root.mode == 1 ? [
+        {key:0, horizontal:false, direction:1, rect:root.rect(root.left,0px,8px,root.h)},
+        {key:1, horizontal:false, direction:1, rect:root.rect(root.side + root.info,0px,8px,root.top - 4px)},
+        {key:2, horizontal:true, direction:1, rect:root.rect(root.side,root.top - 4px,root.right,8px)}
+    ] : root.artwork-focus ? [
+        {key:6, horizontal:false, direction:-1, rect:root.rect(root.left,0px,8px,root.h)},
+        {key:9, horizontal:true, direction:1, rect:root.rect(0px,root.h * root.ratios[9] - 4px,root.left,8px)},
+        {key:5, horizontal:true, direction:1, rect:root.rect(root.side,root.top - 4px,root.right,8px)}
+    ] : [
+        {key:6, horizontal:false, direction:-1, rect:root.rect(root.left,0px,8px,root.h)},
+        {key:7, horizontal:true, direction:1, rect:root.rect(root.side,root.top - 4px,root.right,8px)},
+        {key:8, horizontal:true, direction:1, rect:root.rect(root.side,root.h * root.ratios[8] - 4px,root.right,8px)}
+    ];
+}
+
+// Display containment is immediate even while a finite transition is interrupted.
+export component SceneCard inherits Rectangle {
+    in property <CardRect> rect;
+    in property <length> container-width;
+    in property <length> container-height;
+    width: clamp(root.rect.width, 0px, root.container-width);
+    height: clamp(root.rect.height, 0px, root.container-height);
+    x: clamp(root.rect.x, 0px, max(0px, root.container-width - root.width));
+    y: clamp(root.rect.y, 0px, max(0px, root.container-height - root.height));
+    clip: true;
+}
+
+export component PassiveCard inherits SceneCard {
+    in property <string> heading;
+    in property <string> body;
+    background: UiColors.surface;
+    border-radius: 8px;
+    ScrollView {
+        width: parent.width; height: parent.height;
+        content-height: max(self.visible-height, heading-text.preferred-height + body-text.preferred-height + 30px);
+        content-width: self.visible-width; horizontal-scrollbar-policy: always-off;
+        VerticalBox {
+            width: max(0px, parent.visible-width - 14px); height: parent.content-height;
+            padding: 12px; spacing: 6px;
+            heading-text := Text { text: root.heading; color: UiColors.primary; font-weight: 600; font-size: Typography.large; wrap: word-wrap; }
+            body-text := Text { text: root.body; color: UiColors.secondary; wrap: word-wrap; }
+            Rectangle { vertical-stretch: 1; }
+        }
+    }
+}
+
+export component ArtworkCard inherits SceneCard {
+    in property <image> artwork;
+    in property <bool> focused-layout;
+    in property <bool> enabled: true;
+    callback toggled;
+    out property <bool> has-focus: keys.has-focus;
+    background: UiColors.surface;
+    // Expanded state is semantic, independent of the input modality. Collapsed
+    // keyboard focus uses the same canonical cue policy as every other control.
+    border-radius: 8px; border-width: root.focused-layout || (keys.has-focus && FocusPolicy.keyboard-focus-visible) ? 2px : 0px;
+    border-color: root.focused-layout ? UiColors.accent : UiColors.focus;
+    accessible-role: button;
+    accessible-label: root.focused-layout ? "Return to songs" : "Show lyrics";
+    accessible-enabled: root.enabled;
+    accessible-action-default => { if root.enabled { keys.focus(); root.toggled(); } }
+    forward-focus: keys;
+    out property <CardRect> placeholder-rect:{x:body.x + content.x + icon-slot.x + placeholder.x,y:body.y + content.y + icon-slot.y + placeholder.y,width:placeholder.width,height:placeholder.height};
+    out property <CardRect> placeholder-body:{x:body.x,y:body.y,width:body.width,height:body.height};
+    out property <CardRect> placeholder-stack:{x:body.x + content.x,y:body.y + content.y,width:content.width,height:content.height};
+    body := Rectangle {
+        x:root.border-width;y:root.border-width;width:max(0px,root.width - 2 * root.border-width);height:max(0px,root.height - 2 * root.border-width);clip:true;
+        // Alias the forwarded pixels; retirement must not await a visible read.
+        Image { source <=> root.artwork;width:parent.width;height:parent.height;image-fit:contain;visible:root.artwork.width > 0;accessible-role:none; }
+        content := VerticalBox {
+            visible:root.artwork.width == 0;
+            width:parent.width;height:self.preferred-height;y:max(0px,(parent.height - self.height)/2);padding:0px;spacing:8px;
+            icon-slot := Rectangle {
+                height:min(56px,max(0px,body.height - copy.preferred-height - 8px));
+                placeholder := Image {source:@image-url("../assets/icons/app-icon.svg");width:min(parent.height,parent.width);height:self.width;x:(parent.width - self.width)/2;y:(parent.height - self.height)/2;colorize:UiColors.secondary;accessible-role:none;}
+            }
+            copy := Text {text:"No embedded artwork.";color:UiColors.secondary;wrap:word-wrap;horizontal-alignment:center;}
+        }
+    }
+    keys := FocusScope {
+        key-pressed(event) => { if root.enabled && (event.text == Key.Return || event.text == Key.Space) { root.toggled(); return accept; } reject }
+    }
+    TouchArea { enabled: root.enabled; clicked => { keys.focus(); root.toggled(); } }
+}
+
+export component InformationCard inherits SceneCard {
+    in property <string> current-title;
+    in property <string> current-detail;
+    background: UiColors.surface;
+    border-radius: 8px;
+    ScrollView {
+        width: parent.width; height: parent.height; content-height: max(self.visible-height, info-heading.preferred-height + info-title.preferred-height + info-detail.preferred-height + 36px);
+        content-width: self.visible-width; horizontal-scrollbar-policy: always-off;
+        VerticalBox {
+            width: max(0px, parent.visible-width - 14px); height: parent.content-height;
+            padding: 12px; spacing: 6px;
+            info-heading := Text { text: "Information"; color: UiColors.primary; font-weight: 600; font-size: Typography.large; wrap: word-wrap; }
+            info-title := Text { text: root.current-title; color: UiColors.primary; overflow: elide; }
+            info-detail := Text { text: root.current-detail == "" ? "Current-track information only." : root.current-detail; color: UiColors.secondary; overflow: elide; }
+            Rectangle { vertical-stretch: 1; }
+        }
+    }
+}
+
+// Pointer capture uses absolute coordinates, independent of the moving handle.
+export component CardDivider inherits Rectangle {
+    in property <bool> enabled;
+    in property <bool> horizontal;
+    in property <float> direction: 1;
+    in property <float> value;
+    in property <float> extent;
+    in property <string> context;
+    in property <string> label;
+    in property <float> minimum: 0.12;
+    in property <float> maximum: 0.88;
+    callback requested(float);
+    callback dragging(bool);
+    private property <bool> active;
+    private property <length> origin;
+    private property <float> initial;
+    changed context => { root.active = false; root.dragging(false); }
+    changed enabled => { if !root.enabled { root.active = false; root.dragging(false); } }
+    public function adjust(delta: float) { if root.enabled { root.requested(clamp(root.value + root.direction * delta / max(1,root.extent),root.minimum,root.maximum)); } }
+    public function cancel() { if root.active { root.requested(root.initial); root.active = false; root.dragging(false); } }
+    // Lifecycle retirement keeps the last accepted layout, unlike Escape's rollback.
+    public function retire-pointer() { if root.active { root.active = false; root.dragging(false); } }
+    background: touch.has-hover || (keys.has-focus && FocusPolicy.keyboard-focus-visible) || root.active ? UiColors.selected : transparent;
+    Rectangle { x: root.horizontal ? 4px : 3px; y: root.horizontal ? 3px : 4px; width: root.horizontal ? max(0px,parent.width - 8px) : 2px; height: root.horizontal ? 2px : max(0px,parent.height - 8px); visible: touch.has-hover || (keys.has-focus && FocusPolicy.keyboard-focus-visible) || root.active; background: UiColors.divider; }
+    border-width: (keys.has-focus && FocusPolicy.keyboard-focus-visible) ? 1px : 0px; border-color: UiColors.focus;
+    forward-focus: keys;
+    accessible-role: slider; accessible-label: root.label;
+    accessible-enabled: root.enabled; accessible-value: root.value;
+    accessible-value-minimum: root.minimum; accessible-value-maximum: root.maximum;
+    accessible-value-step: 10 / max(1,root.extent);
+    accessible-action-set-value(v) => { if root.enabled && v.is-float() { root.requested(clamp(v.to-float(),root.minimum,root.maximum)); } }
+    accessible-action-increment => { root.adjust(10); }
+    accessible-action-decrement => { root.adjust(-10); }
+    keys := FocusScope {
+        enabled: root.enabled;
+        key-pressed(event) => {
+            if event.text == Key.Escape && root.active { root.cancel(); return accept; }
+            if (root.horizontal && event.text == Key.UpArrow) || (!root.horizontal && event.text == Key.LeftArrow) { root.adjust(-10); return accept; }
+            if (root.horizontal && event.text == Key.DownArrow) || (!root.horizontal && event.text == Key.RightArrow) { root.adjust(10); return accept; }
+            reject
+        }
+    }
+    touch := TouchArea {
+        enabled: root.enabled; mouse-cursor: root.horizontal ? ns-resize : ew-resize;
+        pointer-event(event) => {
+            if event.kind == PointerEventKind.down && event.button == PointerEventButton.left {
+                keys.focus(); root.dragging(true); root.active = true;
+                root.origin = root.horizontal ? self.absolute-position.y + self.mouse-y : self.absolute-position.x + self.mouse-x;
+                root.initial = root.value;
+            } else if event.kind == PointerEventKind.cancel { root.cancel(); }
+            else if event.kind == PointerEventKind.up { root.active = false; root.dragging(false); }
+        }
+        moved => {
+            if self.pressed && root.active {
+                let coordinate = root.horizontal ? self.absolute-position.y + self.mouse-y : self.absolute-position.x + self.mouse-x;
+                root.requested(clamp(root.initial + root.direction * ((coordinate - root.origin) / 1px) / max(1,root.extent),root.minimum,root.maximum));
+            }
+        }
+    }
+}
+
+export component PassiveLyrics inherits SceneCard {
+    background: UiColors.surface; border-radius: 8px;
+    ScrollView {
+        content-width: self.visible-width; horizontal-scrollbar-policy: always-off;
+        content-height: max(self.visible-height, content.preferred-height);
+        content := VerticalBox {
+            width: max(0px,parent.visible-width - 14px); padding: 12px; spacing: 8px;
+            Text { text: "Lyrics"; font-size: Typography.large; wrap: word-wrap; color: UiColors.primary; }
+            Text { text: "Current lyric preview"; font-size: Typography.current-lyric; color: UiColors.primary; wrap: word-wrap; }
+            Text { text: "Other lyrics preview"; font-size: Typography.other-lyrics; color: UiColors.secondary; wrap: word-wrap; }
+            Text { text: "Presentation preview only. Lyrics are not included in this release."; color: UiColors.secondary; wrap: word-wrap; }
+        }
+    }
+}
+
+export component SidebarButton inherits Rectangle {
+    in property <string> target;
+    in property <string> revision;
+    in property <string> context;
+    private property <string> pressed-target;
+    private property <string> pressed-revision;
+    private property <string> pressed-context;
+    private property <bool> armed;
+    changed target => { root.armed=false; }
+    changed revision => { root.armed=false; }
+    changed context => { root.armed=false; }
+    changed enabled => {root.armed=false;}
+    changed visible => {root.armed=false;}
+    in property <string> text;
+    in property <image> icon;
+    in property <length> font-size: 14px;
+    in property <bool> enabled: true;
+    in property <bool> primary;
+    callback clicked;
+    out property <bool> has-focus: keys.has-focus;
+    private property <length> icon-size: 20px * root.font-size / 14px;
+    out property <length> row-height:max(32px,max(metric.preferred-height,root.icon-size) + 6px);
+    height:root.row-height;
+    metric := Text { text: "Ag"; font-size: root.font-size; visible: false; }
+    background: root.primary ? UiColors.selected : touch.has-hover ? UiColors.hover : transparent;
+    border-radius: 4px; border-width: (keys.has-focus && FocusPolicy.keyboard-focus-visible) ? 2px : 0px; border-color: UiColors.focus;
+    accessible-role: button; accessible-enabled: root.enabled;
+    accessible-action-default => { if root.enabled { keys.focus(); root.clicked(); } }
+    forward-focus: keys;
+    Image { x: root.text == "" ? (parent.width - root.icon-size) / 2 : 4px; y: (parent.height - self.height) / 2; source: root.icon; width: root.icon-size; height: root.icon-size; colorize: UiColors.primary; opacity: root.enabled ? 1 : 0.5; accessible-role: none; }
+    Text { x: root.icon-size + 10px; width: max(0px,parent.width - self.x - 4px); height: parent.height; text: root.text; font-size: root.font-size; color: UiColors.primary; vertical-alignment: center; overflow: elide; accessible-role: none; }
+    keys := FocusScope { enabled: root.enabled; key-pressed(event) => { if event.text == Key.Return || event.text == Key.Space { root.clicked(); return accept; } reject } }
+    touch := TouchArea { enabled: root.enabled;
+        pointer-event(event)=>{if event.button==PointerEventButton.left {if event.kind==PointerEventKind.down {root.pressed-target=root.target;root.pressed-revision=root.revision;root.pressed-context=root.context;root.armed=root.enabled && root.visible;}else if event.kind==PointerEventKind.up || event.kind==PointerEventKind.cancel {root.armed=false;}}}
+        clicked => {let valid=root.armed && root.pressed-target==root.target && root.pressed-revision==root.revision && root.pressed-context==root.context;root.armed=false;if valid && root.enabled && root.visible {keys.focus();root.clicked();}}
+    }
+}

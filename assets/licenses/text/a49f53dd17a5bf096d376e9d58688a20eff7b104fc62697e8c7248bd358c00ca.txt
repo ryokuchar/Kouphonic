@@ -1,0 +1,1 @@
+/* GPL-3.0-only. Utility-owned bounded format operations; no format back-call. */

@@ -1,0 +1,67 @@
+import { DropdownList } from "choice_popup.slint";
+import { FocusPolicy } from "focus_policy.slint";
+// GPL-3.0-only. Original fixed-choice control using public Slint accessibility.
+// Every advertised mutation requests the same validated application choice.
+import { UiColors } from "workspace.slint";
+
+export component FormatSelector inherits Rectangle {
+    in property <bool> enabled;
+    in property <int> current-index;
+    private property <[string]> choices: ["Float32", "PCM16", "PCM24 (packed)", "PCM24 in32", "PCM32"];
+    private property <int> cursor-index: root.current-index;
+    private property <bool> expanded: popup.expanded;
+    callback requested(int);
+    out property <bool> has-focus: root.enabled && (keys.has-focus || root.expanded);
+    out property <string> committed-value: root.current-index >= 0 && root.current-index < 5 ? root.choices[root.current-index] : "";
+    min-width: 160px; height: 32px; horizontal-stretch: 1;
+    background: root.enabled && touch.has-hover ? UiColors.hover : UiColors.surface;
+    border-width: (root.has-focus && FocusPolicy.keyboard-focus-visible) ? 2px : 1px;
+    border-color: (root.has-focus && FocusPolicy.keyboard-focus-visible) ? UiColors.focus : UiColors.border;
+    border-radius: 3px;
+    forward-focus: keys;
+    accessible-role: button;
+    accessible-label: "Exclusive target format";
+    accessible-enabled: root.enabled;
+    // Authoritative snapshot projection, not a writable local selection flag.
+    accessible-value: root.committed-value;
+    accessible-read-only: true;
+    // Public Slint 1.18.1 cannot handle Collapse. Advertise working Invoke
+    // to open the choices instead of an incomplete ExpandCollapse pattern.
+    accessible-action-default => { root.show-choices(); }
+    changed current-index => { root.cursor-index = root.current-index; }
+    public function focus-control() { keys.focus(); }
+    public function request-index(index: int) {
+        if root.enabled && index >= 0 && index < 5 {
+            root.cursor-index = index;
+            root.requested(index);
+        }
+    }
+    public function move-choice(step: int) {
+        root.request-index(clamp(root.cursor-index + step, 0, 4));
+    }
+    public function show-choices() { if root.enabled && !root.expanded { keys.focus(); popup.open(); } }
+    public function close-choices() { popup.close(); }
+    Text { x: 11px; width: parent.width - 40px; height: parent.height; text: root.committed-value; overflow: elide; vertical-alignment: center; color: UiColors.primary; opacity: root.enabled ? 1 : 0.5; accessible-role: none; }
+    Path { x: root.width - 24px; y: (root.height - 4px) / 2; width: 8px; height: 4px;
+        commands: "M 0 0 L 8 0 L 4 4 Z"; fill: UiColors.secondary; accessible-role: none;
+    }
+    keys := FocusScope {
+        enabled: root.enabled;
+        key-pressed(event) => {
+            if !root.enabled { return reject; }
+            if root.expanded { return accept; }
+            if event.text == Key.DownArrow { root.move-choice(1); return accept; }
+            if event.text == Key.UpArrow { root.move-choice(-1); return accept; }
+            if event.text == Key.Return || event.text == Key.Space { if !event.repeat { root.show-choices(); } return accept; }
+            reject
+        }
+    }
+    touch := TouchArea { enabled: root.enabled; clicked => { root.show-choices(); } }
+    popup := DropdownList {
+        width: root.width; height: root.height;
+        available: root.enabled; choices: root.choices; selected-index: root.current-index;
+        list-label: "Exclusive formats";
+        selected(index, label) => { root.request-index(index); }
+        move-choice(step) => { root.move-choice(step); }
+    }
+}

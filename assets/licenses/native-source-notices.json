@@ -1,0 +1,469 @@
+{
+  "format": 1,
+  "upstream_name": "FFmpeg",
+  "upstream_version": "8.0.3",
+  "upstream_expression": "LGPL-2.1-or-later",
+  "project_additions_expression": "GPL-3.0-only",
+  "selected_combined_expression": "GPL-3.0-only",
+  "selected_display": "GPL-3.0-only for the patched combined work",
+  "scope": "Upstream FFmpeg retains LGPL-2.1-or-later and per-file notices; Kouphonic additions are GPL-3.0-only. The patched combined native work is selected under GPL-3.0-only. Complete binary/source/configuration correspondence remains unverified.",
+  "selection_notice": "assets/licenses/native-combined-NOTICE.txt",
+  "build_evidence": [
+    {
+      "path": "native/build-inputs/source/libavutil/Makefile",
+      "source_sha256": "04776444c3040385aa5a9c9c6b7bd30daa618380be76a43592ca2fbbe1bb1303",
+      "unconditional_objects": [
+        "kpt_native.o",
+        "kpt_offsets.o",
+        "exec_util.o"
+      ]
+    },
+    {
+      "path": "native/build-inputs/source/libavformat/Makefile",
+      "source_sha256": "2a641983c1f2546cce52c358a52fc2426da1ac6a8eb2a7bf4039daec2b3c721a",
+      "unconditional_objects": [
+        "exec_format.o"
+      ]
+    }
+  ],
+  "source_notices": [
+    {
+      "path": "native/build-inputs/source/libavcodec/kp_aac_elements.h",
+      "source_sha256": "eebfaf26004da6211f2618c6a137cd3588f2e2cb11df09a1e8e3715cc36ba200",
+      "first_line": 1,
+      "last_line": 1,
+      "sha256": "50ddfd26fd31db8f1344154f535b4657b90f47621e99835ace6492c20b1a67e1",
+      "title": "Kouphonic project GPL notice: libavcodec/kp_aac_elements.h:1-1"
+    },
+    {
+      "path": "native/build-inputs/source/libavcodec/kp_alac_scratch.h",
+      "source_sha256": "00fc05e2e6d00a713c82ba35d59ec05a794833e9b11453b97c2c8708036a1f79",
+      "first_line": 1,
+      "last_line": 1,
+      "sha256": "ed6c0af5401c4d9c954c20cebe24239e798f808f68c103d8fb4c9da2fa42195a",
+      "title": "Kouphonic project GPL notice: libavcodec/kp_alac_scratch.h:1-1"
+    },
+    {
+      "path": "native/build-inputs/source/libavcodec/kp_owned.h",
+      "source_sha256": "f0cfc90edda2effe10d99d76840b0a90e7f872d6416773fbc46f3b1acf798e97",
+      "first_line": 1,
+      "last_line": 1,
+      "sha256": "a1b561c90f4589168202348025053e4b58f49c8cf4b5345a637842f03d52cf48",
+      "title": "Kouphonic project GPL notice: libavcodec/kp_owned.h:1-1"
+    },
+    {
+      "path": "native/build-inputs/source/libavcodec/kp_owned_internal.h",
+      "source_sha256": "3132fa709fb54f788e4ef237b5eaf67419aff1be3dea2b3daaca50ae1db6648c",
+      "first_line": 1,
+      "last_line": 1,
+      "sha256": "2a617f6b45c743f36e4e50fb876ed8e2e4222869ee5f88cba38f534071418910",
+      "title": "Kouphonic project GPL notice: libavcodec/kp_owned_internal.h:1-1"
+    },
+    {
+      "path": "native/build-inputs/source/libavformat/demux.c",
+      "source_sha256": "101ff63caf63a53425033d86b4bf63331ea1c63abe15913205d96d74abd4af62",
+      "first_line": 420,
+      "last_line": 420,
+      "sha256": "337a57118c5cad9e916cb458d08ad534a169982a0901b6123df6d4d7681fc1d7",
+      "title": "Kouphonic project GPL notice: libavformat/demux.c:420-420"
+    },
+    {
+      "path": "native/build-inputs/source/libavformat/demux.c",
+      "source_sha256": "101ff63caf63a53425033d86b4bf63331ea1c63abe15913205d96d74abd4af62",
+      "first_line": 3196,
+      "last_line": 3196,
+      "sha256": "8bf7199ce8e80ac45f19f5899838bc72b355990b8f90da2423f3e58c6a41d430",
+      "title": "Kouphonic project GPL notice: libavformat/demux.c:3196-3196"
+    },
+    {
+      "path": "native/build-inputs/source/libavformat/exec_format.c",
+      "source_sha256": "af4b13c924f95d76b3bf3a0d0b723f8231f53dada13cfa6eb8e18095ce0d73a2",
+      "first_line": 1,
+      "last_line": 1,
+      "sha256": "cce0b25912755d180bb393abeb2e3b2ddb475a69760ef7ea14b7695d1ae0589e",
+      "title": "Kouphonic project GPL notice: libavformat/exec_format.c:1-1"
+    },
+    {
+      "path": "native/build-inputs/source/libavformat/kp_format_default.h",
+      "source_sha256": "45711ba228e0f9eeb99498bd697f00cdc04c3f96ef73c0171829bc5070facd57",
+      "first_line": 1,
+      "last_line": 1,
+      "sha256": "67c673d6c9053ed5682ca44b505ab7588739c83036412ca30f962a1afbc54c55",
+      "title": "Kouphonic project GPL notice: libavformat/kp_format_default.h:1-1"
+    },
+    {
+      "path": "native/build-inputs/source/libavformat/kp_format_default_impl.h",
+      "source_sha256": "807fa8aa9d9d871a8d4bc667c99e00e78a1dd98ee271657eef5ad70f1d788c1b",
+      "first_line": 1,
+      "last_line": 3,
+      "sha256": "80bd1f19528cba822372d43bc858bf7cb9896dbe2e0f1ca035f970f1442e0777",
+      "title": "Kouphonic project GPL notice: libavformat/kp_format_default_impl.h:1-3"
+    },
+    {
+      "path": "native/build-inputs/source/libavformat/kp_format_packets.h",
+      "source_sha256": "6f5a80075cd636e4789261cc0b247d8b670829159f13f56e9f4d3caf2d02873b",
+      "first_line": 1,
+      "last_line": 1,
+      "sha256": "2bd347eeae903eb08375ed425c703dc4993facf6e80a39ac9cc27c51149b7d03",
+      "title": "Kouphonic project GPL notice: libavformat/kp_format_packets.h:1-1"
+    },
+    {
+      "path": "native/build-inputs/source/libavformat/kp_format_url.h",
+      "source_sha256": "6f07cac185226128852f1dfd39ddcee66e1f646d6eb14d78c32dabb0644924af",
+      "first_line": 1,
+      "last_line": 1,
+      "sha256": "7c344a796c848b485b5426f9540127630c2ba08d06ced3eaaee31f2062fc99c2",
+      "title": "Kouphonic project GPL notice: libavformat/kp_format_url.h:1-1"
+    },
+    {
+      "path": "native/build-inputs/source/libavformat/kp_format_url_impl.h",
+      "source_sha256": "0e9f2faa367562cc62ca6171f17b7f9012381bb4a3b225c306bc37059d47cf91",
+      "first_line": 1,
+      "last_line": 3,
+      "sha256": "80bd1f19528cba822372d43bc858bf7cb9896dbe2e0f1ca035f970f1442e0777",
+      "title": "Kouphonic project GPL notice: libavformat/kp_format_url_impl.h:1-3"
+    },
+    {
+      "path": "native/build-inputs/source/libavformat/mov.c",
+      "source_sha256": "66969648c346acdb81d897bd811c68e2f3240a120b7d33d34e9ff17bf4dd3f85",
+      "first_line": 234,
+      "last_line": 234,
+      "sha256": "4c56dd7746ba1be94ea22bd69c26f9f412a08ae333e5a9d1e7875a850027b4e6",
+      "title": "Kouphonic project GPL notice: libavformat/mov.c:234-234"
+    },
+    {
+      "path": "native/build-inputs/source/libavformat/mov.c",
+      "source_sha256": "66969648c346acdb81d897bd811c68e2f3240a120b7d33d34e9ff17bf4dd3f85",
+      "first_line": 11694,
+      "last_line": 11696,
+      "sha256": "7e230986159459a4fb73b894eee9fd8d06fb2b0ec867aeb0421827be69feae2d",
+      "title": "Kouphonic project GPL notice: libavformat/mov.c:11694-11696"
+    },
+    {
+      "path": "native/build-inputs/source/libavformat/mov.c",
+      "source_sha256": "66969648c346acdb81d897bd811c68e2f3240a120b7d33d34e9ff17bf4dd3f85",
+      "first_line": 11721,
+      "last_line": 11721,
+      "sha256": "8bd2cd89a6c9e0f703d56d77153722b05ae2bf5963919eee12def1dbab7bb42d",
+      "title": "Kouphonic project GPL notice: libavformat/mov.c:11721-11721"
+    },
+    {
+      "path": "native/build-inputs/source/libavformat/mov.c",
+      "source_sha256": "66969648c346acdb81d897bd811c68e2f3240a120b7d33d34e9ff17bf4dd3f85",
+      "first_line": 11741,
+      "last_line": 11741,
+      "sha256": "96f98d2efe2a64354ae53ca74f6c054f6a0a9cadc37c6865f2a19d700b82ca3a",
+      "title": "Kouphonic project GPL notice: libavformat/mov.c:11741-11741"
+    },
+    {
+      "path": "native/build-inputs/source/libavformat/options.c",
+      "source_sha256": "4636c70054fda8aeb20da5ce743523d702f4828744f314229c8b7d05f9441280",
+      "first_line": 168,
+      "last_line": 168,
+      "sha256": "57f18c780ca08c33e904a82cd3838e9a27032015807584dddc8bafb37a2f5b73",
+      "title": "Kouphonic project GPL notice: libavformat/options.c:168-168"
+    },
+    {
+      "path": "native/build-inputs/source/libavformat/options.c",
+      "source_sha256": "4636c70054fda8aeb20da5ce743523d702f4828744f314229c8b7d05f9441280",
+      "first_line": 760,
+      "last_line": 760,
+      "sha256": "33e12a5213491a285ca2a4568fe83216e258c204e227a7882704ac62834d8570",
+      "title": "Kouphonic project GPL notice: libavformat/options.c:760-760"
+    },
+    {
+      "path": "native/build-inputs/source/libavformat/options.c",
+      "source_sha256": "4636c70054fda8aeb20da5ce743523d702f4828744f314229c8b7d05f9441280",
+      "first_line": 768,
+      "last_line": 768,
+      "sha256": "5840366c14f72ef9637ae0ac6e5cbccc50b1a8a333a8acea761c603f08555f54",
+      "title": "Kouphonic project GPL notice: libavformat/options.c:768-768"
+    },
+    {
+      "path": "native/build-inputs/source/libavformat/options.c",
+      "source_sha256": "4636c70054fda8aeb20da5ce743523d702f4828744f314229c8b7d05f9441280",
+      "first_line": 786,
+      "last_line": 786,
+      "sha256": "ba19284acfd0721cfd320c902cfc93d5da0e42b551c316bac2857f69e8b2ae94",
+      "title": "Kouphonic project GPL notice: libavformat/options.c:786-786"
+    },
+    {
+      "path": "native/build-inputs/source/libavutil/cap_scope.c",
+      "source_sha256": "fd5dea4c8d66a135dd14a5a2e992decf9ed8c32662cacd58a4235e0b8a443c81",
+      "first_line": 1,
+      "last_line": 1,
+      "sha256": "37fe236b1abdac088c4beff732a3425a19ada391576aaa9535b7dd62cf4d82ab",
+      "title": "Kouphonic project GPL notice: libavutil/cap_scope.c:1-1"
+    },
+    {
+      "path": "native/build-inputs/source/libavutil/dict.c",
+      "source_sha256": "8e52d5ba97df7b3916833d6fed72dd3f03c01a139ae17f43eb10c88282b92798",
+      "first_line": 32,
+      "last_line": 32,
+      "sha256": "e100983f722af0b354ea710747700036dc21eb58c9236f5dbc6cd72787743ec9",
+      "title": "Kouphonic project GPL notice: libavutil/dict.c:32-32"
+    },
+    {
+      "path": "native/build-inputs/source/libavutil/dict.c",
+      "source_sha256": "8e52d5ba97df7b3916833d6fed72dd3f03c01a139ae17f43eb10c88282b92798",
+      "first_line": 301,
+      "last_line": 302,
+      "sha256": "b8ba2ec103a1ace15dcf8ac3491d652a649b580c5be5690cd44f7811fb708f6b",
+      "title": "Kouphonic project GPL notice: libavutil/dict.c:301-302"
+    },
+    {
+      "path": "native/build-inputs/source/libavutil/dict.c",
+      "source_sha256": "8e52d5ba97df7b3916833d6fed72dd3f03c01a139ae17f43eb10c88282b92798",
+      "first_line": 312,
+      "last_line": 312,
+      "sha256": "63dca7153ed8a8667d3c98c67c72cf43ec1ebf3275ffcb4cae98289f0630462a",
+      "title": "Kouphonic project GPL notice: libavutil/dict.c:312-312"
+    },
+    {
+      "path": "native/build-inputs/source/libavutil/exec_bridge.h",
+      "source_sha256": "abe165ae181972b71f68b522998acf89ca95ed7c92ef900d115e2d229be2c227",
+      "first_line": 1,
+      "last_line": 1,
+      "sha256": "f1eefd51cff037adea43b7f047547e9f4654a6c553e2095ef9894145e94ed2d0",
+      "title": "Kouphonic project GPL notice: libavutil/exec_bridge.h:1-1"
+    },
+    {
+      "path": "native/build-inputs/source/libavutil/exec_util.c",
+      "source_sha256": "6dc75c932a02aaecdb24efa6ef377adc7c06e78cf24ae9b77c1eb43c59df1b63",
+      "first_line": 1,
+      "last_line": 1,
+      "sha256": "45f9d85f180e7bf53e3d96ea698062c2eb10ed2bbfafc8eee581208817ba1dfa",
+      "title": "Kouphonic project GPL notice: libavutil/exec_util.c:1-1"
+    },
+    {
+      "path": "native/build-inputs/source/libavutil/exec_util.c",
+      "source_sha256": "6dc75c932a02aaecdb24efa6ef377adc7c06e78cf24ae9b77c1eb43c59df1b63",
+      "first_line": 184,
+      "last_line": 184,
+      "sha256": "8a456a4681bb4551d3214821151c667af851497b9d458b8ec55ebf7114550e58",
+      "title": "Kouphonic project GPL notice: libavutil/exec_util.c:184-184"
+    },
+    {
+      "path": "native/build-inputs/source/libavutil/exec_util.c",
+      "source_sha256": "6dc75c932a02aaecdb24efa6ef377adc7c06e78cf24ae9b77c1eb43c59df1b63",
+      "first_line": 224,
+      "last_line": 224,
+      "sha256": "5a5afaa488c17e224ddf2905a466e21be0f8e08d3d8704cfcfc66676f6b6f25e",
+      "title": "Kouphonic project GPL notice: libavutil/exec_util.c:224-224"
+    },
+    {
+      "path": "native/build-inputs/source/libavutil/format_api.c",
+      "source_sha256": "37c8f1c35a3426bcc539413bbc365033459fadedbcf0e154fecd92904f97d95e",
+      "first_line": 1,
+      "last_line": 1,
+      "sha256": "a49f53dd17a5bf096d376e9d58688a20eff7b104fc62697e8c7248bd358c00ca",
+      "title": "Kouphonic project GPL notice: libavutil/format_api.c:1-1"
+    },
+    {
+      "path": "native/build-inputs/source/libavutil/format_api.h",
+      "source_sha256": "55abd8d5a20a3d55ffb4cd4ec36d1b33f6873f7934d48e88a19d310bcec1b0a8",
+      "first_line": 1,
+      "last_line": 1,
+      "sha256": "c8c4dff599d777ba7e1dbff301f607e9d78e9d6956a0c1e00b4409c3f381d82f",
+      "title": "Kouphonic project GPL notice: libavutil/format_api.h:1-1"
+    },
+    {
+      "path": "native/build-inputs/source/libavutil/kp_demux_tables.h",
+      "source_sha256": "f2445dc8bc92ba769614d752e93dfe753fee8adb4843851d21bc84565539d1f5",
+      "first_line": 1,
+      "last_line": 1,
+      "sha256": "ece16dd07c1bbdc3343925581178a4b760d05ab70a8d8693c528c8464a6578e0",
+      "title": "Kouphonic project GPL notice: libavutil/kp_demux_tables.h:1-1"
+    },
+    {
+      "path": "native/build-inputs/source/libavutil/kp_fast_scratch.h",
+      "source_sha256": "6e0776b0888674e088dc2d6b2ce2784867095859275841d56c5e99280a30a214",
+      "first_line": 1,
+      "last_line": 1,
+      "sha256": "e56078fd34e8081f3e13cf1da783076b540c06b2e26b1b9cda64884c75d5db2b",
+      "title": "Kouphonic project GPL notice: libavutil/kp_fast_scratch.h:1-1"
+    },
+    {
+      "path": "native/build-inputs/source/libavutil/kp_flac_framepool.h",
+      "source_sha256": "41654da7f4355f1dde23e5fb194c80017ccbb99251cbb1b0c7db8653a60a351f",
+      "first_line": 1,
+      "last_line": 1,
+      "sha256": "01cd47ee6057f70b09106e8e67d7a82abdc9fb31fe0d504536e0497d8f6f5e69",
+      "title": "Kouphonic project GPL notice: libavutil/kp_flac_framepool.h:1-1"
+    },
+    {
+      "path": "native/build-inputs/source/libavutil/kp_flac_pcm.h",
+      "source_sha256": "0c847825ac11e203c0cbf91a97432ba7bc2fc46bbc76216fb11109279d0a7714",
+      "first_line": 1,
+      "last_line": 1,
+      "sha256": "b24377fb585818a75eb8f1053405c18a06f0b2235c4baae4fae3d7b7dd020149",
+      "title": "Kouphonic project GPL notice: libavutil/kp_flac_pcm.h:1-1"
+    },
+    {
+      "path": "native/build-inputs/source/libavutil/kp_indexes.h",
+      "source_sha256": "83b246f3cb4c72947015594b40bdc4ea8824c7d6251c43202cb591e7cfdc89a5",
+      "first_line": 1,
+      "last_line": 1,
+      "sha256": "c0cf0ca106a724005434cc72c8be1c88299fd178114094e98ed49b9bc6c93cec",
+      "title": "Kouphonic project GPL notice: libavutil/kp_indexes.h:1-1"
+    },
+    {
+      "path": "native/build-inputs/source/libavutil/kp_mov_framepool.h",
+      "source_sha256": "6fddc02ae37e0f86a0033785dbde68e4b2f6c9ce8df6ef18469c32d64b02e8b7",
+      "first_line": 1,
+      "last_line": 1,
+      "sha256": "ab386908ecd49110e11514286ff4d87f7a0f36eb6da9a1aa54920978bd3f68da",
+      "title": "Kouphonic project GPL notice: libavutil/kp_mov_framepool.h:1-1"
+    },
+    {
+      "path": "native/build-inputs/source/libavutil/kp_mov_pcm.h",
+      "source_sha256": "cd6ee47986d8c58bbfe396b8b7096ce98bede7d656a5cff0b6701c4071999511",
+      "first_line": 1,
+      "last_line": 1,
+      "sha256": "9dee1c3c9bd439dc2543d10b1692f423e9a05a0f12b7041a0050dd6f623230d8",
+      "title": "Kouphonic project GPL notice: libavutil/kp_mov_pcm.h:1-1"
+    },
+    {
+      "path": "native/build-inputs/source/libavutil/kp_pool.h",
+      "source_sha256": "a0d035b0145d96e2855f9836dd3ad2cbd4da3b5b7b90ac347ae5544b9d3f7e47",
+      "first_line": 1,
+      "last_line": 1,
+      "sha256": "7c2ac80516db917f36cb9f8dbfd00c0ed096a73c9adcad79bea0e123e33cbbe8",
+      "title": "Kouphonic project GPL notice: libavutil/kp_pool.h:1-1"
+    },
+    {
+      "path": "native/build-inputs/source/libavutil/kp_reqopt_v1.h",
+      "source_sha256": "336d8b3a36cbf880378c5dd9775e35b2c7852c275f241249506db17a2300fe83",
+      "first_line": 1,
+      "last_line": 1,
+      "sha256": "da2c9625a4b4d8684f6a6e9905b7f62cbee8e6ed61faef4fd9d60509986be9e3",
+      "title": "Kouphonic project GPL notice: libavutil/kp_reqopt_v1.h:1-1"
+    },
+    {
+      "path": "native/build-inputs/source/libavutil/kp_stream_objects.h",
+      "source_sha256": "d4af5f1ec4bf35fa497e477d5a3ff79d69baac80dfc6f002d92dd06123c80415",
+      "first_line": 1,
+      "last_line": 1,
+      "sha256": "4775422043eb84bfb58c1d5c29968f3a813f3768e73f1eb69ed217c8a1ac9469",
+      "title": "Kouphonic project GPL notice: libavutil/kp_stream_objects.h:1-1"
+    },
+    {
+      "path": "native/build-inputs/source/libavutil/kp_wavpack_pcm.h",
+      "source_sha256": "1f9dbef23729215221c55fc93d312736f4e2f67125231dc7ccff25cec0db4999",
+      "first_line": 1,
+      "last_line": 1,
+      "sha256": "0122ae553fc2b1e87a81317daaf2160c5360a7c132d94894a74bfedbabf2ad1c",
+      "title": "Kouphonic project GPL notice: libavutil/kp_wavpack_pcm.h:1-1"
+    },
+    {
+      "path": "native/build-inputs/source/libavutil/kpt_internal.h",
+      "source_sha256": "7b8bba9241ab39024cfb636826999962db0e4a2116743280a4bb463bc8795bb6",
+      "first_line": 1,
+      "last_line": 1,
+      "sha256": "d5a0ea839461dcbcc95574a1a9118230a8b34a00ab13fac7a6361d706866093f",
+      "title": "Kouphonic project GPL notice: libavutil/kpt_internal.h:1-1"
+    },
+    {
+      "path": "native/build-inputs/source/libavutil/kpt_native.c",
+      "source_sha256": "db79d9fe1b1d8f6d70fbeffb2b1718e84e5f048e60a162f30600c62ad3ba44c8",
+      "first_line": 1,
+      "last_line": 1,
+      "sha256": "373a8bff07ae2aab7d06c01b0f1a9e4fea885ba1cd3637e1fd0e4bbee0e789d5",
+      "title": "Kouphonic project GPL notice: libavutil/kpt_native.c:1-1"
+    },
+    {
+      "path": "native/build-inputs/source/libavutil/kpt_offsets.c",
+      "source_sha256": "26713fe96298f04fc2ba54c723d47e9de19825015aa257b8d6cd8bd53466b556",
+      "first_line": 1,
+      "last_line": 1,
+      "sha256": "5e69a230058b9eb5f29a07141891b7c621c1a9e4c10fe128800962ca31254177",
+      "title": "Kouphonic project GPL notice: libavutil/kpt_offsets.c:1-1"
+    },
+    {
+      "path": "native/build-inputs/source/libavutil/kpt_protocol.h",
+      "source_sha256": "c2f31b1f4d2f56d06acef4b3f2e0f2fa515006e7659e4dcfca4a0c7891eaa761",
+      "first_line": 1,
+      "last_line": 1,
+      "sha256": "6f526709a18dc72d2a9a95a7d71c92d4716b2f1c82300cce86ed07dcb167aaff",
+      "title": "Kouphonic project GPL notice: libavutil/kpt_protocol.h:1-1"
+    },
+    {
+      "path": "native/build-inputs/source/libavutil/open.h",
+      "source_sha256": "cebfa9894fc6c56890873488a1e6f69cce2b2fac96ce5cd0224725ef9deb201d",
+      "first_line": 1,
+      "last_line": 1,
+      "sha256": "2bb7104027f658fddfd4645b93a764e67f96012c94dc5a0c540438fd0d623ab0",
+      "title": "Kouphonic project GPL notice: libavutil/open.h:1-1"
+    },
+    {
+      "path": "native/build-inputs/source/libavutil/open_util.c",
+      "source_sha256": "04a99a2ff9c8d8c1316410e3cb8e8212b9ffa49285634954113c8d4ef89642b7",
+      "first_line": 1,
+      "last_line": 1,
+      "sha256": "a4b43069e3f0f1c5c808e1c765f1d479ff3cff2b4a6cded41b70b0ae7b1bc31f",
+      "title": "Kouphonic project GPL notice: libavutil/open_util.c:1-1"
+    },
+    {
+      "path": "native/build-inputs/source/libavutil/opt.c",
+      "source_sha256": "96099e7e7a44ba451c44d62cc4b953807a959a3c152fc4761af6fb90ebb29284",
+      "first_line": 1767,
+      "last_line": 1767,
+      "sha256": "687f0c6ff00c8c63b3d105232c9bc09a345c84d77f9012c656cb13292b382f33",
+      "title": "Kouphonic project GPL notice: libavutil/opt.c:1767-1767"
+    },
+    {
+      "path": "native/build-inputs/source/libavutil/owned.c",
+      "source_sha256": "526c38b55fab7e1cb2ae633e8026ef0f7754ddadffb93e129165a508128116dd",
+      "first_line": 1,
+      "last_line": 1,
+      "sha256": "1e220c4c55c7b2597a06808b706b8018b5e4acdc02c3bca347379b83d59ef995",
+      "title": "Kouphonic project GPL notice: libavutil/owned.c:1-1"
+    },
+    {
+      "path": "native/build-inputs/source/libavutil/owned.h",
+      "source_sha256": "6aa359d6b706ee465662c068e2f241dd35db9722da751b9e00012b361cc14111",
+      "first_line": 1,
+      "last_line": 1,
+      "sha256": "6617db982043842db90be1a555a282304140141e8d6e3c771c7ba9078ea9f409",
+      "title": "Kouphonic project GPL notice: libavutil/owned.h:1-1"
+    },
+    {
+      "path": "native/build-inputs/source/libavutil/owned_guard.c",
+      "source_sha256": "1c8a2dd5254b98a52ee11d0dbbee314b0b4fc6cd45b0575eff19acb70e68dcb2",
+      "first_line": 1,
+      "last_line": 1,
+      "sha256": "f67ed88e608fb3e0c556c7075ae7fa14001304f921140762dde88813acbaf38d",
+      "title": "Kouphonic project GPL notice: libavutil/owned_guard.c:1-1"
+    },
+    {
+      "path": "native/build-inputs/source/libavutil/owned_guard.h",
+      "source_sha256": "a3db15952cb0ca8b01741f0399f6cb26bdcf308893d1c2a7af506d37c2537717",
+      "first_line": 1,
+      "last_line": 1,
+      "sha256": "96533d98e82999ba1a76f7684179d198b2e96da0208f96f0147469a9775aefbb",
+      "title": "Kouphonic project GPL notice: libavutil/owned_guard.h:1-1"
+    },
+    {
+      "path": "native/build-inputs/source/libavutil/page.c",
+      "source_sha256": "34a2361441abd3553104d5de5b66347032babe13e81af0891b1e8eed47ab4f62",
+      "first_line": 1,
+      "last_line": 1,
+      "sha256": "745fee6b5a6c42cea6604419c50f99cd07dcce236ecc05ee714851c24ee62be0",
+      "title": "Kouphonic project GPL notice: libavutil/page.c:1-1"
+    },
+    {
+      "path": "native/build-inputs/source/libavutil/page.h",
+      "source_sha256": "c652f6af769acbab0c3b4e66793fc41b4c4a7aa05010d8fe0025326d01917da4",
+      "first_line": 1,
+      "last_line": 1,
+      "sha256": "3f5d65bfd9a760b82703c11714d39c8a28c5a5d1d1681609454c292fb96e3ee0",
+      "title": "Kouphonic project GPL notice: libavutil/page.h:1-1"
+    }
+  ],
+  "limitations": [
+    "Source-inspected project additions and selected combined terms, not native binary reproduction or legal compliance clearance.",
+    "Stock configure flags and FFMPEG_LICENSE do not account for unconditional project additions.",
+    "Original ownership, upstream expressions and per-file notices remain unchanged."
+  ],
+  "selection_notice_sha256": "91a07f20ec71cd2134ecdff6fe0c657353376daa150bc26007ecc6f31f8052c6"
+}

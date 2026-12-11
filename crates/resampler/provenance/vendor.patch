@@ -1,0 +1,424 @@
+--- a/rubato-0.16.2/src/asynchro_sinc.rs
++++ b/rubato-0.16.2/src/asynchro_sinc.rs
+@@ -20,7 +20,7 @@
+     pub sinc_len: usize,
+     /// Relative cutoff frequency of the sinc interpolation filter
+     /// (relative to the lowest one of fs_in/2 or fs_out/2). Start at 0.95, and increase if needed.
+-    pub f_cutoff: f32,
++    pub f_cutoff: f64,
+     /// The number of intermediate points to use for interpolation.
+     /// Higher values use more memory for storing the sinc filters.
+     /// Only the points actually needed are calculated during processing
+@@ -94,6 +94,7 @@
+     chunk_size: usize,
+     max_chunk_size: usize,
+     last_index: f64,
++    fixed_grid: Option<crate::fixed_grid::FixedGrid>,
+     resample_ratio: f64,
+     resample_ratio_original: f64,
+     target_ratio: f64,
+@@ -145,18 +146,18 @@
+ pub fn make_interpolator<T>(
+     sinc_len: usize,
+     resample_ratio: f64,
+-    f_cutoff: f32,
++    f_cutoff: f64,
+     oversampling_factor: usize,
+     window: WindowFunction,
+ ) -> Box<dyn SincInterpolator<T>>
+ where
+     T: Sample,
+ {
+-    let sinc_len = 8 * (((sinc_len as f32) / 8.0).ceil() as usize);
++    let sinc_len = 8 * sinc_len.div_ceil(8);
+     let f_cutoff = if resample_ratio >= 1.0 {
+         f_cutoff
+     } else {
+-        f_cutoff * resample_ratio as f32
++        f_cutoff * resample_ratio
+     };
+ 
+     #[cfg(target_arch = "x86_64")]
+@@ -310,6 +311,7 @@
+             chunk_size,
+             max_chunk_size: chunk_size,
+             last_index: -((interpolator.len() / 2) as f64),
++            fixed_grid: None,
+             resample_ratio,
+             resample_ratio_original: resample_ratio,
+             target_ratio: resample_ratio,
+@@ -319,6 +321,39 @@
+             interpolation: interpolation_type,
+             channel_mask,
+         })
++    }
++
++    /// Local fixed-rate cubic mode. Content grid t(j)=(j-q)*source/output.
++    /// Reset owns zero history; caller supplies actual bounded preroll from anchor.
++    /// No prefix/drop based on output_delay is applied.
++    pub fn reset_fixed_grid(
++        &mut self,
++        source: u32,
++        output: u32,
++        q_num: u128,
++        q_den: u128,
++        ordinal: u64,
++        anchor: u64,
++    ) -> Result<(), crate::fixed_grid::GridError> {
++        use crate::fixed_grid::{FixedGrid, GridError};
++        if !matches!(self.interpolation, SincInterpolationType::Cubic)
++            || self.resample_ratio_original != f64::from(output) / f64::from(source)
++            || self.max_relative_ratio != 1.0
++        {
++            return Err(GridError::UnsupportedMode);
++        }
++        let grid = FixedGrid::new(
++            source,
++            output,
++            q_num,
++            q_den,
++            ordinal,
++            anchor,
++            self.interpolator.nbr_sincs(),
++        )?;
++        self.reset();
++        self.fixed_grid = Some(grid);
++        Ok(())
+     }
+ 
+     fn calc_needed_len(&self) -> usize {
+@@ -376,6 +411,45 @@
+                 self.buffer[chan][2 * sinc_len..2 * sinc_len + self.chunk_size]
+                     .copy_from_slice(&wave_in[chan].as_ref()[..self.chunk_size]);
+             }
++        }
++
++        // Local exact grid, selected only by reset_fixed_grid. Existing
++        // buffering, SIMD products and cubic interpolation remain unchanged.
++        if let Some(grid) = &mut self.fixed_grid {
++            let mut n = 0;
++            loop {
++                let (index, nearest, fraction) = grid.coordinates(sinc_len);
++                if index > self.chunk_size as i128 - sinc_len as i128 - 3 {
++                    break;
++                }
++                if n >= needed_len
++                    || nearest.iter().any(|p| {
++                        p.0 + 2 * (sinc_len as isize) < 0
++                            || (p.0 + 2 * sinc_len as isize) as usize + sinc_len
++                                >= self.buffer[0].len()
++                    })
++                {
++                    return Err(ResampleError::FixedGridLimit);
++                }
++                for (chan, active) in self.channel_mask.iter().enumerate() {
++                    if *active {
++                        let mut points = [T::zero(); 4];
++                        for (near, point) in nearest.iter().zip(points.iter_mut()) {
++                            *point = self.interpolator.get_sinc_interpolated(
++                                &self.buffer[chan],
++                                (near.0 + 2 * sinc_len as isize) as usize,
++                                near.1 as usize,
++                            );
++                        }
++                        wave_out[chan].as_mut()[n] = interp_cubic(T::coerce(fraction), &points);
++                    }
++                }
++                grid.advance().map_err(|_| ResampleError::FixedGridLimit)?;
++                n += 1;
++            }
++            grid.consume(self.chunk_size)
++                .map_err(|_| ResampleError::FixedGridLimit)?;
++            return Ok((self.chunk_size, n));
+         }
+ 
+         let mut idx = self.last_index;
+@@ -523,6 +597,9 @@
+     }
+ 
+     fn set_resample_ratio(&mut self, new_ratio: f64, ramp: bool) -> ResampleResult<()> {
++        if self.fixed_grid.is_some() {
++            return Err(ResampleError::FixedGridLimit);
++        }
+         trace!("Change resample ratio to {}", new_ratio);
+         if (new_ratio / self.resample_ratio_original >= 1.0 / self.max_relative_ratio)
+             && (new_ratio / self.resample_ratio_original <= self.max_relative_ratio)
+@@ -547,6 +624,7 @@
+     }
+ 
+     fn reset(&mut self) {
++        self.fixed_grid = None;
+         self.buffer
+             .iter_mut()
+             .for_each(|ch| ch.iter_mut().for_each(|s| *s = T::zero()));
+--- a/rubato-0.16.2/src/error.rs
++++ b/rubato-0.16.2/src/error.rs
+@@ -111,6 +111,8 @@
+ 
+ /// The error type used by `rubato`.
+ pub enum ResampleError {
++    /// Local fixed-grid position/admission limit.
++    FixedGridLimit,
+     /// Error raised when [Resampler::set_resample_ratio](crate::Resampler::set_resample_ratio)
+     /// is called with a ratio outside the maximum range specified when
+     /// the resampler was constructed.
+@@ -161,6 +163,7 @@
+ impl fmt::Display for ResampleError {
+     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+         match self {
++            Self::FixedGridLimit => write!(f, "Fixed-grid position/admission limit"),
+             Self::RatioOutOfBounds {
+                 provided,
+                 original,
+--- a/rubato-0.16.2/src/fixed_grid.rs
++++ b/rubato-0.16.2/src/fixed_grid.rs
+@@ -0,0 +1,143 @@
++//! Kouphonic local patch: bounded exact sample grid for fixed-in cubic SRC.
++//! Upstream 0.16.2 MIT notice applies; additions are recorded in PATCH.md.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum GridError {
++    InvalidRate,
++    PhaseLimit,
++    PositionLimit,
++    UnsupportedMode,
++}
++
++/// Preflight the exact-grid arithmetic without allocating a resampler.
++pub fn validate(
++    source: u32,
++    output: u32,
++    q_num: u128,
++    q_den: u128,
++    ordinal: u64,
++    anchor: u64,
++) -> Result<(), GridError> {
++    FixedGrid::new(source, output, q_num, q_den, ordinal, anchor, 256).map(|_| ())
++}
++
++#[derive(Clone, Debug)]
++pub(crate) struct FixedGrid {
++    source: u32,
++    output: u32,
++    q_whole: u128,
++    q_rem: u128,
++    q_den: u128,
++    common_den: u128,
++    next_ordinal: u64,
++    source_anchor: u64,
++    consumed: u64,
++    factor: usize,
++}
++fn gcd(mut a: u128, mut b: u128) -> u128 {
++    while b != 0 {
++        let r = a % b;
++        a = b;
++        b = r;
++    }
++    a
++}
++impl FixedGrid {
++    pub(crate) fn new(
++        source: u32,
++        output: u32,
++        q_num: u128,
++        q_den: u128,
++        ordinal: u64,
++        anchor: u64,
++        factor: usize,
++    ) -> Result<Self, GridError> {
++        if !(8000..=384000).contains(&source) || !(8000..=384000).contains(&output) || factor != 256
++        {
++            return Err(GridError::InvalidRate);
++        }
++        if q_den == 0 || q_num >= q_den {
++            return Err(GridError::PhaseLimit);
++        }
++        // Reduce q*source/output before bounded multiplication.
++        let g1 = gcd(q_num, u128::from(output));
++        let g2 = gcd(u128::from(source), q_den);
++        let num = (q_num / g1)
++            .checked_mul(u128::from(source) / g2)
++            .ok_or(GridError::PhaseLimit)?;
++        let den = (q_den / g2)
++            .checked_mul(u128::from(output) / g1)
++            .ok_or(GridError::PhaseLimit)?;
++        let common_den = den
++            .checked_mul(u128::from(output) / gcd(den, u128::from(output)))
++            .ok_or(GridError::PhaseLimit)?;
++        common_den
++            .checked_mul(factor as u128)
++            .ok_or(GridError::PhaseLimit)?;
++        let expected = u128::from(anchor) * u128::from(output) / u128::from(source);
++        if expected != u128::from(ordinal) {
++            return Err(GridError::PositionLimit);
++        }
++        Ok(Self {
++            source,
++            output,
++            q_whole: num / den,
++            q_rem: num % den,
++            q_den: den,
++            common_den,
++            next_ordinal: ordinal,
++            source_anchor: anchor,
++            consumed: 0,
++            factor,
++        })
++    }
++    /// Exact floor/phase/cubic fraction for index=t-L/2+1-1/F.
++    /// Convert only a bounded rational remainder to f64; no absolute f64 position.
++    pub(crate) fn coordinates(&self, taps: usize) -> (i128, [(isize, isize); 4], f64) {
++        let product = u128::from(self.next_ordinal) * u128::from(self.source);
++        let whole = product / u128::from(self.output);
++        let remainder = product % u128::from(self.output);
++        let a = remainder * (self.common_den / u128::from(self.output));
++        let b = self.q_rem * (self.common_den / self.q_den);
++        let mut index = whole as i128
++            - self.q_whole as i128
++            - i128::from(self.source_anchor)
++            - i128::from(self.consumed)
++            - (taps / 2) as i128
++            + 1;
++        let frac = if a >= b {
++            a - b
++        } else {
++            index -= 1;
++            self.common_den - (b - a)
++        };
++        let scaled = frac * self.factor as u128;
++        let mut phase = (scaled / self.common_den) as isize - 1;
++        if phase < 0 {
++            phase += self.factor as isize;
++            index -= 1;
++        }
++        let fraction = (scaled % self.common_den) as f64 / self.common_den as f64;
++        let points = std::array::from_fn(|i| {
++            let sub = phase + i as isize - 1;
++            (
++                (index + sub.div_euclid(self.factor as isize) as i128) as isize,
++                sub.rem_euclid(self.factor as isize),
++            )
++        });
++        (index, points, fraction)
++    }
++    pub(crate) fn advance(&mut self) -> Result<(), GridError> {
++        self.next_ordinal = self
++            .next_ordinal
++            .checked_add(1)
++            .ok_or(GridError::PositionLimit)?;
++        Ok(())
++    }
++    pub(crate) fn consume(&mut self, n: usize) -> Result<(), GridError> {
++        self.consumed = self
++            .consumed
++            .checked_add(n as u64)
++            .ok_or(GridError::PositionLimit)?;
++        Ok(())
++    }
++}
+--- a/rubato-0.16.2/src/lib.rs
++++ b/rubato-0.16.2/src/lib.rs
+@@ -38,6 +38,7 @@
+ mod asynchro_fast;
+ mod asynchro_sinc;
+ mod error;
++pub mod fixed_grid;
+ mod interpolation;
+ mod sample;
+ mod sinc;
+--- a/rubato-0.16.2/src/sinc.rs
++++ b/rubato-0.16.2/src/sinc.rs
+@@ -17,33 +17,31 @@
+ pub fn make_sincs<T>(
+     npoints: usize,
+     factor: usize,
+-    f_cutoff: f32,
++    f_cutoff: f64,
+     windowfunc: WindowFunction,
+ ) -> Vec<Vec<T>>
+ where
+     T: Sample,
+ {
++    // Local precision repair: setup f64 coefficients and compensated per-phase
++    // normalization, then one conversion to T. No f32 control intermediate.
+     let totpoints = npoints * factor;
++    let window = make_window::<f64>(totpoints, windowfunc);
+     let mut y = Vec::with_capacity(totpoints);
+-    let window = make_window::<T>(totpoints, windowfunc);
+-    let mut sum = T::zero();
+-    for (x, w) in window.iter().enumerate().take(totpoints) {
+-        let val = *w
+-            * sinc(
+-                (T::coerce(x) - T::coerce(totpoints / 2)) * T::coerce(f_cutoff) / T::coerce(factor),
+-            );
+-        sum += val;
+-        y.push(val);
++    for (x, w) in window.iter().enumerate() {
++        y.push(*w * sinc((x as f64 - (totpoints / 2) as f64) * f_cutoff / factor as f64));
+     }
+-    sum /= T::coerce(factor);
+-    debug!(
+-        "Generate sincs, length: {}, oversampling: {}, normalized by: {:?}",
+-        npoints, factor, sum
+-    );
+     let mut sincs = vec![vec![T::zero(); npoints]; factor];
+-    for p in 0..npoints {
+-        for n in 0..factor {
+-            sincs[factor - n - 1][p] = y[factor * p + n] / sum;
++    for n in 0..factor {
++        let (mut sum, mut correction) = (0.0_f64, 0.0_f64);
++        for p in 0..npoints {
++            let v = y[factor * p + n] - correction;
++            let next = sum + v;
++            correction = (next - sum) - v;
++            sum = next;
++        }
++        for p in 0..npoints {
++            sincs[factor - n - 1][p] = T::coerce(y[factor * p + n] / sum);
+         }
+     }
+     sincs
+--- a/rubato-0.16.2/src/sinc_interpolator/mod.rs
++++ b/rubato-0.16.2/src/sinc_interpolator/mod.rs
+@@ -140,7 +140,7 @@
+     pub fn new(
+         sinc_len: usize,
+         oversampling_factor: usize,
+-        f_cutoff: f32,
++        f_cutoff: f64,
+         window: WindowFunction,
+     ) -> Self {
+         assert!(sinc_len % 8 == 0, "Sinc length must be a multiple of 8");
+--- a/rubato-0.16.2/src/sinc_interpolator/sinc_interpolator_avx.rs
++++ b/rubato-0.16.2/src/sinc_interpolator/sinc_interpolator_avx.rs
+@@ -192,7 +192,7 @@
+     pub fn new(
+         sinc_len: usize,
+         oversampling_factor: usize,
+-        f_cutoff: f32,
++        f_cutoff: f64,
+         window: WindowFunction,
+     ) -> Result<Self, MissingCpuFeature> {
+         if let Some(feature) = FEATURES.iter().find(|f| !f.is_detected()) {
+--- a/rubato-0.16.2/src/sinc_interpolator/sinc_interpolator_neon.rs
++++ b/rubato-0.16.2/src/sinc_interpolator/sinc_interpolator_neon.rs
+@@ -196,7 +196,7 @@
+     pub fn new(
+         sinc_len: usize,
+         oversampling_factor: usize,
+-        f_cutoff: f32,
++        f_cutoff: f64,
+         window: WindowFunction,
+     ) -> Result<Self, MissingCpuFeature> {
+         if let Some(feature) = FEATURES.iter().find(|f| !f.is_detected()) {
+--- a/rubato-0.16.2/src/sinc_interpolator/sinc_interpolator_sse.rs
++++ b/rubato-0.16.2/src/sinc_interpolator/sinc_interpolator_sse.rs
+@@ -204,7 +204,7 @@
+     pub fn new(
+         sinc_len: usize,
+         oversampling_factor: usize,
+-        f_cutoff: f32,
++        f_cutoff: f64,
+         window: WindowFunction,
+     ) -> Result<Self, MissingCpuFeature> {
+         if let Some(feature) = FEATURES.iter().find(|f| !f.is_detected()) {

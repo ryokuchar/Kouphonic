@@ -1,0 +1,144 @@
+// GPL-3.0-only. Shared bounded detail geometry; callers retain typed authority.
+import { ScrollView,LineEdit } from "std-widgets.slint";
+import { UiColors,Typography,CardRect } from "workspace.slint";
+import { TableMetrics } from "table_primitives.slint";
+import { CollectionHorizontalRow } from "collection_overview.slint";
+import { PlaylistButton,PlaylistIconButton } from "playlist_gestures.slint";
+export component CollectionDetailSurface inherits FocusScope {
+    in property <bool> show-search:true;
+    in property <bool> show-back:true;
+    in property <string> back-label:"Back";
+    in property <bool> interactive:true;
+    in property <bool> navigation-enabled:true;
+    in property <bool> search-enabled;
+    in property <string> search-text;
+    in property <string> search-context;
+    in property <bool> search-settings-enabled:true;
+    in property <string> scope;
+    in property <string> display;
+    in property <bool> show-heading;
+    in property <string> heading;
+    in property <string> heading-target;
+    in property <bool> heading-actions-enabled;
+    callback back;
+    callback edit-requested;
+    callback delete-requested;
+    callback search-edited(string,string);
+    callback search-settings-requested(string);
+    callback geometry-changing;
+    callback cancel-resize() -> bool;
+    private property <string> projected-text;
+    metric := Text {visible:false;text:"Ag";}
+    name-metric := Text {visible:false;text:"MMMM";font-size:Typography.large;}
+    search-metric := Text {visible:false;text:"MMMM";}
+    space-metric := Text {visible:false;text:"  ";}
+    metrics := TableMetrics { }
+    private property <length> pad:metrics.card-inset;
+    private property <length> unit:max(36px,metric.preferred-height + 12px);
+    private property <length> search-height:max(24px,metric.preferred-height + max(6px,metric.preferred-height * 0.35));
+    private property <length> gap:max(8px,space-metric.preferred-width);
+    private property <length> search-minimum:max(96px,search-metric.preferred-width + 24px);
+    private property <length> name-minimum:max(root.unit,name-metric.preferred-width);
+    private property <length> metadata-height:max(root.unit,name-metric.preferred-height + 16px);
+    private property <string> physical-context:(root.absolute-position.x / 1px) + ":" + (root.absolute-position.y / 1px) + ":" + (root.width / 1px) + ":" + (root.height / 1px);
+    private property <length> natural-header:(root.show-heading ? metadata.height + 8px : 0px) + (root.show-search ? search-row.height : 0px);
+    private property <length> minimum-header:root.show-search ? root.search-height : max(44px,metric.preferred-height + 16px);
+    private property <length> header-limit:root.height >= root.minimum-header + metrics.row-height + metrics.footer-height + 2 * root.pad + 8px ? max(root.minimum-header,root.height - metrics.row-height - metrics.footer-height - 2 * root.pad - 8px) : max(0px,root.height - 2 * root.pad);
+    private property <length> header-height:min(root.natural-header,root.header-limit);
+    out property <CardRect> content-rect:{x:body.x,y:body.y,width:body.width,height:body.height};
+    out property <CardRect> body-clip:{x:body.absolute-position.x,y:body.absolute-position.y,width:body.width,height:body.height};
+    out property <bool> back-focused:back-button.has-focus;
+    out property <string> search-draft:search.text;
+    out property <bool> search-focused:search.has-focus;
+    out property <CardRect> edit-rect:{x:edit.absolute-position.x - root.absolute-position.x,y:edit.absolute-position.y - root.absolute-position.y,width:edit.width,height:edit.height};
+    out property <CardRect> delete-rect:{x:delete.absolute-position.x - root.absolute-position.x,y:delete.absolute-position.y - root.absolute-position.y,width:delete.width,height:delete.height};
+    out property <length> header-scroll-y:header.content-y;
+    out property <length> search-scroll-x:search-row.scroll-x;
+    min-width:0px;min-height:0px;focus-on-tab-navigation:false;
+    public function project-text() {if root.projected-text != root.search-text {root.projected-text=root.search-text;if search.text != root.search-text {search.text=root.search-text;}}}
+    changed search-text=>{root.project-text();}
+    changed search-context=>{root.geometry-changing();root.projected-text=root.search-text;search.text=root.search-text;}
+    init=>{root.projected-text=root.search-text;search.text=root.search-text;}
+    changed show-search=>{root.geometry-changing();}
+    changed show-heading=>{root.geometry-changing();}
+    changed header-height=>{root.geometry-changing();}
+    public function reveal-header(y:length,h:length) {let offset=h > header.visible-height || y + header.content-y < 0px ? -y : y + h + header.content-y > header.visible-height ? header.visible-height - y - h : header.content-y;header.content-y=clamp(offset,min(0px,header.visible-height - root.natural-header),0px);}
+    public function focus-back() {search-row.reveal(back-button.x,back-button.width);root.reveal-header(search-row.y,search-row.height);back-button.focus();}
+    public function focus-search() {search-row.reveal(search.x,search.width);root.reveal-header(search-row.y,search-row.height);search.focus();}
+    public function focus-search-settings() {if search-settings.enabled {search-settings.focus-button();}}
+    public function focus-edit() {metadata.reveal(edit.x,edit.width);root.reveal-header(metadata.y,metadata.height);edit.focus();}
+    public function focus-delete() {metadata.reveal(delete.x,delete.width);root.reveal-header(metadata.y,metadata.height);delete.focus();}
+    public function focus-dialog-action(deleting: bool) {
+        if deleting && delete.enabled { root.focus-delete(); }
+        else if !deleting && edit.enabled { root.focus-edit(); }
+        else { root.focus-back(); }
+    }
+    capture-key-pressed(event) => {
+        if event.text == Key.Tab && !event.modifiers.control && !event.modifiers.alt && !event.modifiers.meta {
+            if !event.modifiers.shift && search.has-focus && search-settings.enabled {
+                root.focus-search-settings();
+                return accept;
+            }
+            if event.modifiers.shift && search-settings.has-focus && search.enabled {
+                root.focus-search();
+                return accept;
+            }
+        }
+        reject
+    }
+    key-pressed(event)=>{if root.navigation-enabled && root.show-back && (event.text==Key.Escape || (event.modifiers.alt && event.text==Key.LeftArrow)) {if event.text==Key.Escape && root.cancel-resize() {return accept;}root.back();return accept;}reject}
+    Rectangle {
+        width:parent.width;height:parent.height;clip:true;background:UiColors.surface;border-radius:8px;
+        header := ScrollView {
+            x:root.pad;y:root.pad;width:max(0px,root.width - 2 * root.pad);height:root.header-height;
+            content-width:self.visible-width;content-height:root.natural-header;horizontal-scrollbar-policy:always-off;
+            Rectangle {
+                width:header.visible-width;height:root.natural-header;
+                metadata := CollectionHorizontalRow {
+                    x:0px;y:0px;width:parent.width;visible:root.show-heading;label:"Playlist details";row-height:root.metadata-height;
+                    minimum-content-width:root.name-minimum + 2 * root.unit + 3 * root.gap;
+                    Text {x:root.gap;y:0px;width:max(0px,edit.x - self.x - root.gap);height:root.metadata-height;text:root.heading;font-size:Typography.large;font-weight:600;color:UiColors.primary;vertical-alignment:center;overflow:elide;accessible-label:root.heading;}
+                    edit := PlaylistIconButton {
+                        x:metadata.content-width - 2 * root.unit - root.gap;y:(root.metadata-height - root.unit)/2;width:root.unit;height:root.unit;target:root.heading-target;revision:root.scope;context:root.display + ":" + root.physical-context + ":" + (metadata.scroll-x / 1px) + ":" + (header.content-y / 1px);
+                        enabled:root.show-heading && root.interactive && root.heading-actions-enabled;glyph:"\u{e70f}";label:"Edit playlist name";clicked=>{root.edit-requested();}
+                        repeat-activation: false;
+                        changed has-focus=>{if self.has-focus {metadata.reveal(self.x,self.width);root.reveal-header(metadata.y,metadata.height);}}
+                    }
+                    delete := PlaylistIconButton {
+                        x:edit.x + root.unit + root.gap;y:edit.y;width:root.unit;height:root.unit;target:root.heading-target;revision:root.scope;context:root.display + ":" + root.physical-context + ":" + (metadata.scroll-x / 1px) + ":" + (header.content-y / 1px);
+                        enabled:root.show-heading && root.interactive && root.heading-actions-enabled;glyph:"\u{e74d}";label:"Delete playlist";clicked=>{root.delete-requested();}
+                        repeat-activation: false;
+                        changed has-focus=>{if self.has-focus {metadata.reveal(self.x,self.width);root.reveal-header(metadata.y,metadata.height);}}
+                    }
+                }
+                search-row := CollectionHorizontalRow {
+                    x:0px;y:root.show-heading ? metadata.height + 8px : 0px;width:parent.width;visible:root.show-search;
+                    label:"Collection search";text-edit-focused:search.has-focus;row-height:root.search-height;
+                    minimum-content-width:(root.show-back ? back-button.natural-width + root.gap : 0px) + root.search-minimum + root.gap + root.search-height;
+                    back-button := PlaylistButton {
+                        x:0px;y:0px;width:self.natural-width;height:root.search-height;visible:root.show-back;label:root.back-label;glyph:"\u{e72b}";icon-size:root.search-height * 0.6;target:root.heading-target;revision:root.scope;
+                        context:root.search-context + ":" + search-row.gesture-context;enabled:root.show-back && root.show-search && root.navigation-enabled;clicked=>{root.back();}
+                        changed has-focus=>{if self.has-focus {search-row.reveal(self.x,self.width);root.reveal-header(search-row.y,search-row.height);}}
+                    }
+                    search := LineEdit {
+                        x:root.show-back ? back-button.width + root.gap : 0px;y:0px;width:max(root.search-minimum,search-row.content-width - self.x - root.gap - root.search-height);height:root.search-height;
+                        placeholder-text:"Search tracks";accessible-label:"Search tracks";enabled:root.show-search && root.interactive && root.search-enabled && root.search-context != "";
+                        edited(text)=>{if self.enabled {root.search-edited(text,root.search-context);}}
+                        changed has-focus=>{if self.has-focus {search-row.reveal(self.x,self.width);root.reveal-header(search-row.y,search-row.height);}}
+                    }
+                    search-settings := PlaylistIconButton {
+                        repeat-activation: false;
+                        x:search.x + search.width + root.gap;y:0px;width:root.search-height;height:root.search-height;
+                        label:"Search settings";glyph:"\u{e713}";target:root.search-context;
+                        context:search-row.gesture-context;
+                        enabled:search.enabled && root.search-settings-enabled;
+                        clicked=>{if self.enabled {root.search-settings-requested(root.search-context);}}
+                        changed has-focus=>{if self.has-focus {search-row.reveal(self.x,self.width);root.reveal-header(search-row.y,search-row.height);}}
+                    }
+                    property <string> gesture-context:root.physical-context + ":" + (root.search-height / 1px) + ":" + (self.scroll-x / 1px) + ":" + (header.content-y / 1px);
+                }
+            }
+        }
+        body := Rectangle {x:root.pad;y:root.pad + root.header-height + (root.natural-header > 0px ? 8px : 0px);width:max(0px,root.width - 2 * root.pad);height:max(0px,root.height - self.y - root.pad);clip:true;@children}
+    }
+}

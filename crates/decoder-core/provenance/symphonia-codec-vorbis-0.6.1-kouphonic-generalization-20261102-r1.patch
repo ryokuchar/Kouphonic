@@ -1,0 +1,4748 @@
+--- a/src/codebook.rs
++++ b/src/codebook.rs
+@@ -1,485 +1,524 @@
+-// Symphonia
+-// Copyright (c) 2019-2026 The Project Symphonia Developers.
+-//
+-// This Source Code Form is subject to the terms of the Mozilla Public
+-// License, v. 2.0. If a copy of the MPL was not distributed with this
+-// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+-
+-use symphonia_core::errors::{Result, decode_error};
+-use symphonia_core::io::{
+-    ReadBitsRtl,
+-    vlc::{BitOrder, Codebook, CodebookBuilder, Entry32x32},
+-};
+-
+-use super::common::*;
+-
+-/// As defined in section 9.2.2 of the Vorbis I specification.
+-///
+-/// `float32_unpack` is intended to translate the packed binary representation of a Vorbis
+-/// codebook float value into the representation used by the decoder for floating point numbers.
+-#[inline(always)]
+-fn float32_unpack(x: u32) -> f32 {
+-    let mantissa = x & 0x1fffff;
+-    let sign = x & 0x80000000;
+-    let exponent = (x & 0x7fe00000) >> 21;
+-    let value = (mantissa as f32) * 2.0f32.powi(exponent as i32 - 788);
+-    if sign == 0 { value } else { -value }
+-}
+-
+-/// As defined in section 9.2.3 of the Vorbis I specification.
+-///
+-/// The return value for this function is defined to be ’the greatest integer value for which the
+-/// return value to the power of `dimensions` is less than or equal to `entries`.
+-#[inline(always)]
+-fn lookup1_values(entries: u32, dimensions: u16) -> u32 {
+-    // Prevent division by 0.
+-    if dimensions == 0 {
+-        return 0;
+-    }
+-
+-    // (value ^ dimensions) <= entries
+-    // [(value ^ dimensions) ^ (1 / dimensions)] = lower[entries ^ (1 / dimensions)]
+-    // value = lower[entries ^ (1 / dimensions)]
+-    let value = (entries as f32).powf(1.0f32 / f32::from(dimensions)).floor() as u32;
+-
+-    assert!(value.pow(u32::from(dimensions)) <= entries);
+-
+-    value
+-}
+-
+-/// As defined in section 3.2.1 of the Vorbis I specification.
+-fn unpack_vq_lookup_type1(
+-    multiplicands: &[u16],
+-    min_value: f32,
+-    delta_value: f32,
+-    sequence_p: bool,
+-    codebook_entries: u32,
+-    codebook_dimensions: u16,
+-    lookup_values: u32,
+-) -> Vec<f32> {
+-    let mut vq_lookup = vec![0.0; codebook_entries as usize * codebook_dimensions as usize];
+-
+-    for (v, value_vector) in vq_lookup.chunks_exact_mut(codebook_dimensions as usize).enumerate() {
+-        let lookup_offset = v as u32;
+-
+-        let mut last = 0.0;
+-        let mut index_divisor = 1;
+-
+-        for value in value_vector.iter_mut() {
+-            let multiplicand_offset = ((lookup_offset / index_divisor) % lookup_values) as usize;
+-
+-            *value = f32::from(multiplicands[multiplicand_offset]) * delta_value + min_value + last;
+-
+-            if sequence_p {
+-                last = *value;
+-            }
+-
+-            index_divisor *= lookup_values;
+-        }
+-    }
+-
+-    vq_lookup
+-}
+-
+-/// As defined in section 3.2.1 of the Vorbis I specification.
+-fn unpack_vq_lookup_type2(
+-    multiplicands: &[u16],
+-    min_value: f32,
+-    delta_value: f32,
+-    sequence_p: bool,
+-    codebook_entries: u32,
+-    codebook_dimensions: u16,
+-) -> Vec<f32> {
+-    let mut vq_lookup = vec![0.0; codebook_entries as usize * codebook_dimensions as usize];
+-
+-    for (lookup_offset, value_vector) in
+-        vq_lookup.chunks_exact_mut(codebook_dimensions as usize).enumerate()
+-    {
+-        let mut last = 0.0;
+-        let offset = lookup_offset * codebook_dimensions as usize;
+-
+-        for (offset, value) in (offset..).zip(value_vector.iter_mut()) {
+-            *value = f32::from(multiplicands[offset]) * delta_value + min_value + last;
+-
+-            if sequence_p {
+-                last = *value;
+-            }
+-        }
+-    }
+-
+-    vq_lookup
+-}
+-
+-fn synthesize_codewords(code_lens: &[u8]) -> Result<Vec<u32>> {
+-    // This codeword generation algorithm works by maintaining a table of the next valid codeword for
+-    // each codeword length.
+-    //
+-    // Consider a huffman tree. Each level of the tree correlates to a specific length of codeword.
+-    // For example, given a leaf node at level 2 of the huffman tree, that codeword would be 2 bits
+-    // long. Therefore, the table being maintained contains the codeword that would identify the next
+-    // available left-most node in the huffman tree at a given level. Therefore, this table can be
+-    // interrogated to get the next codeword in a simple lookup and the tree will fill-out in the
+-    // canonical order.
+-    //
+-    // Note however that, after selecting a codeword, C, of length N, all codewords of length > N
+-    // cannot use C as a prefix anymore. Therefore, all table entries for codeword lengths > N must
+-    // be updated such that these codewords are skipped over. Likewise, the table must be updated for
+-    // lengths < N to account for jumping between nodes.
+-    //
+-    // This algorithm is a modified version of the one found in the Vorbis reference implementation.
+-    let mut codewords = Vec::new();
+-
+-    let mut next_codeword = [0u32; 33];
+-
+-    for &len in code_lens.iter() {
+-        // This should always be true.
+-        debug_assert!(len <= 32);
+-
+-        // Zero length codewords are invalid and ignored.
+-        if len == 0 {
+-            continue;
+-        }
+-
+-        // The codeword length, N.
+-        let codeword_len = usize::from(len);
+-
+-        // The selected codeword, C.
+-        let codeword = next_codeword[codeword_len];
+-
+-        if len < 32 && (codeword >> len) > 0 {
+-            return decode_error("vorbis: codebook overspecified");
+-        }
+-
+-        for i in (1..codeword_len + 1).rev() {
+-            // If the least significant bit (LSb) of the next codeword for codewords of length N
+-            // toggles from 1 to 0, that indicates the next-least-LSb will toggle. This means that
+-            // the next codeword will branch off a new parent node. Therefore, the next codeword for
+-            // codewords of length N will use the next codeword for codewords of length N-1 as its
+-            // prefix.
+-            if next_codeword[i] & 1 == 1 {
+-                if i == 1 {
+-                    next_codeword[1] += 1;
+-                }
+-                else {
+-                    next_codeword[i] = next_codeword[i - 1] << 1;
+-                }
+-                break;
+-            }
+-
+-            // Otherwise, simply increment the next codeword for codewords of length N by 1. Iterate
+-            // again since there is now 1 branch dangling off the parent node. The parent must now be
+-            // incremented updated in the same way.
+-            next_codeword[i] += 1;
+-        }
+-
+-        // Given a codeword, C, of length N bits, the codeword is a leaf on the tree and cannot have
+-        // any branches. Otherwise, another codeword would have C as its prefix and that is not
+-        // allowed. Therefore, if the next codeword for codewords of length N+1 uses codeword C as a
+-        // prefix, then the next codeword for codewords of length N+1 must be modified to branch off
+-        // the next codeword of length N instead. Then this modification must be propagated down the
+-        // tree in a similar pattern. In this way, all next codewords for codewords of lengths > N
+-        // that would've used C as a prefix are skipped over and can't be selected regardless of the
+-        // length of the next codeword.
+-        let branch = next_codeword[codeword_len];
+-
+-        for (i, next) in next_codeword[codeword_len..].iter_mut().enumerate().skip(1) {
+-            // If the next codeword for this length of codewords is using the selected codeword, C,
+-            // as a prefix, move it to the next branch.
+-            if *next == codeword << i {
+-                *next = branch << i;
+-            }
+-            else {
+-                break;
+-            }
+-        }
+-
+-        // Push the codeword.
+-        codewords.push(codeword);
+-    }
+-
+-    // Check that the tree is fully specified and complete. This means that the next codeword for
+-    // codes of length 1 to 32, inclusive, are saturated.
+-    let is_underspecified =
+-        next_codeword.iter().enumerate().skip(1).any(|(i, &c)| c & (u32::MAX >> (32 - i)) != 0);
+-
+-    if is_underspecified {
+-        return decode_error("vorbis: codebook underspecified");
+-    }
+-
+-    Ok(codewords)
+-}
+-
+-pub struct VorbisCodebook {
+-    codebook: Codebook<Entry32x32>,
+-    dimensions: u16,
+-    vq_vec: Option<Vec<f32>>,
+-}
+-
+-impl VorbisCodebook {
+-    pub fn read<B: ReadBitsRtl>(bs: &mut B) -> Result<Self> {
+-        // Verify codebook synchronization word.
+-        let sync = bs.read_bits_leq32(24)?;
+-
+-        if sync != 0x564342 {
+-            return decode_error("vorbis: invalid codebook sync");
+-        }
+-
+-        // Read codebook number of dimensions and entries.
+-        let codebook_dimensions = bs.read_bits_leq32(16)? as u16;
+-        let codebook_entries = bs.read_bits_leq32(24)?;
+-
+-        // The codebook dimensions cannot be 0 for VQ codebooks.
+-        if codebook_dimensions == 0 {
+-            return decode_error("vorbis: codebook dimenion cannot be 0");
+-        }
+-
+-        // Limit the size of codebooks to something reasonable. This limits should never be seen in
+-        // any real bitstream. These limits, together, limit the in-memory size of a VQ codebook to
+-        // 16MB. A scalar codebook is limited to 512kB.
+-        if codebook_dimensions > 32 {
+-            return decode_error("vorbis: codebook dimension is too large (report this)");
+-        }
+-        if codebook_entries > 128 * 1024 {
+-            return decode_error("vorbis: codebook entries too large (report this)");
+-        }
+-
+-        // Ordered flag.
+-        let is_length_ordered = bs.read_bool()?;
+-
+-        let mut code_lens = Vec::<u8>::with_capacity(codebook_entries as usize);
+-        let mut code_values = Vec::<u32>::with_capacity(codebook_entries as usize);
+-
+-        if !is_length_ordered {
+-            // Codeword list is not length ordered.
+-            let is_sparse = bs.read_bool()?;
+-
+-            if is_sparse {
+-                // Sparsely packed codeword entry list.
+-                for entry in 0..codebook_entries {
+-                    let is_used = bs.read_bool()?;
+-
+-                    // The codeword list is sparse. Only populate entries that are used.
+-                    if is_used {
+-                        let code_len = bs.read_bits_leq32(5)? as u8 + 1;
+-
+-                        code_lens.push(code_len);
+-                        code_values.push(entry);
+-                    }
+-                }
+-            }
+-            else {
+-                // Densely packed codeword entry list.
+-                for _ in 0..codebook_entries {
+-                    let code_len = bs.read_bits_leq32(5)? as u8 + 1;
+-                    code_lens.push(code_len)
+-                }
+-
+-                // The codeword list is not sparse. Populate all values.
+-                code_values.extend(0..codebook_entries);
+-            }
+-        }
+-        else {
+-            // Codeword list is length ordered.
+-            let mut cur_entry = 0;
+-            let mut cur_len = bs.read_bits_leq32(5)? + 1;
+-
+-            loop {
+-                let num_bits = if codebook_entries > cur_entry {
+-                    ilog(codebook_entries - cur_entry)
+-                }
+-                else {
+-                    0
+-                };
+-
+-                let num = bs.read_bits_leq32(num_bits)?;
+-
+-                code_lens.extend(std::iter::repeat_n(cur_len as u8, num as usize));
+-
+-                cur_len += 1;
+-                cur_entry += num;
+-
+-                if cur_entry > codebook_entries {
+-                    return decode_error("vorbis: invalid codebook");
+-                }
+-
+-                if cur_entry == codebook_entries {
+-                    break;
+-                }
+-            }
+-
+-            // The codeword list is not sparse. Populate all values.
+-            code_values.extend(0..cur_entry);
+-        }
+-
+-        // Single-entry codebooks are technically invalid because the minimum possible codeword
+-        // length is 1 which requires two entries. If only one entry is provided, then the codebook
+-        // will contain an entry for codeword 0b0 but not for codeword 0b1. However, per the
+-        // Vorbis I specification, errata 20150226, this special-case must be supported by decoding
+-        // both codewords to the same value. Detect single-entry codebooks and add a duplicate entry
+-        // such that both codewords will yield the same value and the codebook will be fully
+-        // specified. Do not support single-entry codebooks for codeword lengths > 1.
+-        if code_lens.len() == 1 && code_lens[0] == 1 {
+-            code_lens.push(code_lens[0]);
+-            code_values.push(code_values[0]);
+-        }
+-
+-        // Read and unpack vector quantization (VQ) lookup table.
+-        let lookup_type = bs.read_bits_leq32(4)?;
+-
+-        let vq_vec = match lookup_type & 0xf {
+-            0 => None,
+-            1 | 2 => {
+-                let min_value = float32_unpack(bs.read_bits_leq32(32)?);
+-                let delta_value = float32_unpack(bs.read_bits_leq32(32)?);
+-                let value_bits = bs.read_bits_leq32(4)? + 1;
+-                let sequence_p = bs.read_bool()?;
+-
+-                // Lookup type is either 1 or 2 as per outer match.
+-                let lookup_values = match lookup_type {
+-                    1 => lookup1_values(codebook_entries, codebook_dimensions),
+-                    2 => codebook_entries * u32::from(codebook_dimensions),
+-                    _ => unreachable!(),
+-                };
+-
+-                let mut multiplicands = Vec::<u16>::new();
+-
+-                for _ in 0..lookup_values {
+-                    multiplicands.push(bs.read_bits_leq32(value_bits)? as u16);
+-                }
+-
+-                let vq_lookup = match lookup_type {
+-                    1 => unpack_vq_lookup_type1(
+-                        &multiplicands,
+-                        min_value,
+-                        delta_value,
+-                        sequence_p,
+-                        codebook_entries,
+-                        codebook_dimensions,
+-                        lookup_values,
+-                    ),
+-                    2 => unpack_vq_lookup_type2(
+-                        &multiplicands,
+-                        min_value,
+-                        delta_value,
+-                        sequence_p,
+-                        codebook_entries,
+-                        codebook_dimensions,
+-                    ),
+-                    _ => unreachable!(),
+-                };
+-
+-                Some(vq_lookup)
+-            }
+-            _ => return decode_error("vorbis: invalid codeword lookup type"),
+-        };
+-
+-        // Generate a canonical list of codewords given the set of codeword lengths.
+-        let code_words = synthesize_codewords(&code_lens)?;
+-
+-        // Finally, generate the codebook with a reverse (LSb) bit order.
+-        let mut builder = CodebookBuilder::new(BitOrder::Reverse);
+-
+-        // Read in 4-8 bit-wide blocks.
+-        builder.bits_per_read(code_lens.iter().max().copied().unwrap_or(0).clamp(4, 8));
+-
+-        let codebook = builder.make::<Entry32x32>(&code_words, &code_lens, &code_values)?;
+-
+-        Ok(VorbisCodebook { codebook, dimensions: codebook_dimensions, vq_vec })
+-    }
+-
+-    #[inline(always)]
+-    pub fn read_scalar<B: ReadBitsRtl>(&self, bs: &mut B) -> Result<u32> {
+-        // An entry in a scalar codebook is just the value.
+-        Ok(bs.read_codebook(&self.codebook)?.0)
+-    }
+-
+-    #[inline(always)]
+-    pub fn read_vq<B: ReadBitsRtl>(&self, bs: &mut B) -> Result<&[f32]> {
+-        // An entry in a VQ codebook is the index of the VQ vector.
+-        let entry = bs.read_codebook(&self.codebook)?.0;
+-
+-        if let Some(vq) = &self.vq_vec {
+-            let dim = self.dimensions as usize;
+-            let start = dim * entry as usize;
+-
+-            Ok(&vq[start..start + dim])
+-        }
+-        else {
+-            decode_error("vorbis: not a vq codebook")
+-        }
+-    }
+-
+-    #[inline(always)]
+-    pub fn dimensions(&self) -> u16 {
+-        self.dimensions
+-    }
+-}
+-
+-#[cfg(test)]
+-mod tests {
+-    use super::{ilog, lookup1_values, synthesize_codewords};
+-
+-    #[test]
+-    fn verify_ilog() {
+-        assert_eq!(ilog(0), 0);
+-        assert_eq!(ilog(1), 1);
+-        assert_eq!(ilog(2), 2);
+-        assert_eq!(ilog(3), 2);
+-        assert_eq!(ilog(4), 3);
+-        assert_eq!(ilog(7), 3);
+-    }
+-
+-    fn naive_lookup1_values(entries: u32, dimensions: u16) -> u32 {
+-        let mut x = 1u32;
+-
+-        // If dimensions is 0, then the only acceptable value for entries is 0 because 0 ^ 0 = 1.
+-        if dimensions > 0 {
+-            loop {
+-                // Since entries is 24-bit, an overflow of u32 will by definition exceed the number
+-                // of entries.
+-                let Some(x_pow) = x.checked_pow(u32::from(dimensions))
+-                else {
+-                    break;
+-                };
+-
+-                if x_pow > entries {
+-                    break;
+-                }
+-                x += 1;
+-            }
+-        }
+-
+-        x - 1
+-    }
+-
+-    #[test]
+-    fn verify_lookup1_values() {
+-        assert_eq!(lookup1_values(0, 0), naive_lookup1_values(0, 1));
+-        assert_eq!(lookup1_values(1, 0), naive_lookup1_values(1, 0));
+-        assert_eq!(lookup1_values(0, 1), naive_lookup1_values(0, 1));
+-        assert_eq!(lookup1_values(1, 1), naive_lookup1_values(1, 1));
+-        assert_eq!(lookup1_values(361, 2), naive_lookup1_values(361, 2));
+-        assert_eq!(lookup1_values(361, 2), naive_lookup1_values(361, 2));
+-        assert_eq!(lookup1_values(560, 3), naive_lookup1_values(560, 3));
+-        assert_eq!(lookup1_values(3, 950), naive_lookup1_values(3, 950));
+-        assert_eq!(lookup1_values(0xffff, 0xff), naive_lookup1_values(0xffff, 0xff));
+-        assert_eq!(lookup1_values(0, u16::MAX), naive_lookup1_values(0, u16::MAX));
+-        assert_eq!(lookup1_values(1, u16::MAX), naive_lookup1_values(1, u16::MAX));
+-        assert_eq!(lookup1_values(0xff_ffff, u16::MAX), naive_lookup1_values(0xff_ffff, u16::MAX));
+-    }
+-
+-    #[test]
+-    fn verify_synthesize_codewords() {
+-        const CODEWORD_LENGTHS: &[u8] = &[2, 4, 4, 4, 4, 2, 3, 3];
+-        const EXPECTED_CODEWORDS: &[u32] = &[0, 0x4, 0x5, 0x6, 0x7, 0x2, 0x6, 0x7];
+-        let codewords = synthesize_codewords(CODEWORD_LENGTHS).unwrap();
+-        assert_eq!(&codewords, EXPECTED_CODEWORDS);
+-    }
+-
+-    #[test]
+-    fn verify_synthesize_codewords_overspecified() {
+-        // These codebooks are overspecified and shouldn't panic.
+-        assert!(synthesize_codewords(&[1, 1, 1]).is_err());
+-        assert!(synthesize_codewords(&[1, 1, 32]).is_err());
+-    }
+-}
++// Symphonia
++// Copyright (c) 2019-2026 The Project Symphonia Developers.
++//
++// This Source Code Form is subject to the terms of the Mozilla Public
++// License, v. 2.0. If a copy of the MPL was not distributed with this
++// file, You can obtain one at https://mozilla.org/MPL/2.0/.
++
++use symphonia_core::errors::{Result, decode_error};
++use symphonia_core::io::{
++    ReadBitsRtl,
++    vlc::{BitOrder, Codebook, CodebookBuilder, Entry32x32},
++};
++
++use super::common::*;
++
++/// As defined in section 9.2.2 of the Vorbis I specification.
++///
++/// `float32_unpack` is intended to translate the packed binary representation of a Vorbis
++/// codebook float value into the representation used by the decoder for floating point numbers.
++#[inline(always)]
++pub(crate) fn float32_unpack(x: u32) -> f32 {
++    let mantissa = x & 0x1fffff;
++    let sign = x & 0x80000000;
++    let exponent = (x & 0x7fe00000) >> 21;
++    let value = (mantissa as f32) * 2.0f32.powi(exponent as i32 - 788);
++    if sign == 0 { value } else { -value }
++}
++
++/// As defined in section 9.2.3 of the Vorbis I specification.
++///
++/// The return value for this function is defined to be ’the greatest integer value for which the
++/// return value to the power of `dimensions` is less than or equal to `entries`.
++#[inline(always)]
++fn lookup1_values(entries: u32, dimensions: u16) -> u32 {
++    if dimensions == 0 || entries == 0 {
++        return 0;
++    }
++    fn power_leq(base: u64, mut exponent: u16, limit: u64) -> bool {
++        let mut product = 1u64;
++        let mut factor = base;
++        while exponent != 0 {
++            if exponent & 1 != 0 {
++                let Some(value) = product.checked_mul(factor) else {
++                    return false;
++                };
++                if value > limit {
++                    return false;
++                }
++                product = value;
++            }
++            exponent >>= 1;
++            if exponent != 0 {
++                let Some(value) = factor.checked_mul(factor) else {
++                    return false;
++                };
++                if value > limit {
++                    return false;
++                }
++                factor = value;
++            }
++        }
++        product <= limit
++    }
++    let (mut low, mut high) = (0u64, u64::from(entries) + 1);
++    while high - low > 1 {
++        let middle = low + (high - low) / 2;
++        if power_leq(middle, dimensions, u64::from(entries)) {
++            low = middle
++        } else {
++            high = middle
++        }
++    }
++    low as u32
++}
++
++/// As defined in section 3.2.1 of the Vorbis I specification.
++fn unpack_vq_lookup_type1(
++    multiplicands: &[u16],
++    min_value: f32,
++    delta_value: f32,
++    sequence_p: bool,
++    codebook_entries: u32,
++    codebook_dimensions: u16,
++    lookup_values: u32,
++) -> Vec<f32> {
++    let mut vq_lookup = vec![0.0; codebook_entries as usize * codebook_dimensions as usize];
++
++    for (v, value_vector) in vq_lookup.chunks_exact_mut(codebook_dimensions as usize).enumerate() {
++        let lookup_offset = v as u32;
++
++        let mut last = 0.0;
++        let mut index_divisor = 1;
++
++        for value in value_vector.iter_mut() {
++            let multiplicand_offset = ((lookup_offset / index_divisor) % lookup_values) as usize;
++
++            *value = f32::from(multiplicands[multiplicand_offset]) * delta_value + min_value + last;
++
++            if sequence_p {
++                last = *value;
++            }
++
++            index_divisor *= lookup_values;
++        }
++    }
++
++    vq_lookup
++}
++
++/// As defined in section 3.2.1 of the Vorbis I specification.
++fn unpack_vq_lookup_type2(
++    multiplicands: &[u16],
++    min_value: f32,
++    delta_value: f32,
++    sequence_p: bool,
++    codebook_entries: u32,
++    codebook_dimensions: u16,
++) -> Vec<f32> {
++    let mut vq_lookup = vec![0.0; codebook_entries as usize * codebook_dimensions as usize];
++
++    for (lookup_offset, value_vector) in
++        vq_lookup.chunks_exact_mut(codebook_dimensions as usize).enumerate()
++    {
++        let mut last = 0.0;
++        let offset = lookup_offset * codebook_dimensions as usize;
++
++        for (offset, value) in (offset..).zip(value_vector.iter_mut()) {
++            *value = f32::from(multiplicands[offset]) * delta_value + min_value + last;
++
++            if sequence_p {
++                last = *value;
++            }
++        }
++    }
++
++    vq_lookup
++}
++
++fn synthesize_codewords(code_lens: &[u8]) -> Result<Vec<u32>> {
++    // This codeword generation algorithm works by maintaining a table of the next valid codeword for
++    // each codeword length.
++    //
++    // Consider a huffman tree. Each level of the tree correlates to a specific length of codeword.
++    // For example, given a leaf node at level 2 of the huffman tree, that codeword would be 2 bits
++    // long. Therefore, the table being maintained contains the codeword that would identify the next
++    // available left-most node in the huffman tree at a given level. Therefore, this table can be
++    // interrogated to get the next codeword in a simple lookup and the tree will fill-out in the
++    // canonical order.
++    //
++    // Note however that, after selecting a codeword, C, of length N, all codewords of length > N
++    // cannot use C as a prefix anymore. Therefore, all table entries for codeword lengths > N must
++    // be updated such that these codewords are skipped over. Likewise, the table must be updated for
++    // lengths < N to account for jumping between nodes.
++    //
++    // This algorithm is a modified version of the one found in the Vorbis reference implementation.
++    let mut codewords = Vec::new();
++
++    let mut next_codeword = [0u32; 33];
++
++    for &len in code_lens.iter() {
++        // This should always be true.
++        debug_assert!(len <= 32);
++
++        // Zero length codewords are invalid and ignored.
++        if len == 0 {
++            continue;
++        }
++
++        // The codeword length, N.
++        let codeword_len = usize::from(len);
++
++        // The selected codeword, C.
++        let codeword = next_codeword[codeword_len];
++
++        if len < 32 && (codeword >> len) > 0 {
++            return decode_error("vorbis: codebook overspecified");
++        }
++
++        for i in (1..codeword_len + 1).rev() {
++            // If the least significant bit (LSb) of the next codeword for codewords of length N
++            // toggles from 1 to 0, that indicates the next-least-LSb will toggle. This means that
++            // the next codeword will branch off a new parent node. Therefore, the next codeword for
++            // codewords of length N will use the next codeword for codewords of length N-1 as its
++            // prefix.
++            if next_codeword[i] & 1 == 1 {
++                if i == 1 {
++                    next_codeword[1] += 1;
++                }
++                else {
++                    next_codeword[i] = next_codeword[i - 1] << 1;
++                }
++                break;
++            }
++
++            // Otherwise, simply increment the next codeword for codewords of length N by 1. Iterate
++            // again since there is now 1 branch dangling off the parent node. The parent must now be
++            // incremented updated in the same way.
++            next_codeword[i] += 1;
++        }
++
++        // Given a codeword, C, of length N bits, the codeword is a leaf on the tree and cannot have
++        // any branches. Otherwise, another codeword would have C as its prefix and that is not
++        // allowed. Therefore, if the next codeword for codewords of length N+1 uses codeword C as a
++        // prefix, then the next codeword for codewords of length N+1 must be modified to branch off
++        // the next codeword of length N instead. Then this modification must be propagated down the
++        // tree in a similar pattern. In this way, all next codewords for codewords of lengths > N
++        // that would've used C as a prefix are skipped over and can't be selected regardless of the
++        // length of the next codeword.
++        let branch = next_codeword[codeword_len];
++
++        for (i, next) in next_codeword[codeword_len..].iter_mut().enumerate().skip(1) {
++            // If the next codeword for this length of codewords is using the selected codeword, C,
++            // as a prefix, move it to the next branch.
++            if *next == codeword << i {
++                *next = branch << i;
++            }
++            else {
++                break;
++            }
++        }
++
++        // Push the codeword.
++        codewords.push(codeword);
++    }
++
++    // Check that the tree is fully specified and complete. This means that the next codeword for
++    // codes of length 1 to 32, inclusive, are saturated.
++    let is_underspecified =
++        next_codeword.iter().enumerate().skip(1).any(|(i, &c)| c & (u32::MAX >> (32 - i)) != 0);
++
++    if is_underspecified {
++        return decode_error("vorbis: codebook underspecified");
++    }
++
++    Ok(codewords)
++}
++
++pub struct VorbisCodebook {
++    codebook: Codebook<Entry32x32>,
++    dimensions: u16,
++    vq_vec: Option<Vec<f32>>,
++}
++
++impl VorbisCodebook {
++    pub(crate) fn from_constructed_parts(
++        codebook: Codebook<Entry32x32>, dimensions: u16, vq_vec: Option<Vec<f32>>,
++    ) -> Self {
++        Self { codebook, dimensions, vq_vec }
++    }
++
++    pub fn read<B: ReadBitsRtl>(bs: &mut B) -> Result<Self> {
++        // Verify codebook synchronization word.
++        let sync = bs.read_bits_leq32(24)?;
++
++        if sync != 0x564342 {
++            return decode_error("vorbis: invalid codebook sync");
++        }
++
++        // Read codebook number of dimensions and entries.
++        let codebook_dimensions = bs.read_bits_leq32(16)? as u16;
++        let codebook_entries = bs.read_bits_leq32(24)?;
++
++        // The codebook dimensions cannot be 0 for VQ codebooks.
++        if codebook_dimensions == 0 {
++            return decode_error("vorbis: codebook dimenion cannot be 0");
++        }
++
++        // Limit the size of codebooks to something reasonable. This limits should never be seen in
++        // any real bitstream. These limits, together, limit the in-memory size of a VQ codebook to
++        // 16MB. A scalar codebook is limited to 512kB.
++        if codebook_dimensions > 32 {
++            return decode_error("vorbis: codebook dimension is too large (report this)");
++        }
++        if codebook_entries > 128 * 1024 {
++            return decode_error("vorbis: codebook entries too large (report this)");
++        }
++
++        // Ordered flag.
++        let is_length_ordered = bs.read_bool()?;
++
++        let mut code_lens = Vec::<u8>::with_capacity(codebook_entries as usize);
++        let mut code_values = Vec::<u32>::with_capacity(codebook_entries as usize);
++
++        if !is_length_ordered {
++            // Codeword list is not length ordered.
++            let is_sparse = bs.read_bool()?;
++
++            if is_sparse {
++                // Sparsely packed codeword entry list.
++                for entry in 0..codebook_entries {
++                    let is_used = bs.read_bool()?;
++
++                    // The codeword list is sparse. Only populate entries that are used.
++                    if is_used {
++                        let code_len = bs.read_bits_leq32(5)? as u8 + 1;
++
++                        code_lens.push(code_len);
++                        code_values.push(entry);
++                    }
++                }
++            }
++            else {
++                // Densely packed codeword entry list.
++                for _ in 0..codebook_entries {
++                    let code_len = bs.read_bits_leq32(5)? as u8 + 1;
++                    code_lens.push(code_len)
++                }
++
++                // The codeword list is not sparse. Populate all values.
++                code_values.extend(0..codebook_entries);
++            }
++        }
++        else {
++            // Codeword list is length ordered.
++            let mut cur_entry = 0;
++            let mut cur_len = bs.read_bits_leq32(5)? + 1;
++
++            loop {
++                let num_bits = if codebook_entries > cur_entry {
++                    ilog(codebook_entries - cur_entry)
++                }
++                else {
++                    0
++                };
++
++                let num = bs.read_bits_leq32(num_bits)?;
++
++                code_lens.extend(std::iter::repeat_n(cur_len as u8, num as usize));
++
++                cur_len += 1;
++                cur_entry += num;
++
++                if cur_entry > codebook_entries {
++                    return decode_error("vorbis: invalid codebook");
++                }
++
++                if cur_entry == codebook_entries {
++                    break;
++                }
++            }
++
++            // The codeword list is not sparse. Populate all values.
++            code_values.extend(0..cur_entry);
++        }
++
++        // Single-entry codebooks are technically invalid because the minimum possible codeword
++        // length is 1 which requires two entries. If only one entry is provided, then the codebook
++        // will contain an entry for codeword 0b0 but not for codeword 0b1. However, per the
++        // Vorbis I specification, errata 20150226, this special-case must be supported by decoding
++        // both codewords to the same value. Detect single-entry codebooks and add a duplicate entry
++        // such that both codewords will yield the same value and the codebook will be fully
++        // specified. Do not support single-entry codebooks for codeword lengths > 1.
++        if code_lens.len() == 1 && code_lens[0] == 1 {
++            code_lens.push(code_lens[0]);
++            code_values.push(code_values[0]);
++        }
++
++        // Read and unpack vector quantization (VQ) lookup table.
++        let lookup_type = bs.read_bits_leq32(4)?;
++
++        let vq_vec = match lookup_type & 0xf {
++            0 => None,
++            1 | 2 => {
++                let min_value = float32_unpack(bs.read_bits_leq32(32)?);
++                let delta_value = float32_unpack(bs.read_bits_leq32(32)?);
++                let value_bits = bs.read_bits_leq32(4)? + 1;
++                let sequence_p = bs.read_bool()?;
++
++                // Lookup type is either 1 or 2 as per outer match.
++                let lookup_values = match lookup_type {
++                    1 => lookup1_values(codebook_entries, codebook_dimensions),
++                    2 => codebook_entries * u32::from(codebook_dimensions),
++                    _ => unreachable!(),
++                };
++
++                let mut multiplicands = Vec::<u16>::new();
++
++                for _ in 0..lookup_values {
++                    multiplicands.push(bs.read_bits_leq32(value_bits)? as u16);
++                }
++
++                let vq_lookup = match lookup_type {
++                    1 => unpack_vq_lookup_type1(
++                        &multiplicands,
++                        min_value,
++                        delta_value,
++                        sequence_p,
++                        codebook_entries,
++                        codebook_dimensions,
++                        lookup_values,
++                    ),
++                    2 => unpack_vq_lookup_type2(
++                        &multiplicands,
++                        min_value,
++                        delta_value,
++                        sequence_p,
++                        codebook_entries,
++                        codebook_dimensions,
++                    ),
++                    _ => unreachable!(),
++                };
++
++                Some(vq_lookup)
++            }
++            _ => return decode_error("vorbis: invalid codeword lookup type"),
++        };
++
++        // Generate a canonical list of codewords given the set of codeword lengths.
++        let code_words = synthesize_codewords(&code_lens)?;
++
++        // Finally, generate the codebook with a reverse (LSb) bit order.
++        let mut builder = CodebookBuilder::new(BitOrder::Reverse);
++
++        // Read in 4-8 bit-wide blocks.
++        builder.bits_per_read(code_lens.iter().max().copied().unwrap_or(0).clamp(4, 8));
++
++        let codebook = builder.make::<Entry32x32>(&code_words, &code_lens, &code_values)?;
++
++        Ok(VorbisCodebook { codebook, dimensions: codebook_dimensions, vq_vec })
++    }
++
++    #[inline(always)]
++    pub fn read_scalar<B: ReadBitsRtl>(&self, bs: &mut B) -> Result<u32> {
++        if self.codebook.is_empty() {
++            return decode_error("vorbis: referenced empty scalar codebook");
++        }
++        // An entry in a scalar codebook is just the value.
++        Ok(bs.read_codebook(&self.codebook)?.0)
++    }
++
++    #[inline(always)]
++    pub fn read_vq<B: ReadBitsRtl>(&self, bs: &mut B) -> Result<&[f32]> {
++        if self.codebook.is_empty() {
++            return decode_error("vorbis: referenced empty vq codebook");
++        }
++        // An entry in a VQ codebook is the index of the VQ vector.
++        let entry = bs.read_codebook(&self.codebook)?.0;
++
++        if let Some(vq) = &self.vq_vec {
++            let dim = self.dimensions as usize;
++            let start = dim * entry as usize;
++
++            vq.get(start..start + dim).ok_or(
++                symphonia_core::errors::Error::DecodeError("vorbis: vq index extent"))
++        }
++        else {
++            decode_error("vorbis: not a vq codebook")
++        }
++    }
++
++    #[inline(always)]
++    pub fn dimensions(&self) -> u16 {
++        self.dimensions
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::{ilog, lookup1_values, synthesize_codewords};
++
++    #[test]
++    fn verify_ilog() {
++        assert_eq!(ilog(0), 0);
++        assert_eq!(ilog(1), 1);
++        assert_eq!(ilog(2), 2);
++        assert_eq!(ilog(3), 2);
++        assert_eq!(ilog(4), 3);
++        assert_eq!(ilog(7), 3);
++    }
++
++    fn naive_lookup1_values(entries: u32, dimensions: u16) -> u32 {
++        let mut x = 1u32;
++
++        // If dimensions is 0, then the only acceptable value for entries is 0 because 0 ^ 0 = 1.
++        if dimensions > 0 {
++            loop {
++                // Since entries is 24-bit, an overflow of u32 will by definition exceed the number
++                // of entries.
++                let Some(x_pow) = x.checked_pow(u32::from(dimensions))
++                else {
++                    break;
++                };
++
++                if x_pow > entries {
++                    break;
++                }
++                x += 1;
++            }
++        }
++
++        x - 1
++    }
++
++    #[test]
++    fn verify_lookup1_values() {
++        assert_eq!(lookup1_values(0, 0), naive_lookup1_values(0, 1));
++        assert_eq!(lookup1_values(1, 0), naive_lookup1_values(1, 0));
++        assert_eq!(lookup1_values(0, 1), naive_lookup1_values(0, 1));
++        assert_eq!(lookup1_values(1, 1), naive_lookup1_values(1, 1));
++        assert_eq!(lookup1_values(361, 2), naive_lookup1_values(361, 2));
++        assert_eq!(lookup1_values(361, 2), naive_lookup1_values(361, 2));
++        assert_eq!(lookup1_values(560, 3), naive_lookup1_values(560, 3));
++        assert_eq!(lookup1_values(3, 950), naive_lookup1_values(3, 950));
++        assert_eq!(lookup1_values(0xffff, 0xff), naive_lookup1_values(0xffff, 0xff));
++        assert_eq!(lookup1_values(0, u16::MAX), naive_lookup1_values(0, u16::MAX));
++        assert_eq!(lookup1_values(1, u16::MAX), naive_lookup1_values(1, u16::MAX));
++        assert_eq!(lookup1_values(0xff_ffff, u16::MAX), naive_lookup1_values(0xff_ffff, u16::MAX));
++    }
++
++    #[test]
++    fn verify_synthesize_codewords() {
++        const CODEWORD_LENGTHS: &[u8] = &[2, 4, 4, 4, 4, 2, 3, 3];
++        const EXPECTED_CODEWORDS: &[u32] = &[0, 0x4, 0x5, 0x6, 0x7, 0x2, 0x6, 0x7];
++        let codewords = synthesize_codewords(CODEWORD_LENGTHS).unwrap();
++        assert_eq!(&codewords, EXPECTED_CODEWORDS);
++    }
++
++    #[test]
++    fn verify_synthesize_codewords_overspecified() {
++        // These codebooks are overspecified and shouldn't panic.
++        assert!(synthesize_codewords(&[1, 1, 1]).is_err());
++        assert!(synthesize_codewords(&[1, 1, 32]).is_err());
++    }
++}
+--- a/src/dsp.rs
++++ b/src/dsp.rs
+@@ -50,19 +50,19 @@
+ }
+ 
+ impl DspChannel {
+-    pub fn new(bs0_exp: u8, bs1_exp: u8) -> Self {
++    pub fn new(bs0_exp: u8, bs1_exp: u8) -> symphonia_core::errors::Result<Self> {
+         let bs0 = 1 << bs0_exp;
+         let bs1 = 1 << bs1_exp;
+ 
+-        DspChannel {
+-            floor: vec![0.0; bs1 >> 1],
+-            residue: vec![0.0; bs1 >> 1],
+-            imdct: vec![0.0; bs1],
+-            overlap: vec![0.0; bs1 >> 1],
++        Ok(DspChannel {
++            floor: crate::full_resource::filled(bs1 >> 1, 0.0)?,
++            residue: crate::full_resource::filled(bs1 >> 1, 0.0)?,
++            imdct: crate::full_resource::filled(bs1, 0.0)?,
++            overlap: crate::full_resource::filled(bs1 >> 1, 0.0)?,
+             do_not_decode: false,
+             bs0,
+             bs1,
+-        }
++        })
+     }
+ 
+     pub fn synth(
+@@ -80,15 +80,18 @@
+         imdct.imdct(&self.floor[..bs / 2], &mut self.imdct[..bs]);
+ 
+         // Overlap-add and windowing with the previous buffer.
+-        let win = if block_flag && prev_block_flag { &windows.long } else { &windows.short };
++        let win = if block_flag && prev_block_flag {
++            &windows.long
++        } else {
++            &windows.short
++        };
+ 
+         if prev_block_flag == block_flag {
+             // Both the previous and current blocks are either short or long, or there was no
+             // previous block. In the former case, there is a complete overlap, in the latter, the
+             // current block will only be windowed.
+             overlap_add(buf, &self.overlap[..bs / 2], &self.imdct[..bs / 2], win);
+-        }
+-        else if prev_block_flag && !block_flag {
++        } else if prev_block_flag && !block_flag {
+             // The previous block is long and the current block is short.
+             let start = (self.bs1 - self.bs0) / 4;
+             let end = start + self.bs0 / 2;
+@@ -103,8 +106,7 @@
+                 &self.imdct[..self.bs0 / 2],
+                 win,
+             );
+-        }
+-        else {
++        } else {
+             // The previous block is short and the current block is long.
+             let start = (self.bs1 - self.bs0) / 4;
+             let end = start + self.bs0 / 2;
+@@ -137,7 +139,12 @@
+     assert!(left.len() == win.len());
+     assert!(left.len() == out.len());
+ 
+-    let iter = left.iter().zip(right).zip(win.iter().rev()).zip(win).zip(out);
++    let iter = left
++        .iter()
++        .zip(right)
++        .zip(win.iter().rev())
++        .zip(win)
++        .zip(out);
+ 
+     for ((((&s0, &s1), &w0), &w1), out) in iter {
+         *out = s0 * w0 + s1 * w1;
+--- a/src/floor.rs
++++ b/src/floor.rs
+@@ -5,8 +5,8 @@
+ // License, v. 2.0. If a copy of the MPL was not distributed with this
+ // file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ 
++use crate::full_resource as memory;
+ use std::cmp::min;
+-use std::collections::HashSet;
+ 
+ use symphonia_core::errors::{Error, Result, decode_error};
+ use symphonia_core::io::{BitReaderRtl, ReadBitsRtl};
+@@ -111,6 +111,33 @@
+     };
+ }
+ 
++/// A one-element fallibly allocated vector owns each concrete floor. This
++/// keeps the selected crate entirely safe Rust without infallible Box::new.
++pub enum FloorNode {
++    Type0(Vec<Floor0>),
++    Type1(Vec<Floor1>),
++}
++impl Floor for FloorNode {
++    fn read_channel(&mut self, bs: &mut BitReaderRtl<'_>, books: &[VorbisCodebook]) -> Result<()> {
++        match self {
++            Self::Type0(v) => v[0].read_channel(bs, books),
++            Self::Type1(v) => v[0].read_channel(bs, books),
++        }
++    }
++    fn is_unused(&self) -> bool {
++        match self {
++            Self::Type0(v) => v[0].is_unused(),
++            Self::Type1(v) => v[0].is_unused(),
++        }
++    }
++    fn synthesis(&mut self, e: u8, out: &mut [f32]) -> Result<()> {
++        match self {
++            Self::Type0(v) => v[0].synthesis(e, out),
++            Self::Type1(v) => v[0].synthesis(e, out),
++        }
++    }
++}
++
+ pub trait Floor: Send + Sync {
+     fn read_channel(
+         &mut self,
+@@ -146,22 +173,27 @@
+ }
+ 
+ impl Floor0 {
+-    pub fn try_read(
+-        bs: &mut BitReaderRtl<'_>,
++    pub fn try_read<B: ReadBitsRtl>(
++        bs: &mut B,
+         bs0_exp: u8,
+         bs1_exp: u8,
+-        max_codebook: u8,
+-    ) -> Result<Box<dyn Floor>> {
++        max_codebook: u16,
++    ) -> Result<FloorNode> {
+         let setup = Self::read_setup(bs, bs0_exp, bs1_exp, max_codebook)?;
+ 
+-        Ok(Box::new(Floor0 { setup, is_unused: false, amplitude: 0, coeffs: [0.0; 256] }))
+-    }
+-
+-    fn read_setup(
+-        bs: &mut BitReaderRtl<'_>,
++        Ok(FloorNode::Type0(memory::held(Floor0 {
++            setup,
++            is_unused: false,
++            amplitude: 0,
++            coeffs: [0.0; 256],
++        })?))
++    }
++
++    fn read_setup<B: ReadBitsRtl>(
++        bs: &mut B,
+         bs0_exp: u8,
+         bs1_exp: u8,
+-        max_codebook: u8,
++        max_codebook: u16,
+     ) -> Result<Floor0Setup> {
+         let floor0_order = bs.read_bits_leq32(8)? as u8;
+         let floor0_rate = bs.read_bits_leq32(16)? as u16;
+@@ -176,14 +208,14 @@
+         for book in &mut floor0_book_list[..end] {
+             *book = bs.read_bits_leq32(8)? as u8;
+ 
+-            if *book >= max_codebook {
++            if u16::from(*book) >= max_codebook {
+                 return decode_error("vorbis: floor0, invalid codebook number");
+             }
+         }
+ 
+         // Pre-compute the Bark-scale maps.
+-        let floor0_map_short = bark_map(1 << (bs0_exp - 1), floor0_rate, floor0_bark_map_size);
+-        let floor0_map_long = bark_map(1 << (bs1_exp - 1), floor0_rate, floor0_bark_map_size);
++        let floor0_map_short = bark_map(1 << (bs0_exp - 1), floor0_rate, floor0_bark_map_size)?;
++        let floor0_map_long = bark_map(1 << (bs1_exp - 1), floor0_rate, floor0_bark_map_size)?;
+ 
+         let floor_type0 = Floor0Setup {
+             floor0_order,
+@@ -219,6 +251,9 @@
+             let floor_book_idx_bits = ilog(u32::from(self.setup.floor0_number_of_books));
+             let floor_book_idx = io_try_or_ret!(bs.read_bits_leq32(floor_book_idx_bits)) as usize;
+ 
++            if floor_book_idx >= usize::from(self.setup.floor0_number_of_books) {
++                return decode_error("vorbis: floor0 list index");
++            }
+             // Get the actual codebook index from the floor's codebook list.
+             let codebook_idx = self.setup.floor0_book_list[floor_book_idx] as usize;
+ 
+@@ -280,8 +315,7 @@
+         // Select the correct Bark-scale map based on the block-size exponent.
+         let map = if bs_exp == self.setup.floor0_map_short_bs_exp {
+             &self.setup.floor0_map_short
+-        }
+-        else {
++        } else {
+             &self.setup.floor0_map_long
+         };
+ 
+@@ -316,8 +350,7 @@
+ 
+                 p = p * p * (1.0 - (cos_omega * cos_omega));
+                 q = q * q * 0.25;
+-            }
+-            else {
++            } else {
+                 p = p * p * ((1.0 - cos_omega) / 2.0);
+                 q = q * q * ((1.0 + cos_omega) / 2.0);
+             }
+@@ -359,8 +392,8 @@
+     (13.1 * (0.00074 * x).atan()) + (2.24 * (0.0000000185 * x * x).atan()) + (0.0001 * x)
+ }
+ 
+-fn bark_map(n: u32, floor0_rate: u16, floor0_bark_map_size: u16) -> Vec<i32> {
+-    let mut map = Vec::with_capacity(n as usize);
++fn bark_map(n: u32, floor0_rate: u16, floor0_bark_map_size: u16) -> Result<Vec<i32>> {
++    let mut map = memory::vector(n as usize)?;
+ 
+     let foobar_min = i32::from(floor0_bark_map_size) - 1;
+     let rate = f64::from(floor0_rate);
+@@ -370,11 +403,12 @@
+ 
+     // Compute 0 to N-1 elements.
+     for i in 0..n {
++        memory::work(1)?;
+         let foobar = (bark(rate_by_2n * f64::from(i)) * c).floor() as i32;
+         map.push(foobar.min(foobar_min));
+     }
+ 
+-    map
++    Ok(map)
+ }
+ 
+ /// Calculate the linear floor value as per Vorbis I specification, section 6.2.3.
+@@ -438,21 +472,22 @@
+ }
+ 
+ impl Floor1 {
+-    pub fn try_read(bs: &mut BitReaderRtl<'_>, max_codebook: u8) -> Result<Box<dyn Floor>> {
++    pub fn try_read<B: ReadBitsRtl>(bs: &mut B, max_codebook: u16) -> Result<FloorNode> {
+         let setup = Self::read_setup(bs, max_codebook)?;
+ 
+         let x_list_len = setup.floor1_x_list.len();
+ 
+-        Ok(Box::new(Floor1 {
++        let floor = Floor1 {
+             setup,
+             is_unused: false,
+-            floor_y: vec![0; x_list_len],
+-            floor_final_y: vec![0; x_list_len],
+-            floor_step2_flag: vec![false; x_list_len],
+-        }))
+-    }
+-
+-    fn read_setup(bs: &mut BitReaderRtl<'_>, max_codebook: u8) -> Result<Floor1Setup> {
++            floor_y: memory::filled(x_list_len, 0)?,
++            floor_final_y: memory::filled(x_list_len, 0)?,
++            floor_step2_flag: memory::filled(x_list_len, false)?,
++        };
++        Ok(FloorNode::Type1(memory::held(floor)?))
++    }
++
++    fn read_setup<B: ReadBitsRtl>(bs: &mut B, max_codebook: u16) -> Result<Floor1Setup> {
+         // The number of partitions. 5-bit value, 0..31 range.
+         let floor1_partitions = bs.read_bits_leq32(5)? as usize;
+ 
+@@ -482,7 +517,7 @@
+                 if class.subclass_bits != 0 {
+                     let masterbook = bs.read_bits_leq32(8)? as u8;
+ 
+-                    if masterbook >= max_codebook {
++                    if u16::from(masterbook) >= max_codebook {
+                         return decode_error("vorbis: floor1, invalid codebook for class");
+                     }
+ 
+@@ -500,7 +535,7 @@
+                         // The actual codebook used is the number read minus one.
+                         *book -= 1;
+ 
+-                        if *book >= max_codebook {
++                        if u16::from(*book) >= max_codebook {
+                             return decode_error("vorbis: floor1, invalid codebook for subclass");
+                         }
+ 
+@@ -514,8 +549,14 @@
+ 
+         let rangebits = bs.read_bits_leq32(4)?;
+ 
+-        let mut floor1_x_list = Vec::new();
+-        let mut floor1_x_list_unique = HashSet::new();
++        let x_count = 2 + floor1_partition_class_list[..floor1_partitions]
++            .iter()
++            .map(|i| usize::from(floor1_classes[*i as usize].dimensions))
++            .sum::<usize>();
++        if x_count > 65 {
++            return decode_error("vorbis: floor1, x_list too long");
++        }
++        let mut floor1_x_list = memory::vector(x_count)?;
+ 
+         floor1_x_list.push(0);
+         floor1_x_list.push(1 << rangebits);
+@@ -532,7 +573,8 @@
+                 let x = bs.read_bits_leq32(rangebits)?;
+ 
+                 // All elements in the x list must be unique.
+-                if !floor1_x_list_unique.insert(x) {
++                memory::work(floor1_x_list.len() as u64)?;
++                if floor1_x_list.contains(&x) {
+                     return decode_error("vorbis: floor1, x_list is not unique");
+                 }
+ 
+@@ -540,17 +582,32 @@
+             }
+         }
+ 
+-        let mut floor1_x_list_neighbors = Vec::with_capacity(floor1_x_list.len());
+-        let mut floor1_x_list_sort_order = Vec::with_capacity(floor1_x_list.len());
++        let mut floor1_x_list_neighbors = memory::vector(floor1_x_list.len())?;
++        let mut floor1_x_list_sort_order = memory::vector(floor1_x_list.len())?;
+ 
+         // Precompute neighbors.
+         for i in 0..floor1_x_list.len() {
++            memory::work(i as u64 + 1)?;
+             floor1_x_list_neighbors.push(find_neighbors(&floor1_x_list, i));
+             floor1_x_list_sort_order.push(i as u8);
+         }
+ 
+         // Precompute sort-order.
+-        floor1_x_list_sort_order.sort_by_key(|&i| floor1_x_list[i as usize]);
++        for i in 1..floor1_x_list_sort_order.len() {
++            let value = floor1_x_list_sort_order[i];
++            let mut j = i;
++            while j > 0 {
++                memory::work(1)?;
++                if floor1_x_list[floor1_x_list_sort_order[j - 1] as usize]
++                    <= floor1_x_list[value as usize]
++                {
++                    break;
++                }
++                floor1_x_list_sort_order[j] = floor1_x_list_sort_order[j - 1];
++                j -= 1;
++            }
++            floor1_x_list_sort_order[j] = value;
++        }
+ 
+         let floor_type1 = Floor1Setup {
+             floor1_partitions,
+@@ -592,7 +649,11 @@
+             let lowroom = predicted;
+ 
+             if val != 0 {
+-                let room = 2 * if highroom < lowroom { highroom } else { lowroom };
++                let room = 2 * if highroom < lowroom {
++                    highroom
++                } else {
++                    lowroom
++                };
+ 
+                 self.floor_step2_flag[low_neighbor_offset] = true;
+                 self.floor_step2_flag[high_neighbor_offset] = true;
+@@ -601,23 +662,19 @@
+                 self.floor_final_y[i] = if val >= room {
+                     if highroom > lowroom {
+                         val - lowroom + predicted
+-                    }
+-                    else {
++                    } else {
+                         predicted - val + highroom - 1
+                     }
+-                }
+-                else {
++                } else {
+                     // If val is odd.
+                     if val & 1 == 1 {
+                         predicted - ((val + 1) / 2)
+-                    }
+-                    else {
++                    } else {
+                         // If val is even.
+                         predicted + (val / 2)
+                     }
+                 }
+-            }
+-            else {
++            } else {
+                 self.floor_step2_flag[i] = false;
+                 self.floor_final_y[i] = predicted;
+             }
+@@ -635,7 +692,10 @@
+         let mut ly = (floor_final_y0 * multiplier).clamp(0, 255);
+ 
+         // Iterate in sort-order.
+-        for i in self.setup.floor1_x_list_sort_order[1..].iter().map(|i| *i as usize) {
++        for i in self.setup.floor1_x_list_sort_order[1..]
++            .iter()
++            .map(|i| *i as usize)
++        {
+             if self.floor_step2_flag[i] {
+                 hy = (self.floor_final_y[i] * multiplier).clamp(0, 255);
+                 hx = self.setup.floor1_x_list[i];
+@@ -706,8 +766,7 @@
+                 *floor_y = if is_subbook_used {
+                     let subbook_idx = class.subbooks[subclass_idx as usize] as usize;
+                     try_or_ret!(codebooks[subbook_idx].read_scalar(bs))
+-                }
+-                else {
++                } else {
+                     0
+                 };
+             }
+@@ -778,7 +837,11 @@
+     let adx = x1 - x0;
+     let err = dy.unsigned_abs() * (x - x0);
+     let off = err / adx;
+-    if dy < 0 { y0 - off as i32 } else { y0 + off as i32 }
++    if dy < 0 {
++        y0 - off as i32
++    } else {
++        y0 + off as i32
++    }
+ }
+ 
+ #[inline(always)]
+@@ -815,8 +878,7 @@
+         y += if err >= adx {
+             err -= adx;
+             sy
+-        }
+-        else {
++        } else {
+             base
+         };
+ 
+--- /dev/null
++++ b/src/full_resource.rs
+@@ -0,0 +1,1080 @@
++// Symphonia
++// This Source Code Form is subject to the Mozilla Public License, v. 2.0.
++//! Borrowed full setup plan and the actual original constructor ledger. Plans
++//! have private fields. Accounting never grants carrier/source permission.
++use crate::resource::{QuoteError, QuoteErrorKind, SetupBooks, SetupQuote};
++use std::{
++    alloc::Layout,
++    cell::RefCell,
++    sync::{
++        Arc,
++        atomic::{AtomicBool, AtomicU64, Ordering},
++    },
++};
++use symphonia_core::{
++    allocation::AllocationObserver,
++    errors::{Error, Result},
++};
++type QResult<T> = std::result::Result<T, QuoteError>;
++fn fail(kind: QuoteErrorKind, at: u64) -> QuoteError {
++    QuoteError {
++        kind,
++        at_bit: at,
++        required: 0,
++        allowed: None,
++    }
++}
++fn add(a: u64, b: u64) -> QResult<u64> {
++    a.checked_add(b)
++        .ok_or_else(|| fail(QuoteErrorKind::ArithmeticLimit, 0))
++}
++fn mul(a: u64, b: u64) -> QResult<u64> {
++    a.checked_mul(b)
++        .ok_or_else(|| fail(QuoteErrorKind::ArithmeticLimit, 0))
++}
++
++#[derive(Clone, Copy, Default, Debug)]
++struct FloorPlan {
++    kind: u8,
++    x: u8,
++}
++#[derive(Clone, Copy, Default, Debug)]
++struct MapPlan {
++    couples: u16,
++    submaps: u8,
++}
++#[derive(Clone, Copy, Default)]
++struct ResidueSyntax {
++    kind: u8,
++    begin: u32,
++    end: u32,
++    partition: u32,
++}
++#[derive(Clone, Copy, Default)]
++struct MappingSyntax {
++    submaps: u8,
++    mux: [u8; 8],
++    residue: [u8; 16],
++    blocks: u8,
++}
++#[derive(Clone, Copy, Debug)]
++struct TailPlan {
++    floors: u8,
++    floor: [FloorPlan; 64],
++    residues: u8,
++    classes: [u8; 64],
++    mappings: u8,
++    map: [MapPlan; 64],
++    modes: u8,
++    class_cap: [u64; 64],
++    type2_cap: [u64; 64],
++}
++impl Default for TailPlan {
++    fn default() -> Self {
++        Self {
++            floors: 0,
++            floor: [FloorPlan::default(); 64],
++            residues: 0,
++            classes: [0; 64],
++            mappings: 0,
++            map: [MapPlan::default(); 64],
++            modes: 0,
++            class_cap: [0; 64],
++            type2_cap: [0; 64],
++        }
++    }
++}
++struct Bits<'a> {
++    data: &'a [u8],
++    at: u64,
++    visits: u64,
++    cancel: &'a AtomicBool,
++}
++impl Bits<'_> {
++    fn get(&mut self, n: u32) -> QResult<u32> {
++        if self.cancel.load(Ordering::Acquire) {
++            return Err(fail(QuoteErrorKind::Canceled, self.at));
++        }
++        if n > 32 || add(self.at, u64::from(n))? > self.data.len() as u64 * 8 {
++            return Err(fail(QuoteErrorKind::InvalidExtent, self.at));
++        }
++        self.visits = add(self.visits, u64::from(n) + 1)?;
++        let mut value = 0;
++        for shift in 0..n {
++            let bit = self.at + u64::from(shift);
++            value |= u32::from((self.data[(bit / 8) as usize] >> (bit & 7)) & 1) << shift;
++        }
++        self.at += u64::from(n);
++        Ok(value)
++    }
++    fn index(&mut self, n: u32, count: u32) -> QResult<u32> {
++        let v = self.get(n)?;
++        if v >= count {
++            Err(fail(QuoteErrorKind::InvalidHeader, self.at))
++        } else {
++            Ok(v)
++        }
++    }
++}
++fn tail(
++    setup: &[u8],
++    book: SetupQuote,
++    channels: u8,
++    short: usize,
++    long: usize,
++    cancel: &AtomicBool,
++) -> QResult<(TailPlan, u64)> {
++    let mut r = Bits {
++        data: setup,
++        at: book.end_of_books_bit(),
++        visits: 0,
++        cancel,
++    };
++    let books = u32::from(book.books());
++    let mut p = TailPlan::default();
++    let transforms = r.get(6)? + 1;
++    for _ in 0..transforms {
++        if r.get(16)? != 0 {
++            return Err(fail(QuoteErrorKind::InvalidHeader, r.at));
++        }
++    }
++    p.floors = (r.get(6)? + 1) as u8;
++    for i in 0..usize::from(p.floors) {
++        match r.get(16)? {
++            0 => {
++                r.get(8)?;
++                r.get(16)?;
++                r.get(16)?;
++                r.get(6)?;
++                r.get(8)?;
++                let n = r.get(4)? + 1;
++                for _ in 0..n {
++                    r.index(8, books)?;
++                }
++                p.floor[i] = FloorPlan { kind: 0, x: 0 };
++            }
++            1 => {
++                let n = r.get(5)? as usize;
++                let mut partitions = [0usize; 32];
++                let mut dimensions = [0usize; 16];
++                let mut high = 0;
++                for slot in &mut partitions[..n] {
++                    *slot = r.get(4)? as usize;
++                    high = high.max(*slot);
++                }
++                if n > 0 {
++                    for dim in &mut dimensions[..=high] {
++                        *dim = r.get(3)? as usize + 1;
++                        let sub = r.get(2)?;
++                        if sub != 0 {
++                            r.index(8, books)?;
++                        }
++                        for _ in 0..1u32 << sub {
++                            let b = r.get(8)?;
++                            if b > books {
++                                return Err(fail(QuoteErrorKind::InvalidHeader, r.at));
++                            }
++                        }
++                    }
++                }
++                r.get(2)?;
++                let range = r.get(4)?;
++                let mut xs = [0u32; 65];
++                xs[1] = 1u32 << range;
++                let mut count = 2;
++                for class in &partitions[..n] {
++                    for _ in 0..dimensions[*class] {
++                        if count == 65 {
++                            return Err(fail(QuoteErrorKind::InvalidHeader, r.at));
++                        }
++                        let x = r.get(range)?;
++                        r.visits = add(r.visits, count as u64)?;
++                        if xs[..count].contains(&x) {
++                            return Err(fail(QuoteErrorKind::InvalidHeader, r.at));
++                        }
++                        xs[count] = x;
++                        count += 1;
++                    }
++                }
++                p.floor[i] = FloorPlan {
++                    kind: 1,
++                    x: count as u8,
++                };
++            }
++            _ => return Err(fail(QuoteErrorKind::InvalidHeader, r.at)),
++        }
++    }
++    p.residues = (r.get(6)? + 1) as u8;
++    let mut residues = [ResidueSyntax::default(); 64];
++    for i in 0..usize::from(p.residues) {
++        let kind = r.get(16)?;
++        if kind > 2 {
++            return Err(fail(QuoteErrorKind::InvalidHeader, r.at));
++        }
++        let begin = r.get(24)?;
++        let end = r.get(24)?;
++        if end < begin {
++            return Err(fail(QuoteErrorKind::InvalidHeader, r.at));
++        }
++        let partition = r.get(24)? + 1;
++        let classes = (r.get(6)? + 1) as usize;
++        r.index(8, books)?;
++        let mut cascades = [0u8; 64];
++        for c in &mut cascades[..classes] {
++            let low = r.get(3)?;
++            let high = if r.get(1)? != 0 { r.get(5)? } else { 0 };
++            *c = ((high << 3) | low) as u8;
++        }
++        for c in &cascades[..classes] {
++            for bit in 0..8 {
++                if c & (1 << bit) != 0 {
++                    r.index(8, books)?;
++                }
++            }
++        }
++        p.classes[i] = classes as u8;
++        residues[i] = ResidueSyntax {
++            kind: kind as u8,
++            begin,
++            end,
++            partition,
++        };
++    }
++    p.mappings = (r.get(6)? + 1) as u8;
++    let mut maps = [MappingSyntax::default(); 64];
++    for (i, map) in maps[..usize::from(p.mappings)].iter_mut().enumerate() {
++        if r.get(16)? != 0 {
++            return Err(fail(QuoteErrorKind::InvalidHeader, r.at));
++        }
++        let sub = if r.get(1)? != 0 { r.get(4)? + 1 } else { 1 };
++        let couples = if r.get(1)? != 0 { r.get(8)? + 1 } else { 0 };
++        let width = 32 - u32::from(channels - 1).leading_zeros();
++        for _ in 0..couples {
++            let a = r.index(width, u32::from(channels))?;
++            let b = r.index(width, u32::from(channels))?;
++            if a == b {
++                return Err(fail(QuoteErrorKind::InvalidHeader, r.at));
++            }
++        }
++        if r.get(2)? != 0 {
++            return Err(fail(QuoteErrorKind::InvalidHeader, r.at));
++        }
++        let mut m = MappingSyntax {
++            submaps: sub as u8,
++            ..Default::default()
++        };
++        if sub > 1 {
++            for v in &mut m.mux[..usize::from(channels)] {
++                *v = r.index(4, sub)? as u8;
++            }
++        }
++        for v in &mut m.residue[..sub as usize] {
++            r.get(8)?;
++            r.index(8, u32::from(p.floors))?;
++            *v = r.index(8, u32::from(p.residues))? as u8;
++        }
++        p.map[i] = MapPlan {
++            couples: couples as u16,
++            submaps: sub as u8,
++        };
++        *map = m;
++    }
++    p.modes = (r.get(6)? + 1) as u8;
++    for _ in 0..p.modes {
++        let block = r.get(1)?;
++        if r.get(16)? != 0 || r.get(16)? != 0 {
++            return Err(fail(QuoteErrorKind::InvalidHeader, r.at));
++        }
++        let map = r.index(8, u32::from(p.mappings))? as usize;
++        maps[map].blocks |= 1 << block;
++    }
++    if r.get(1)? != 1 {
++        return Err(fail(QuoteErrorKind::InvalidHeader, r.at));
++    }
++    // Participating channels are counted before packet do_not_decode exits.
++    for m in &maps[..usize::from(p.mappings)] {
++        for (bit, block) in [(1, short), (2, long)] {
++            if m.blocks & bit == 0 {
++                continue;
++            }
++            for sub in 0..m.submaps {
++                let participating = m.mux[..usize::from(channels)]
++                    .iter()
++                    .filter(|v| **v == sub)
++                    .count();
++                let index = usize::from(m.residue[usize::from(sub)]);
++                let syntax = residues[index];
++                let full = if syntax.kind == 2 {
++                    block / 2 * participating
++                } else {
++                    block / 2
++                };
++                let len = (syntax.end as usize).min(full) - (syntax.begin as usize).min(full);
++                let parts = len / syntax.partition as usize;
++                let classes = if syntax.kind == 2 {
++                    parts
++                } else {
++                    parts * participating
++                };
++                p.class_cap[index] = p.class_cap[index].max(classes as u64);
++                if syntax.kind == 2 {
++                    p.type2_cap[index] = p.type2_cap[index].max(full as u64);
++                }
++                r.visits = add(r.visits, u64::from(channels) + 1)?;
++            }
++        }
++    }
++    Ok((p, r.visits))
++}
++
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub(crate) enum Phase {
++    Books,
++    Floors,
++    Residues,
++    Mappings,
++    Modes,
++    Windows,
++    Channels,
++    ShortImdct,
++    LongImdct,
++    Params,
++    Output,
++    Box,
++    Decode,
++}
++const PHASES: [Phase; 12] = [
++    Phase::Books,
++    Phase::Floors,
++    Phase::Residues,
++    Phase::Mappings,
++    Phase::Modes,
++    Phase::Windows,
++    Phase::Channels,
++    Phase::ShortImdct,
++    Phase::LongImdct,
++    Phase::Params,
++    Phase::Output,
++    Phase::Box,
++];
++#[derive(Clone, Copy, Debug)]
++pub struct FullQuote {
++    book: SetupQuote,
++    tail: TailPlan,
++    short: usize,
++    long: usize,
++    channels: usize,
++    header: usize,
++    retained: u64,
++    constructor_peak: u64,
++    owner_peak: u64,
++    retained_bound: u64,
++    prepare_work: u64,
++    constructor_work: u64,
++    process_mask: u32,
++    process_cold: u64,
++}
++impl FullQuote {
++    pub fn retained_constructor_bytes(self) -> u64 {
++        self.retained
++    }
++    pub fn retained_owner_bound_bytes(self) -> u64 {
++        self.retained_bound
++    }
++    pub fn constructor_peak_bytes(self) -> u64 {
++        self.constructor_peak
++    }
++    pub fn owner_peak_bytes(self) -> u64 {
++        self.owner_peak
++    }
++    pub fn preflight_work_visits(self) -> u64 {
++        self.prepare_work
++    }
++    pub fn constructor_work_bound(self) -> u64 {
++        self.constructor_work
++    }
++    pub fn process_fft_mask(self) -> u32 {
++        self.process_mask
++    }
++    pub fn process_cold_bytes(self) -> u64 {
++        self.process_cold
++    }
++    pub fn requested_budget_bytes(self) -> QResult<u64> {
++        // Newly initialized process tables survive construction and every
++        // later residue growth. They are additive to the whole owner peak,
++        // rather than only to the initial retained constructor state.
++        add(self.owner_peak, self.process_cold)
++    }
++    pub fn complete_codec_constructor(self) -> bool {
++        true
++    }
++    pub fn books(self) -> SetupQuote {
++        self.book
++    }
++    pub fn setup_bytes(self) -> usize {
++        self.book.encoded_setup_bytes() as usize
++    }
++    /// Read-only ordered allocator facts. Phase0 is the separately exposed
++    /// book ledger; phases1..11 cover every remaining constructor request.
++    pub fn constructor_phase_name(phase: usize) -> Option<&'static str> {
++        [
++            "books",
++            "floors",
++            "residues",
++            "mappings",
++            "modes",
++            "windows",
++            "channels",
++            "short-imdct",
++            "long-imdct",
++            "parameters",
++            "output",
++            "box",
++        ]
++        .get(phase)
++        .copied()
++    }
++    pub fn constructor_allocation(self, phase: usize, index: usize) -> Option<(usize, usize)> {
++        let phase = *PHASES.get(phase)?;
++        self.expected(phase, index).map(|l| (l.size(), l.align()))
++    }
++    fn expected(self, phase: Phase, index: usize) -> Option<Layout> {
++        let mut at = 0usize;
++        let mut found = None;
++        let mut emit = |l: Layout| {
++            if l.size() != 0 {
++                if at == index {
++                    found = Some(l);
++                }
++                at += 1;
++            }
++        };
++        let array = |n: usize, size: usize, align: usize| {
++            Layout::from_size_align(n.checked_mul(size).expect("prevalidated layout"), align)
++                .expect("type layout")
++        };
++        match phase {
++            Phase::Floors => {
++                emit(
++                    Layout::array::<crate::floor::FloorNode>(usize::from(self.tail.floors))
++                        .expect("private plan bounds: counts<=256, blocks<=8192, channels<=8"),
++                );
++                for p in &self.tail.floor[..usize::from(self.tail.floors)] {
++                    if p.kind == 0 {
++                        emit(array(self.short / 2, 4, 4));
++                        emit(array(self.long / 2, 4, 4));
++                        emit(Layout::new::<crate::floor::Floor0>());
++                    } else {
++                        let n = usize::from(p.x);
++                        emit(array(n, 4, 4));
++                        emit(
++                            Layout::array::<(usize, usize)>(n).expect(
++                                "private plan bounds: counts<=256, blocks<=8192, channels<=8",
++                            ),
++                        );
++                        emit(array(n, 1, 1));
++                        emit(array(n, 4, 4));
++                        emit(array(n, 4, 4));
++                        emit(array(n, 1, 1));
++                        emit(Layout::new::<crate::floor::Floor1>());
++                    }
++                }
++            }
++            Phase::Residues => {
++                emit(
++                    Layout::array::<crate::residue::Residue>(usize::from(self.tail.residues))
++                        .expect("private plan bounds: counts<=256, blocks<=8192, channels<=8"),
++                );
++                for n in &self.tail.classes[..usize::from(self.tail.residues)] {
++                    emit(crate::residue::class_layout(usize::from(*n)));
++                }
++            }
++            Phase::Mappings => {
++                emit(
++                    Layout::array::<crate::Mapping>(usize::from(self.tail.mappings))
++                        .expect("private plan bounds: counts<=256, blocks<=8192, channels<=8"),
++                );
++                for m in &self.tail.map[..usize::from(self.tail.mappings)] {
++                    emit(
++                        Layout::array::<crate::ChannelCouple>(usize::from(m.couples))
++                            .expect("private plan bounds: counts<=256, blocks<=8192, channels<=8"),
++                    );
++                    emit(array(self.channels, 1, 1));
++                    emit(
++                        Layout::array::<crate::SubMap>(usize::from(m.submaps))
++                            .expect("private plan bounds: counts<=256, blocks<=8192, channels<=8"),
++                    );
++                }
++            }
++            Phase::Modes => emit(
++                Layout::array::<crate::Mode>(usize::from(self.tail.modes))
++                    .expect("private plan bounds: counts<=256, blocks<=8192, channels<=8"),
++            ),
++            Phase::Windows => {
++                emit(array(self.short / 2, 4, 4));
++                emit(array(self.long / 2, 4, 4));
++            }
++            Phase::Channels => {
++                emit(
++                    Layout::array::<crate::dsp::DspChannel>(self.channels)
++                        .expect("private plan bounds: counts<=256, blocks<=8192, channels<=8"),
++                );
++                for _ in 0..self.channels {
++                    for n in [self.long / 2, self.long / 2, self.long, self.long / 2] {
++                        emit(array(n, 4, 4));
++                    }
++                }
++            }
++            Phase::ShortImdct | Phase::LongImdct => {
++                let n = if phase == Phase::ShortImdct {
++                    self.short
++                } else {
++                    self.long
++                };
++                emit(array(n / 4, 8, 4));
++                emit(array(n / 4, 8, 4));
++                emit(array(n / 4, 2, 2));
++            }
++            Phase::Params => emit(array(self.header, 1, 1)),
++            Phase::Output => {
++                if self.channels > 3 {
++                    emit(
++                        Layout::array::<Vec<f32>>(self.channels)
++                            .expect("private plan bounds: counts<=256, blocks<=8192, channels<=8"),
++                    );
++                }
++                for _ in 0..self.channels {
++                    emit(array(self.long, 4, 4));
++                }
++            }
++            Phase::Box => emit(Layout::new::<crate::VorbisDecoder>()),
++            Phase::Books | Phase::Decode => {}
++        }
++        found
++    }
++}
++
++/// Cannot be made from public counts: owns only borrows of the original params
++/// and exact setup bytes that were just validated without any input-sized heap.
++pub struct Prepared<'a> {
++    pub(crate) params: &'a symphonia_core::codecs::audio::AudioCodecParameters,
++    pub(crate) ident: crate::IdentHeader,
++    pub(crate) setup: &'a [u8],
++    quote: FullQuote,
++}
++impl Prepared<'_> {
++    pub fn quote(&self) -> FullQuote {
++        self.quote
++    }
++}
++pub fn prepare<'a>(
++    params: &'a symphonia_core::codecs::audio::AudioCodecParameters,
++    cancel: &AtomicBool,
++) -> QResult<Prepared<'a>> {
++    use symphonia_core::io::BufReader;
++    if params.codec != symphonia_core::codecs::audio::well_known::CODEC_ID_VORBIS {
++        return Err(fail(QuoteErrorKind::InvalidHeader, 0));
++    }
++    let extra = params
++        .extra_data
++        .as_deref()
++        .ok_or_else(|| fail(QuoteErrorKind::InvalidHeader, 0))?;
++    if cancel.load(Ordering::Acquire) {
++        return Err(fail(QuoteErrorKind::Canceled, 0));
++    }
++    let (ident, setup) = if extra.first() == Some(&crate::XIPH_LACED_LEADING_HEADER) {
++        let (i, s) = crate::unpack_xiph_laced_extradata(extra)
++            .map_err(|_| fail(QuoteErrorKind::InvalidHeader, 0))?;
++        (
++            crate::read_ident_header(&mut BufReader::new(i))
++                .map_err(|_| fail(QuoteErrorKind::InvalidHeader, 0))?,
++            s,
++        )
++    } else {
++        let mut r = BufReader::new(extra);
++        let i =
++            crate::read_ident_header(&mut r).map_err(|_| fail(QuoteErrorKind::InvalidHeader, 0))?;
++        (i, r.read_buf_bytes_available_ref())
++    };
++    if !(1..=8).contains(&ident.n_channels) {
++        return Err(fail(QuoteErrorKind::InvalidHeader, 0));
++    }
++    if matches!(
++        params.channels,
++        Some(symphonia_core::audio::Channels::Custom(_))
++    ) {
++        return Err(fail(QuoteErrorKind::InvalidHeader, 0));
++    }
++    let book = SetupBooks::quote(setup, || cancel.load(Ordering::Acquire))?;
++    let short = 1usize << ident.bs0_exp;
++    let long = 1usize << ident.bs1_exp;
++    let (plan, visits) = tail(setup, book, ident.n_channels, short, long, cancel)?;
++    let mut mask = 0;
++    let mut size = 64;
++    while size <= long / 4 {
++        mask |= 1 << size.trailing_zeros();
++        size *= 2;
++    }
++    let initialized = symphonia_core::dsp::fft::initialized_fft_tables();
++    let mut q = FullQuote {
++        book,
++        tail: plan,
++        short,
++        long,
++        channels: usize::from(ident.n_channels),
++        header: extra.len(),
++        retained: book.retained_backing_bytes(),
++        constructor_peak: book.peak_backing_bytes(),
++        owner_peak: 0,
++        retained_bound: 0,
++        prepare_work: add(mul(book.parse_work().total_visits()?, 1)?, visits)?,
++        constructor_work: 0,
++        process_mask: mask,
++        process_cold: symphonia_core::dsp::fft::fft_table_bytes(mask & !initialized),
++    };
++    let mut requests = 0;
++    for phase in PHASES.into_iter().skip(1) {
++        let mut index = 0;
++        while let Some(l) = q.expected(phase, index) {
++            q.retained = add(q.retained, l.size() as u64)?;
++            index += 1;
++            requests += 1;
++        }
++        q.constructor_peak = q.constructor_peak.max(q.retained);
++    }
++    let mut scratch = 0;
++    let mut largest = 0;
++    for i in 0..usize::from(plan.residues) {
++        let a = plan.class_cap[i];
++        let b = mul(plan.type2_cap[i], 4)?;
++        scratch = add(scratch, add(a, b)?)?;
++        largest = largest.max(a.max(b));
++    }
++    q.retained_bound = add(q.retained, scratch)?;
++    q.owner_peak = q.constructor_peak.max(add(q.retained_bound, largest)?);
++    // Actual instrumented visits plus finite source-derived bounds for bit
++    // rereads, X neighbor/sort visits, initializations and transform tables.
++    q.constructor_work = add(
++        book.construction_work_upper(),
++        add(
++            mul(book.parse_work().total_visits()?, 4)?,
++            add(
++                mul(visits, 2)?,
++                add(
++                    mul(requests, 512)?,
++                    add(
++                        mul((short + long) as u64, 8)?,
++                        mul((long * q.channels) as u64, 8)?,
++                    )?,
++                )?,
++            )?,
++        )?,
++    )?;
++    // The encoded parameter clone is a distinct original backing. In the
++    // accepted Xiph-laced form it may also contain a comment header, so charge
++    // its actual extent separately from setup parsing visits.
++    q.constructor_work = add(q.constructor_work, extra.len() as u64)?;
++    Ok(Prepared {
++        params,
++        ident,
++        setup,
++        quote: q,
++    })
++}
++
++#[derive(Clone, Copy, Debug)]
++pub enum Budget {
++    DynamicExistingFences,
++    RequestedBytes(u64),
++}
++#[derive(Clone, Copy, Debug)]
++pub struct Receipt {
++    pub quote: FullQuote,
++    pub actual_constructor_peak: u64,
++    pub actual_constructor_retained: u64,
++    pub constructor_requests: u64,
++    pub constructor_work: u64,
++    pub process_new_bytes: u64,
++    pub owner_id: u64,
++}
++#[derive(Clone)]
++pub(crate) struct Runtime {
++    pub quote: FullQuote,
++    pub live: u64,
++    pub peak: u64,
++    pub requests: u64,
++    pub work: u64,
++    pub process_new: u64,
++    pub owner_id: u64,
++    pub cancel: Arc<AtomicBool>,
++}
++impl Runtime {
++    pub(crate) fn receipt(&self) -> Receipt {
++        Receipt {
++            quote: self.quote,
++            actual_constructor_peak: self.peak,
++            actual_constructor_retained: self.live,
++            constructor_requests: self.requests,
++            constructor_work: self.work,
++            process_new_bytes: self.process_new,
++            owner_id: self.owner_id,
++        }
++    }
++    pub(crate) fn packet_work_bound(&self, bytes: usize) -> QResult<u64> {
++        let bit_visits = mul(bytes as u64, 128)?;
++        let transform_and_floor = mul((self.quote.long * self.quote.channels) as u64, 128)?;
++        add(self.work, add(bit_visits, add(transform_and_floor, 1024)?)?)
++    }
++}
++struct Active {
++    runtime: Runtime,
++    phase: Phase,
++    index: usize,
++    work_limit: u64,
++    growth: Option<Layout>,
++}
++thread_local! {static ACTIVE:RefCell<Option<Active>>=const{RefCell::new(None)};static LAST:RefCell<Option<(u64,QuoteError)>>=const{RefCell::new(None)};}
++static NEXT: AtomicU64 = AtomicU64::new(1);
++pub fn take_failure(owner_id: u64) -> Option<QuoteError> {
++    LAST.with(|s| {
++        let mut s = s.borrow_mut();
++        if s.as_ref().is_some_and(|v| v.0 == owner_id) {
++            s.take().map(|v| v.1)
++        } else {
++            None
++        }
++    })
++}
++pub(crate) fn current_failure() -> Option<QuoteError> {
++    let id = ACTIVE.with(|s| s.borrow().as_ref().map(|a| a.runtime.owner_id));
++    LAST.with(|s| s.borrow().as_ref().filter(|v| Some(v.0) == id).map(|v| v.1))
++}
++pub(crate) fn bridge_quote_error(q: QuoteError) -> Error {
++    ACTIVE.with(|s| match s.borrow().as_ref() {
++        Some(a) => record_error(a, q),
++        None => Error::LimitError("vorbis construction resource"),
++    })
++}
++pub(crate) fn allocation_failure(l: Layout) -> Error {
++    bridge_quote_error(QuoteError {
++        kind: QuoteErrorKind::AllocationFailure,
++        at_bit: 0,
++        required: l.size() as u64,
++        allowed: None,
++    })
++}
++pub(crate) fn source_work(n: u64) -> QResult<()> {
++    work(n).map_err(|_| {
++        current_failure().unwrap_or_else(|| fail(QuoteErrorKind::ConstructionMismatch, 0))
++    })
++}
++pub(crate) fn source_request(l: Layout) -> QResult<()> {
++    request(l).map_err(|_| {
++        current_failure().unwrap_or_else(|| fail(QuoteErrorKind::ConstructionMismatch, 0))
++    })
++}
++pub(crate) fn source_release(n: u64) -> QResult<()> {
++    release(n).map_err(|_| {
++        current_failure().unwrap_or_else(|| fail(QuoteErrorKind::ConstructionMismatch, 0))
++    })
++}
++pub(crate) fn source_book_done(n: u64) -> QResult<()> {
++    after_book_drop(n).map_err(|_| {
++        current_failure().unwrap_or_else(|| fail(QuoteErrorKind::ConstructionMismatch, 0))
++    })
++}
++fn record_error(a: &Active, e: QuoteError) -> Error {
++    LAST.with(|s| *s.borrow_mut() = Some((a.runtime.owner_id, e)));
++    match e.kind {
++        QuoteErrorKind::InvalidHeader
++        | QuoteErrorKind::InvalidExtent
++        | QuoteErrorKind::InvalidLookup
++        | QuoteErrorKind::InvalidTree
++        | QuoteErrorKind::InvalidOrderedRun => Error::DecodeError("vorbis admitted grammar"),
++        _ => Error::LimitError("vorbis admitted resource/cancellation"),
++    }
++}
++fn checked<T>(f: impl FnOnce(&mut Active) -> QResult<T>) -> Result<Option<T>> {
++    ACTIVE.with(|s| {
++        let mut state = s.borrow_mut();
++        let Some(a) = state.as_mut() else {
++            return Ok(None);
++        };
++        if a.runtime.cancel.load(Ordering::Acquire) {
++            return Err(record_error(a, fail(QuoteErrorKind::Canceled, 0)));
++        }
++        f(a).map(Some).map_err(|e| record_error(a, e))
++    })
++}
++pub(crate) struct Scope;
++impl Scope {
++    pub(crate) fn constructor(
++        p: &Prepared<'_>,
++        cancel: Arc<AtomicBool>,
++        budget: Budget,
++    ) -> QResult<Self> {
++        let q = p.quote;
++        let required = q.requested_budget_bytes()?;
++        if let Budget::RequestedBytes(allowed) = budget {
++            if required > allowed {
++                return Err(QuoteError {
++                    kind: QuoteErrorKind::RequestedByteLimit,
++                    at_bit: 0,
++                    required,
++                    allowed: Some(allowed),
++                });
++            }
++        }
++        // Keep the pinned crate's Rust1.85 source compatibility. The equivalent
++        // try_update name was introduced only in Rust1.95.
++        #[allow(deprecated)]
++        let id = NEXT
++            .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_add(1))
++            .map_err(|_| fail(QuoteErrorKind::ArithmeticLimit, 0))?;
++        let runtime = Runtime {
++            quote: q,
++            live: 0,
++            peak: 0,
++            requests: 0,
++            work: 0,
++            process_new: 0,
++            owner_id: id,
++            cancel,
++        };
++        Self::enter(runtime, Phase::Books, q.constructor_work)
++    }
++    pub(crate) fn packet(runtime: Runtime, limit: u64) -> QResult<Self> {
++        Self::enter(runtime, Phase::Decode, limit)
++    }
++    fn enter(runtime: Runtime, phase: Phase, work_limit: u64) -> QResult<Self> {
++        ACTIVE.with(|s| {
++            let mut state = s.borrow_mut();
++            if state.is_some() {
++                return Err(fail(QuoteErrorKind::ConstructionMismatch, 0));
++            }
++            *state = Some(Active {
++                runtime,
++                phase,
++                index: 0,
++                work_limit,
++                growth: None,
++            });
++            Ok(Self)
++        })
++    }
++    pub(crate) fn finish(self) -> Runtime {
++        let r = ACTIVE.with(|s| {
++            s.borrow_mut()
++                .take()
++                .expect("original resource scope")
++                .runtime
++        });
++        std::mem::forget(self);
++        r
++    }
++}
++impl Drop for Scope {
++    fn drop(&mut self) {
++        ACTIVE.with(|s| {
++            s.borrow_mut().take();
++        });
++    }
++}
++pub(crate) fn phase(phase: Phase) -> Result<()> {
++    checked(|a| {
++        if !matches!(a.phase, Phase::Books | Phase::Decode)
++            && a.runtime.quote.expected(a.phase, a.index).is_some()
++        {
++            return Err(fail(QuoteErrorKind::ConstructionMismatch, 0));
++        }
++        a.phase = phase;
++        a.index = 0;
++        Ok(())
++    })?;
++    Ok(())
++}
++pub(crate) fn complete_constructor() -> Result<()> {
++    checked(|a| {
++        if a.phase != Phase::Box
++            || a.runtime.quote.expected(a.phase, a.index).is_some()
++            || a.runtime.live != a.runtime.quote.retained
++        {
++            return Err(fail(QuoteErrorKind::ConstructionMismatch, 0));
++        }
++        Ok(())
++    })?;
++    Ok(())
++}
++pub(crate) fn request(layout: Layout) -> Result<()> {
++    if layout.size() == 0 {
++        return Ok(());
++    }
++    checked(|a| {
++        if a.phase == Phase::Decode {
++            if a.growth.take() != Some(layout) {
++                return Err(fail(QuoteErrorKind::ConstructionMismatch, 0));
++            }
++        } else if a.phase != Phase::Books {
++            if a.runtime.quote.expected(a.phase, a.index) != Some(layout) {
++                return Err(fail(QuoteErrorKind::ConstructionMismatch, 0));
++            }
++            a.index += 1;
++        }
++        let next = add(a.runtime.live, layout.size() as u64)?;
++        let allowed = if a.phase == Phase::Books {
++            a.runtime.quote.book.peak_backing_bytes()
++        } else if a.phase == Phase::Decode {
++            a.runtime.quote.owner_peak
++        } else {
++            a.runtime.quote.constructor_peak
++        };
++        if next > allowed {
++            return Err(QuoteError {
++                kind: QuoteErrorKind::RequestedByteLimit,
++                at_bit: 0,
++                required: next,
++                allowed: Some(allowed),
++            });
++        }
++        a.runtime.live = next;
++        a.runtime.peak = a.runtime.peak.max(next);
++        a.runtime.requests = add(a.runtime.requests, 1)?;
++        Ok(())
++    })?;
++    Ok(())
++}
++pub(crate) fn release(bytes: u64) -> Result<()> {
++    checked(|a| {
++        a.runtime.live = a
++            .runtime
++            .live
++            .checked_sub(bytes)
++            .ok_or_else(|| fail(QuoteErrorKind::ConstructionMismatch, 0))?;
++        Ok(())
++    })?;
++    Ok(())
++}
++pub(crate) fn live() -> u64 {
++    ACTIVE.with(|s| s.borrow().as_ref().map_or(0, |a| a.runtime.live))
++}
++pub(crate) fn after_book_drop(target: u64) -> Result<()> {
++    checked(|a| {
++        if target > a.runtime.live {
++            return Err(fail(QuoteErrorKind::ConstructionMismatch, 0));
++        }
++        a.runtime.live = target;
++        Ok(())
++    })?;
++    Ok(())
++}
++pub(crate) fn work(visits: u64) -> Result<()> {
++    checked(|a| {
++        let n = add(a.runtime.work, visits)?;
++        if n > a.work_limit {
++            return Err(QuoteError {
++                kind: QuoteErrorKind::WorkLimit,
++                at_bit: 0,
++                required: n,
++                allowed: Some(a.work_limit),
++            });
++        }
++        a.runtime.work = n;
++        Ok(())
++    })?;
++    Ok(())
++}
++pub(crate) fn vector<T>(n: usize) -> Result<Vec<T>> {
++    symphonia_core::allocation::vector(n, &mut Current)
++}
++pub(crate) fn filled<T: Copy>(n: usize, v: T) -> Result<Vec<T>> {
++    symphonia_core::allocation::filled(n, v, &mut Current)
++}
++pub(crate) fn held<T>(v: T) -> Result<Vec<T>> {
++    let mut out = vector(1)?;
++    out.push(v);
++    Ok(out)
++}
++pub(crate) struct Current;
++impl AllocationObserver for Current {
++    fn request(&mut self, l: Layout) -> Result<()> {
++        request(l)
++    }
++    fn work(&mut self, n: u64) -> Result<()> {
++        work(n)
++    }
++    fn allocation_failure(&mut self, l: Layout) -> Error {
++        allocation_failure(l)
++    }
++}
++pub(crate) struct Process;
++impl AllocationObserver for Process {
++    fn request(&mut self, l: Layout) -> Result<()> {
++        checked(|a| {
++            let n = add(a.runtime.process_new, l.size() as u64)?;
++            if n > a.runtime.quote.process_cold {
++                return Err(fail(QuoteErrorKind::ConstructionMismatch, 0));
++            }
++            a.runtime.process_new = n;
++            Ok(())
++        })?;
++        Ok(())
++    }
++    fn work(&mut self, n: u64) -> Result<()> {
++        work(n)
++    }
++    fn allocation_failure(&mut self, l: Layout) -> Error {
++        allocation_failure(l)
++    }
++}
++pub(crate) fn grow<T: Copy>(
++    v: &mut Vec<T>,
++    len: usize,
++    value: T,
++    index: usize,
++    type2: bool,
++) -> Result<()> {
++    checked(|a| {
++        if index >= usize::from(a.runtime.quote.tail.residues) {
++            return Err(fail(QuoteErrorKind::ConstructionMismatch, 0));
++        }
++        let cap = if type2 {
++            a.runtime.quote.tail.type2_cap[index]
++        } else {
++            a.runtime.quote.tail.class_cap[index]
++        };
++        if len as u64 > cap {
++            return Err(fail(QuoteErrorKind::ConstructionMismatch, 0));
++        }
++        Ok(())
++    })?;
++    if len > v.capacity() {
++        let old = Layout::array::<T>(v.capacity())
++            .map_err(|_| Error::LimitError("residue old extent"))?;
++        let new = Layout::array::<T>(len).map_err(|_| Error::LimitError("residue extent"))?;
++        checked(|a| {
++            a.growth = Some(new);
++            Ok(())
++        })?;
++        request(new)?;
++        v.try_reserve_exact(len - v.len())
++            .map_err(|_| allocation_failure(new))?;
++        if v.capacity() != len {
++            return Err(Error::LimitError("residue capacity"));
++        }
++        release(old.size() as u64)?;
++    }
++    while v.len() < len {
++        let end = (v.len() + 256).min(len);
++        work((end - v.len()) as u64)?;
++        v.resize(end, value);
++    }
++    Ok(())
++}
++/// Per participating thread; static/TLS controls, not allocator bookkeeping,
++/// caller stack or a process-global owner-count assumption.
++pub fn thread_control_bytes() -> (usize, usize) {
++    (
++        std::mem::size_of::<RefCell<Option<Active>>>(),
++        std::mem::size_of::<RefCell<Option<(u64, QuoteError)>>>(),
++    )
++}
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -38,7 +38,9 @@
+ mod common;
+ mod dsp;
+ mod floor;
++pub mod full_resource;
+ mod residue;
++pub mod resource;
+ mod window;
+ 
+ use codebook::VorbisCodebook;
+@@ -59,7 +61,7 @@
+     /// Codebooks (max. 256).
+     codebooks: Vec<VorbisCodebook>,
+     /// Floors (max. 64).
+-    floors: Vec<Box<dyn Floor>>,
++    floors: Vec<FloorNode>,
+     /// Residues (max. 64).
+     residues: Vec<Residue>,
+     /// Modes (max. 64).
+@@ -70,6 +72,7 @@
+     dsp: Dsp,
+     /// Output buffer.
+     buf: AudioBuffer<f32>,
++    resource_owner: Option<full_resource::Runtime>,
+ }
+ 
+ fn read_extradata(buf: &[u8]) -> Result<(IdentHeader, Setup)> {
+@@ -79,8 +82,7 @@
+         let ident = read_ident_header(&mut BufReader::new(pkt_ident))?;
+         let setup = read_setup(&mut BufReader::new(pkt_setup), &ident)?;
+         Ok((ident, setup))
+-    }
+-    else {
++    } else {
+         let mut reader = BufReader::new(buf);
+         let ident = read_ident_header(&mut reader)?;
+         let setup = read_setup(&mut reader, &ident)?;
+@@ -89,6 +91,65 @@
+ }
+ 
+ impl VorbisDecoder {
++    /// Construct the same selected codec using a borrowed authenticated plan.
++    /// The allocator callback is supplied by the original Rust owner so the
++    /// selected upstream crate retains its forbid(unsafe_code) guarantee.
++    pub fn try_new_admitted(
++        prepared: full_resource::Prepared<'_>,
++        opts: &AudioDecoderOptions,
++        canceled: std::sync::Arc<std::sync::atomic::AtomicBool>,
++        budget: full_resource::Budget,
++        allocate: impl FnOnce(Self) -> Option<Box<Self>>,
++    ) -> std::result::Result<(Box<Self>, full_resource::Receipt), resource::ConstructionError> {
++        use full_resource::{Phase, Scope};
++        let quote = prepared.quote();
++        let scope = Scope::constructor(&prepared, canceled.clone(), budget)?;
++        let made = (|| -> Result<Box<Self>> {
++            let books = resource::construct_books(
++                prepared.setup,
++                resource::BookBudget::RequestedBytes(quote.books().peak_backing_bytes()),
++                || canceled.load(std::sync::atomic::Ordering::Acquire),
++            )
++            .map_err(full_resource::bridge_quote_error)?;
++            let end = books.quote().end_of_books_bit();
++            let (books, _) = books.into_parts();
++            let mut observer = full_resource::Current;
++            let mut bits =
++                symphonia_core::io::ObservedBitReaderRtl::new(&prepared.setup[7..], &mut observer);
++            bits.ignore_bits((end - 56) as u32)?;
++            let setup = read_setup_tail(&mut bits, &prepared.ident, books)?;
++            let decoder = Self::from_setup(prepared.params, opts, prepared.ident, setup)?;
++            full_resource::phase(Phase::Box)?;
++            full_resource::request(std::alloc::Layout::new::<Self>())?;
++            allocate(decoder)
++                .ok_or_else(|| full_resource::allocation_failure(std::alloc::Layout::new::<Self>()))
++        })();
++        match made {
++            Ok(mut decoder) => {
++                if let Err(error) = full_resource::complete_constructor() {
++                    let fault = full_resource::current_failure();
++                    drop(decoder);
++                    drop(scope);
++                    return Err(match fault {
++                        Some(q) => q.into(),
++                        None => error.into(),
++                    });
++                }
++                let owner = scope.finish();
++                let receipt = owner.receipt();
++                decoder.resource_owner = Some(owner);
++                Ok((decoder, receipt))
++            }
++            Err(error) => {
++                let fault = full_resource::current_failure();
++                drop(scope);
++                Err(match fault {
++                    Some(q) => q.into(),
++                    None => error.into(),
++                })
++            }
++        }
++    }
+     pub fn try_new(params: &AudioCodecParameters, opts: &AudioDecoderOptions) -> Result<Self> {
+         // This decoder only supports Vorbis.
+         if params.codec != CODEC_ID_VORBIS {
+@@ -103,35 +164,98 @@
+ 
+         // The extra data contains the identification and setup headers.
+         let (ident, setup) = read_extradata(extra_data)?;
+-
+-        // Initialize static DSP data.
+-        let windows = Windows::new(1 << ident.bs0_exp, 1 << ident.bs1_exp);
+-
+-        // Initialize dynamic DSP for each channel.
+-        let dsp_channels =
+-            (0..ident.n_channels).map(|_| DspChannel::new(ident.bs0_exp, ident.bs1_exp)).collect();
+-
+-        // Map the channels
++        Self::from_setup(params, opts, ident, setup)
++    }
++
++    /// Use the bounded, fallible book constructor for the same Vorbis decoder.
++    /// The returned receipt covers codebooks only, not surrounding codec/DSP
++    /// owners or carrier/source admission. No fallback factory is attempted.
++    pub fn try_new_with_codebook_budget(
++        params: &AudioCodecParameters,
++        opts: &AudioDecoderOptions,
++        budget: resource::BookBudget,
++        mut canceled: impl FnMut() -> bool,
++    ) -> std::result::Result<(Self, resource::BookConstructionReceipt), resource::ConstructionError>
++    {
++        if params.codec != CODEC_ID_VORBIS {
++            return Err(resource::ConstructionError::Backend(
++                symphonia_core::errors::Error::Unsupported("vorbis: invalid codec"),
++            ));
++        }
++        let extra = params
++            .extra_data
++            .as_deref()
++            .ok_or(resource::ConstructionError::Backend(
++                symphonia_core::errors::Error::Unsupported("vorbis: missing extra data"),
++            ))?;
++        let (ident, setup_bytes) = if extra.first() == Some(&XIPH_LACED_LEADING_HEADER) {
++            let (ident, setup) = unpack_xiph_laced_extradata(extra)?;
++            (read_ident_header(&mut BufReader::new(ident))?, setup)
++        } else {
++            let mut reader = BufReader::new(extra);
++            let ident = read_ident_header(&mut reader)?;
++            (ident, reader.read_buf_bytes_available_ref())
++        };
++        let books = resource::construct_books(setup_bytes, budget, &mut canceled)?;
++        if canceled() {
++            return Err(resource::ConstructionError::canceled());
++        }
++        let end = books.quote().end_of_books_bit();
++        let (books, receipt) = books.into_parts();
++        let mut bs = BitReaderRtl::new(&setup_bytes[7..]);
++        bs.ignore_bits((end - 56) as u32)?;
++        let setup = read_setup_tail(&mut bs, &ident, books)?;
++        if canceled() {
++            return Err(resource::ConstructionError::canceled());
++        }
++        let decoder = Self::from_setup(params, opts, ident, setup)?;
++        if canceled() {
++            return Err(resource::ConstructionError::canceled());
++        }
++        Ok((decoder, receipt))
++    }
++
++    fn from_setup(
++        params: &AudioCodecParameters,
++        opts: &AudioDecoderOptions,
++        ident: IdentHeader,
++        setup: Setup,
++    ) -> Result<Self> {
++        use full_resource::{Current, Phase, phase};
++        phase(Phase::Windows)?;
++        let windows = Windows::new(1 << ident.bs0_exp, 1 << ident.bs1_exp)?;
++        phase(Phase::Channels)?;
++        let mut dsp_channels = full_resource::vector(usize::from(ident.n_channels))?;
++        for _ in 0..ident.n_channels {
++            dsp_channels.push(DspChannel::new(ident.bs0_exp, ident.bs1_exp)?);
++        }
+         let channels = match vorbis_channels_to_channels(ident.n_channels) {
+-            Some(channels) => channels,
+-            _ => return unsupported_error("vorbis: unknown channel map (fix me)"),
++            Some(c) => c,
++            None => return unsupported_error("vorbis: unknown channel map"),
+         };
+-
+-        // Initialize the output buffer.
+         let spec = AudioSpec::new(ident.sample_rate, channels);
+-
+-        let imdct_short = Imdct::new((1 << ident.bs0_exp) >> 1);
+-        let imdct_long = Imdct::new((1 << ident.bs1_exp) >> 1);
+-
+-        // TODO: Should this be half the block size?
+-        let duration = 1 << ident.bs1_exp;
+-
+-        let dsp =
+-            Dsp { windows, channels: dsp_channels, imdct_short, imdct_long, prev_block_flag: None };
+-
++        phase(Phase::ShortImdct)?;
++        let imdct_short = Imdct::try_new_observed((1 << ident.bs0_exp) >> 1, &mut Current)?;
++        phase(Phase::LongImdct)?;
++        let imdct_long = Imdct::try_new_observed((1 << ident.bs1_exp) >> 1, &mut Current)?;
++        symphonia_core::dsp::fft::warm_fft_tables(
++            (1 << ident.bs1_exp) >> 2,
++            &mut full_resource::Process,
++        )?;
++        phase(Phase::Params)?;
++        let params = clone_parameters(params)?;
++        phase(Phase::Output)?;
++        let buf = AudioBuffer::try_new_observed(spec, 1 << ident.bs1_exp, &mut Current)?;
++        let dsp = Dsp {
++            windows,
++            channels: dsp_channels,
++            imdct_short,
++            imdct_long,
++            prev_block_flag: None,
++        };
+         Ok(VorbisDecoder {
+             opts: *opts,
+-            params: params.clone(),
++            params,
+             ident,
+             codebooks: setup.codebooks,
+             floors: setup.floors,
+@@ -139,7 +263,8 @@
+             modes: setup.modes,
+             mappings: setup.mappings,
+             dsp,
+-            buf: AudioBuffer::new(spec, duration),
++            buf,
++            resource_owner: None,
+         })
+     }
+ 
+@@ -171,8 +296,7 @@
+             let _next_window_flag = bs.read_bool()?;
+ 
+             (self.ident.bs1_exp, &mut self.dsp.imdct_long)
+-        }
+-        else {
++        } else {
+             // This packet (block) uses a short window.
+             (self.ident.bs0_exp, &mut self.dsp.imdct_short)
+         };
+@@ -200,8 +324,7 @@
+                 // data just read from the bitstream, synthesize the floor curve for this channel
+                 // now and save it for audio synthesis later.
+                 floor.synthesis(bs_exp, &mut ch.floor)?;
+-            }
+-            else {
++            } else {
+                 // If the channel is unused, zero the floor vector.
+                 ch.floor[..n2].fill(0.0);
+             }
+@@ -249,7 +372,7 @@
+ 
+         // Section 4.3.5 - Inverse Coupling
+ 
+-        for coupling in mapping.couplings.iter() {
++        for coupling in mapping.couplings.iter().rev() {
+             debug_assert!(coupling.magnitude_ch != coupling.angle_ch);
+ 
+             // Get mutable reference to each channel in the pair.
+@@ -257,19 +380,31 @@
+                 // Magnitude channel index < angle channel index.
+                 let (a, b) = self.dsp.channels.split_at_mut(coupling.angle_ch as usize);
+                 (&mut a[coupling.magnitude_ch as usize], &mut b[0])
+-            }
+-            else {
++            } else {
+                 // Angle channel index < magnitude channel index.
+-                let (a, b) = self.dsp.channels.split_at_mut(coupling.magnitude_ch as usize);
++                let (a, b) = self
++                    .dsp
++                    .channels
++                    .split_at_mut(coupling.magnitude_ch as usize);
+                 (&mut b[0], &mut a[coupling.angle_ch as usize])
+             };
+ 
+-            for (m, a) in magnitude_ch.residue[..n2].iter_mut().zip(&mut angle_ch.residue[..n2]) {
++            for (m, a) in magnitude_ch.residue[..n2]
++                .iter_mut()
++                .zip(&mut angle_ch.residue[..n2])
++            {
+                 let (new_m, new_a) = if *m > 0.0 {
+-                    if *a > 0.0 { (*m, *m - *a) } else { (*m + *a, *m) }
+-                }
+-                else {
+-                    if *a > 0.0 { (*m, *m + *a) } else { (*m - *a, *m) }
++                    if *a > 0.0 {
++                        (*m, *m - *a)
++                    } else {
++                        (*m + *a, *m)
++                    }
++                } else {
++                    if *a > 0.0 {
++                        (*m, *m + *a)
++                    } else {
++                        (*m - *a, *m)
++                    }
+                 };
+ 
+                 *m = new_m;
+@@ -286,7 +421,10 @@
+                 continue;
+             }
+ 
+-            for (f, r) in channel.floor[..n2].iter_mut().zip(&mut channel.residue[..n2]) {
++            for (f, r) in channel.floor[..n2]
++                .iter_mut()
++                .zip(&mut channel.residue[..n2])
++            {
+                 *f *= *r;
+             }
+         }
+@@ -299,8 +437,12 @@
+         // current block size.
+         let prev_block_flag = self.dsp.prev_block_flag.unwrap_or(mode.block_flag);
+ 
+-        let prev_block_n =
+-            1 << if prev_block_flag { self.ident.bs1_exp } else { self.ident.bs0_exp };
++        let prev_block_n = 1
++            << if prev_block_flag {
++                self.ident.bs1_exp
++            } else {
++                self.ident.bs0_exp
++            };
+ 
+         self.buf.render_uninit(Some((prev_block_n + n) / 4));
+ 
+@@ -311,7 +453,13 @@
+                 Some(p) => p,
+                 None => return decode_error("vorbis: missing audio plane"),
+             };
+-            channel.synth(mode.block_flag, prev_block_flag, &self.dsp.windows, imdct, plane);
++            channel.synth(
++                mode.block_flag,
++                prev_block_flag,
++                &self.dsp.windows,
++                imdct,
++                plane,
++            );
+         }
+ 
+         // Trim gaps.
+@@ -319,9 +467,11 @@
+             if self.dsp.prev_block_flag.is_none() {
+                 // The first packet after a decoder reset is silenced when trimming gaps.
+                 self.buf.clear();
+-            }
+-            else {
+-                self.buf.trim(packet.trim_start.get() as usize, packet.trim_end.get() as usize);
++            } else {
++                self.buf.trim(
++                    packet.trim_start.get() as usize,
++                    packet.trim_end.get() as usize,
++                );
+             }
+         }
+ 
+@@ -339,7 +489,10 @@
+ 
+     fn codec_info(&self) -> &CodecInfo {
+         // Only one codec is supported.
+-        &Self::supported_codecs().first().expect("at least one codec registered").info
++        &Self::supported_codecs()
++            .first()
++            .expect("at least one codec registered")
++            .info
+     }
+ 
+     fn codec_params(&self) -> &AudioCodecParameters {
+@@ -347,11 +500,22 @@
+     }
+ 
+     fn decode_ref(&mut self, packet: &PacketRef<'_>) -> Result<GenericAudioBufferRef<'_>> {
+-        if let Err(e) = self.decode_inner(packet) {
++        let result = if let Some(owner) = self.resource_owner.take() {
++            let bound = owner
++                .packet_work_bound(packet.data.len())
++                .map_err(full_resource::bridge_quote_error)?;
++            let scope = full_resource::Scope::packet(owner, bound)
++                .map_err(full_resource::bridge_quote_error)?;
++            let result = self.decode_inner(packet);
++            self.resource_owner = Some(scope.finish());
++            result
++        } else {
++            self.decode_inner(packet)
++        };
++        if let Err(e) = result {
+             self.buf.clear();
+             Err(e)
+-        }
+-        else {
++        } else {
+             Ok(self.buf.as_generic_audio_buffer_ref())
+         }
+     }
+@@ -476,12 +640,17 @@
+         return decode_error("vorbis: ident header framing flag unset");
+     }
+ 
+-    Ok(IdentHeader { n_channels, sample_rate, bs0_exp, bs1_exp })
++    Ok(IdentHeader {
++        n_channels,
++        sample_rate,
++        bs0_exp,
++        bs1_exp,
++    })
+ }
+ 
+ struct Setup {
+     codebooks: Vec<VorbisCodebook>,
+-    floors: Vec<Box<dyn Floor>>,
++    floors: Vec<FloorNode>,
+     residues: Vec<Residue>,
+     mappings: Vec<Mapping>,
+     modes: Vec<Mode>,
+@@ -509,21 +678,37 @@
+     // Read codebooks.
+     let codebooks = read_codebooks(&mut bs)?;
+ 
++    read_setup_tail(&mut bs, ident, codebooks)
++}
++
++fn read_setup_tail<B: ReadBitsRtl + FiniteBitStream>(
++    bs: &mut B,
++    ident: &IdentHeader,
++    codebooks: Vec<VorbisCodebook>,
++) -> Result<Setup> {
+     // Read time-domain transforms (placeholders in Vorbis 1).
+-    read_time_domain_transforms(&mut bs)?;
++    read_time_domain_transforms(bs)?;
+ 
+     // Read floors.
+-    let floors = read_floors(&mut bs, ident.bs0_exp, ident.bs1_exp, codebooks.len() as u8)?;
++    full_resource::phase(full_resource::Phase::Floors)?;
++    let floors = read_floors(bs, ident.bs0_exp, ident.bs1_exp, codebooks.len() as u16)?;
+ 
+     // Read residues.
+-    let residues = read_residues(&mut bs, codebooks.len() as u8)?;
++    full_resource::phase(full_resource::Phase::Residues)?;
++    let residues = read_residues(bs, codebooks.len() as u16)?;
+ 
+     // Read channel mappings.
+-    let mappings =
+-        read_mappings(&mut bs, ident.n_channels, floors.len() as u8, residues.len() as u8)?;
++    full_resource::phase(full_resource::Phase::Mappings)?;
++    let mappings = read_mappings(
++        bs,
++        ident.n_channels,
++        floors.len() as u8,
++        residues.len() as u8,
++    )?;
+ 
+     // Read modes.
+-    let modes = read_modes(&mut bs, mappings.len() as u8)?;
++    full_resource::phase(full_resource::Phase::Modes)?;
++    let modes = read_modes(bs, mappings.len() as u8)?;
+ 
+     // Framing flag must be set.
+     if !bs.read_bool()? {
+@@ -534,7 +719,13 @@
+         debug!("vorbis: leftover bits in setup head extra data");
+     }
+ 
+-    Ok(Setup { codebooks, floors, residues, mappings, modes })
++    Ok(Setup {
++        codebooks,
++        floors,
++        residues,
++        mappings,
++        modes,
++    })
+ }
+ 
+ fn read_codebooks(bs: &mut BitReaderRtl<'_>) -> Result<Vec<VorbisCodebook>> {
+@@ -542,7 +733,7 @@
+     (0..count).map(|_| VorbisCodebook::read(bs)).collect()
+ }
+ 
+-fn read_time_domain_transforms(bs: &mut BitReaderRtl<'_>) -> Result<()> {
++fn read_time_domain_transforms<B: ReadBitsRtl>(bs: &mut B) -> Result<()> {
+     let count = bs.read_bits_leq32(6)? + 1;
+ 
+     for _ in 0..count {
+@@ -555,22 +746,26 @@
+     Ok(())
+ }
+ 
+-fn read_floors(
+-    bs: &mut BitReaderRtl<'_>,
++fn read_floors<B: ReadBitsRtl>(
++    bs: &mut B,
+     bs0_exp: u8,
+     bs1_exp: u8,
+-    max_codebook: u8,
+-) -> Result<Vec<Box<dyn Floor>>> {
++    max_codebook: u16,
++) -> Result<Vec<FloorNode>> {
+     let count = bs.read_bits_leq32(6)? + 1;
+-    (0..count).map(|_| read_floor(bs, bs0_exp, bs1_exp, max_codebook)).collect()
+-}
+-
+-fn read_floor(
+-    bs: &mut BitReaderRtl<'_>,
++    let mut out = full_resource::vector(count as usize)?;
++    for _ in 0..count {
++        out.push(read_floor(bs, bs0_exp, bs1_exp, max_codebook)?);
++    }
++    Ok(out)
++}
++
++fn read_floor<B: ReadBitsRtl>(
++    bs: &mut B,
+     bs0_exp: u8,
+     bs1_exp: u8,
+-    max_codebook: u8,
+-) -> Result<Box<dyn Floor>> {
++    max_codebook: u16,
++) -> Result<FloorNode> {
+     let floor_type = bs.read_bits_leq32(16)?;
+ 
+     match floor_type {
+@@ -580,12 +775,18 @@
+     }
+ }
+ 
+-fn read_residues(bs: &mut BitReaderRtl<'_>, max_codebook: u8) -> Result<Vec<Residue>> {
++fn read_residues<B: ReadBitsRtl>(bs: &mut B, max_codebook: u16) -> Result<Vec<Residue>> {
+     let count = bs.read_bits_leq32(6)? + 1;
+-    (0..count).map(|_| read_residue(bs, max_codebook)).collect()
+-}
+-
+-fn read_residue(bs: &mut BitReaderRtl<'_>, max_codebook: u8) -> Result<Residue> {
++    let mut out = full_resource::vector(count as usize)?;
++    for index in 0..count {
++        let mut r = read_residue(bs, max_codebook)?;
++        r.resource_index = index as usize;
++        out.push(r);
++    }
++    Ok(out)
++}
++
++fn read_residue<B: ReadBitsRtl>(bs: &mut B, max_codebook: u16) -> Result<Residue> {
+     let residue_type = bs.read_bits_leq32(16)? as u16;
+ 
+     match residue_type {
+@@ -594,18 +795,22 @@
+     }
+ }
+ 
+-fn read_mappings(
+-    bs: &mut BitReaderRtl<'_>,
++fn read_mappings<B: ReadBitsRtl>(
++    bs: &mut B,
+     audio_channels: u8,
+     max_floor: u8,
+     max_residue: u8,
+ ) -> Result<Vec<Mapping>> {
+     let count = bs.read_bits_leq32(6)? + 1;
+-    (0..count).map(|_| read_mapping(bs, audio_channels, max_floor, max_residue)).collect()
+-}
+-
+-fn read_mapping(
+-    bs: &mut BitReaderRtl<'_>,
++    let mut out = full_resource::vector(count as usize)?;
++    for _ in 0..count {
++        out.push(read_mapping(bs, audio_channels, max_floor, max_residue)?);
++    }
++    Ok(out)
++}
++
++fn read_mapping<B: ReadBitsRtl>(
++    bs: &mut B,
+     audio_channels: u8,
+     max_floor: u8,
+     max_residue: u8,
+@@ -618,9 +823,13 @@
+     }
+ }
+ 
+-fn read_modes(bs: &mut BitReaderRtl<'_>, max_mapping: u8) -> Result<Vec<Mode>> {
++fn read_modes<B: ReadBitsRtl>(bs: &mut B, max_mapping: u8) -> Result<Vec<Mode>> {
+     let count = bs.read_bits_leq32(6)? + 1;
+-    (0..count).map(|_| read_mode(bs, max_mapping)).collect()
++    let mut out = full_resource::vector(count as usize)?;
++    for _ in 0..count {
++        out.push(read_mode(bs, max_mapping)?);
++    }
++    Ok(out)
+ }
+ 
+ #[derive(Debug)]
+@@ -642,13 +851,17 @@
+     submaps: Vec<SubMap>,
+ }
+ 
+-fn read_mapping_type0(
+-    bs: &mut BitReaderRtl<'_>,
++fn read_mapping_type0<B: ReadBitsRtl>(
++    bs: &mut B,
+     audio_channels: u8,
+     max_floor: u8,
+     max_residue: u8,
+ ) -> Result<Mapping> {
+-    let num_submaps = if bs.read_bool()? { bs.read_bits_leq32(4)? as u8 + 1 } else { 1 };
++    let num_submaps = if bs.read_bool()? {
++        bs.read_bits_leq32(4)? as u8 + 1
++    } else {
++        1
++    };
+ 
+     let mut couplings = Vec::new();
+ 
+@@ -657,7 +870,7 @@
+         let coupling_steps = bs.read_bits_leq32(8)? as u16 + 1;
+ 
+         // Reserve space.
+-        couplings.reserve_exact(usize::from(coupling_steps));
++        couplings = full_resource::vector(usize::from(coupling_steps))?;
+ 
+         // The maximum channel number.
+         let max_ch = audio_channels - 1;
+@@ -677,7 +890,10 @@
+                 return decode_error("vorbis: invalid channel coupling");
+             }
+ 
+-            couplings.push(ChannelCouple { magnitude_ch, angle_ch });
++            couplings.push(ChannelCouple {
++                magnitude_ch,
++                angle_ch,
++            });
+         }
+     }
+ 
+@@ -685,7 +901,7 @@
+         return decode_error("vorbis: reserved mapping bits non-zero");
+     }
+ 
+-    let mut multiplex = Vec::with_capacity(usize::from(audio_channels));
++    let mut multiplex = full_resource::vector(usize::from(audio_channels))?;
+ 
+     // If the number of submaps is > 1 read the multiplex numbers from the bitstream, otherwise
+     // they're all 0.
+@@ -699,12 +915,11 @@
+ 
+             multiplex.push(mux);
+         }
+-    }
+-    else {
++    } else {
+         multiplex.resize(usize::from(audio_channels), 0);
+     }
+ 
+-    let mut submaps = Vec::with_capacity(usize::from(num_submaps));
++    let mut submaps = full_resource::vector(usize::from(num_submaps))?;
+ 
+     for _ in 0..num_submaps {
+         // Unused.
+@@ -727,7 +942,11 @@
+         submaps.push(SubMap { floor, residue });
+     }
+ 
+-    let mapping = Mapping { couplings, multiplex, submaps };
++    let mapping = Mapping {
++        couplings,
++        multiplex,
++        submaps,
++    };
+ 
+     Ok(mapping)
+ }
+@@ -738,7 +957,7 @@
+     mapping: u8,
+ }
+ 
+-fn read_mode(bs: &mut BitReaderRtl<'_>, max_mapping: u8) -> Result<Mode> {
++fn read_mode<B: ReadBitsRtl>(bs: &mut B, max_mapping: u8) -> Result<Mode> {
+     let block_flag = bs.read_bool()?;
+     let window_type = bs.read_bits_leq32(16)? as u16;
+     let transform_type = bs.read_bits_leq32(16)? as u16;
+@@ -759,7 +978,10 @@
+         return decode_error("vorbis: invalid mode mapping");
+     }
+ 
+-    let mode = Mode { block_flag, mapping };
++    let mode = Mode {
++        block_flag,
++        mapping,
++    };
+ 
+     Ok(mode)
+ }
+@@ -786,3 +1008,29 @@
+ 
+     usize::from(mapped_ch)
+ }
++
++fn clone_parameters(p: &AudioCodecParameters) -> Result<AudioCodecParameters> {
++    let extra_data = if let Some(bytes) = p.extra_data.as_deref() {
++        let mut copy = full_resource::vector(bytes.len())?;
++        for chunk in bytes.chunks(256) {
++            full_resource::work(chunk.len() as u64)?;
++            copy.extend_from_slice(chunk);
++        }
++        Some(copy.into_boxed_slice())
++    } else {
++        None
++    };
++    Ok(AudioCodecParameters {
++        codec: p.codec,
++        profile: p.profile,
++        sample_rate: p.sample_rate,
++        sample_format: p.sample_format,
++        bits_per_sample: p.bits_per_sample,
++        bits_per_coded_sample: p.bits_per_coded_sample,
++        channels: p.channels.clone(),
++        max_frames_per_packet: p.max_frames_per_packet,
++        verification_check: p.verification_check,
++        frames_per_block: p.frames_per_block,
++        extra_data,
++    })
++}
+--- a/src/residue.rs
++++ b/src/residue.rs
+@@ -5,6 +5,8 @@
+ // License, v. 2.0. If a copy of the MPL was not distributed with this
+ // file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ 
++use crate::full_resource as memory;
++use std::alloc::Layout;
+ use std::cmp::min;
+ use std::convert::TryInto;
+ use std::io;
+@@ -52,6 +54,7 @@
+ 
+ #[derive(Debug)]
+ pub struct Residue {
++    pub(crate) resource_index: usize,
+     setup: ResidueSetup,
+     /// Classifications vector.
+     part_classes: Vec<u8>,
+@@ -60,20 +63,25 @@
+ }
+ 
+ impl Residue {
+-    pub fn try_read(
+-        bs: &mut BitReaderRtl<'_>,
++    pub fn try_read<B: ReadBitsRtl>(
++        bs: &mut B,
+         residue_type: u16,
+-        max_codebook: u8,
++        max_codebook: u16,
+     ) -> Result<Self> {
+         let setup = Self::read_setup(bs, residue_type, max_codebook)?;
+ 
+-        Ok(Residue { setup, part_classes: Default::default(), type2_buf: Default::default() })
+-    }
+-
+-    fn read_setup(
+-        bs: &mut BitReaderRtl<'_>,
++        Ok(Residue {
++            resource_index: 0,
++            setup,
++            part_classes: Default::default(),
++            type2_buf: Default::default(),
++        })
++    }
++
++    fn read_setup<B: ReadBitsRtl>(
++        bs: &mut B,
+         residue_type: u16,
+-        max_codebook: u8,
++        max_codebook: u16,
+     ) -> Result<ResidueSetup> {
+         let residue_begin = bs.read_bits_leq32(24)?;
+         let residue_end = bs.read_bits_leq32(24)?;
+@@ -81,7 +89,7 @@
+         let residue_classifications = bs.read_bits_leq32(6)? as u8 + 1;
+         let residue_classbook = bs.read_bits_leq32(8)? as u8;
+ 
+-        if residue_classbook >= max_codebook {
++        if u16::from(residue_classbook) >= max_codebook {
+             return decode_error("vorbis: invalid codebook for residue classbook");
+         }
+ 
+@@ -89,16 +97,24 @@
+             return decode_error("vorbis: invalid residue begin and end");
+         }
+ 
+-        let mut residue_vq_books = Vec::<ResidueVqClass>::new();
++        let mut residue_vq_books =
++            memory::vector::<ResidueVqClass>(usize::from(residue_classifications))?;
+ 
+         for _ in 0..residue_classifications {
+             let low_bits = bs.read_bits_leq32(3)? as u8;
+ 
+-            let high_bits = if bs.read_bool()? { bs.read_bits_leq32(5)? as u8 } else { 0 };
++            let high_bits = if bs.read_bool()? {
++                bs.read_bits_leq32(5)? as u8
++            } else {
++                0
++            };
+ 
+             let is_used = (high_bits << 3) | low_bits;
+ 
+-            residue_vq_books.push(ResidueVqClass { is_used, books: [0; 8] });
++            residue_vq_books.push(ResidueVqClass {
++                is_used,
++                books: [0; 8],
++            });
+         }
+ 
+         let mut residue_max_pass = 0;
+@@ -114,9 +130,8 @@
+                     // Read the codebook number.
+                     *book = bs.read_bits_leq32(8)? as u8;
+ 
+-                    // The codebook number cannot be 0 or exceed the number of codebooks in this
+-                    // stream.
+-                    if *book == 0 || *book >= max_codebook {
++                    // Zero is a legal index; the index must exist in this stream.
++                    if u16::from(*book) >= max_codebook {
+                         return decode_error("vorbis: invalid codebook for residue");
+                     }
+ 
+@@ -149,8 +164,7 @@
+     ) -> Result<()> {
+         let result = if self.setup.residue_type == 2 {
+             self.read_residue_inner_type_2(bs, bs_exp, codebooks, residue_channels, channels)
+-        }
+-        else {
++        } else {
+             self.read_residue_inner_type_0_1(bs, bs_exp, codebooks, residue_channels, channels)
+         };
+ 
+@@ -176,6 +190,7 @@
+     /// Deinterleave samples from the type 2 format buffer into channel buffers.
+     fn deinterleave_2(&mut self, residue_channels: &BitSet256, channels: &mut [DspChannel]) {
+         match residue_channels.count() {
++            0 => (),
+             2 => {
+                 // Two channel deinterleave.
+                 let (ch0, ch1) = {
+@@ -186,9 +201,9 @@
+                     let ch1 = iter.next().expect("residue_channels.count() == 2");
+ 
+                     // Get references to the channels.
+-                    let (a, b) = channels.split_at_mut(ch0).1.split_at_mut(ch1);
+-
+-                    (&mut a[0], &mut b[0])
++                    let (a, b) = channels.split_at_mut(ch1);
++
++                    (&mut a[ch0], &mut b[0])
+                 };
+ 
+                 // Deinterleave.
+@@ -245,19 +260,26 @@
+         let parts_to_read = residue_len / self.setup.residue_partition_size as usize;
+ 
+         // Reserve partition classification space.
+-        self.prepare_partition_classes(parts_to_read);
++        self.prepare_partition_classes(parts_to_read)?;
+ 
+         // Reserve the type 2 interleave buffer storage, and zero all samples.
+-        self.prepare_type_2_format_buffer(full_residue_len);
++        self.prepare_type_2_format_buffer(full_residue_len)?;
+ 
+         // If all channels are marked do-not-decode then exit immediately.
+-        let has_channel_to_decode =
+-            residue_channels.iter().fold(false, |val, ch| val | !channels[ch].do_not_decode);
++        let has_channel_to_decode = residue_channels
++            .iter()
++            .fold(false, |val, ch| val | !channels[ch].do_not_decode);
+ 
+         if !has_channel_to_decode {
+             return Ok(());
+         }
+ 
++        if parts_to_read == 0 {
++            return Ok(());
++        }
++        if parts_per_classword == 0 {
++            return decode_error("vorbis: active residue classbook has zero dimensions");
++        }
+         let part_size = self.setup.residue_partition_size as usize;
+ 
+         // Residues may be encoded in up-to 8 passes. Fewer passes may be encoded by prematurely
+@@ -265,6 +287,7 @@
+         for pass in 0..self.setup.residue_max_pass + 1 {
+             // Iterate over the partitions in batches grouped by classword.
+             for part_first in (0..parts_to_read).step_by(parts_per_classword as usize) {
++                memory::work(1)?;
+                 // The class assignments for each partition in the classword group are only
+                 // encoded in the first pass.
+                 if pass == 0 {
+@@ -274,8 +297,8 @@
+                         code,
+                         parts_per_classword,
+                         self.setup.residue_classifications as u32,
+-                        &mut self.part_classes[part_first..],
+-                    );
++                        &mut self.part_classes[part_first..parts_to_read],
++                    )?;
+                 }
+ 
+                 // The last partition in this batch of partitions, being careful not to exceed the
+@@ -335,7 +358,7 @@
+         let parts_to_read = residue_len / self.setup.residue_partition_size as usize;
+ 
+         // Reserve partition classification space.
+-        self.prepare_partition_classes(parts_to_read * residue_channels.count());
++        self.prepare_partition_classes(parts_to_read * residue_channels.count())?;
+ 
+         let mut has_channel_to_decode = false;
+ 
+@@ -352,6 +375,12 @@
+             return Ok(());
+         }
+ 
++        if parts_to_read == 0 {
++            return Ok(());
++        }
++        if parts_per_classword == 0 {
++            return decode_error("vorbis: active residue classbook has zero dimensions");
++        }
+         let part_size = self.setup.residue_partition_size as usize;
+ 
+         // Residues may be encoded in up-to 8 passes. Fewer passes may be encoded by prematurely
+@@ -359,6 +388,7 @@
+         for pass in 0..self.setup.residue_max_pass + 1 {
+             // Iterate over the partitions in batches grouped by classword.
+             for part_first in (0..parts_to_read).step_by(parts_per_classword as usize) {
++                memory::work(1)?;
+                 // The class assignments for each partition in the classword group are only
+                 // encoded in the first pass.
+                 if pass == 0 {
+@@ -377,8 +407,9 @@
+                             code,
+                             parts_per_classword,
+                             self.setup.residue_classifications as u32,
+-                            &mut self.part_classes[part_first + i * parts_to_read..],
+-                        );
++                            &mut self.part_classes
++                                [part_first + i * parts_to_read..(i + 1) * parts_to_read],
++                        )?;
+                     }
+                 }
+ 
+@@ -431,24 +462,25 @@
+ 
+     /// Ensures enough storage for `len` partition classes.
+     #[inline]
+-    fn prepare_partition_classes(&mut self, len: usize) {
+-        if self.part_classes.len() < len {
+-            self.part_classes.resize(len, Default::default());
+-        }
+-    }
+-
+-    /// Ensures the interleave buffer for type 2 residues can accomodate `len` samples, and that the
+-    /// buffer is zeroed.
+-    #[inline]
+-    fn prepare_type_2_format_buffer(&mut self, len: usize) {
+-        if self.type2_buf.len() < len {
+-            self.type2_buf.resize(len, Default::default());
+-        }
+-        self.type2_buf[..len].fill(0.0);
+-    }
+-}
+-
+-fn decode_classes(mut val: u32, parts_per_classword: u16, classifications: u32, out: &mut [u8]) {
++    fn prepare_partition_classes(&mut self, len: usize) -> Result<()> {
++        memory::grow(&mut self.part_classes, len, 0, self.resource_index, false)
++    }
++    fn prepare_type_2_format_buffer(&mut self, len: usize) -> Result<()> {
++        memory::grow(&mut self.type2_buf, len, 0.0, self.resource_index, true)?;
++        for chunk in self.type2_buf[..len].chunks_mut(256) {
++            memory::work(chunk.len() as u64)?;
++            chunk.fill(0.0);
++        }
++        Ok(())
++    }
++}
++
++fn decode_classes(
++    mut val: u32,
++    parts_per_classword: u16,
++    classifications: u32,
++    out: &mut [u8],
++) -> Result<()> {
+     let parts_per_classword = usize::from(parts_per_classword);
+ 
+     // The number of partitions that need a class assignment.
+@@ -461,19 +493,26 @@
+         let skip = parts_per_classword - num_parts;
+ 
+         for _ in 0..skip {
++            memory::work(1)?;
++            // Once zero, all further divisions remain zero. Classifications1
++            // leaves val unchanged. Neither requires65535 redundant divisions.
++            if val == 0 || classifications == 1 {
++                break;
++            }
+             val /= classifications;
+         }
+ 
+         skip
+-    }
+-    else {
++    } else {
+         0
+     };
+ 
+     for out in out[..parts_per_classword - skip].iter_mut().rev() {
++        memory::work(1)?;
+         *out = (val % classifications) as u8;
+         val /= classifications;
+     }
++    Ok(())
+ }
+ 
+ fn read_residue_partition_format0(
+@@ -481,9 +520,13 @@
+     codebook: &VorbisCodebook,
+     out: &mut [f32],
+ ) -> Result<()> {
++    if codebook.dimensions() == 0 {
++        return decode_error("vorbis: active residue VQ has zero dimensions");
++    }
+     let step = out.len() / codebook.dimensions() as usize;
+ 
+     for i in 0..step {
++        memory::work(1)?;
+         let vq = codebook.read_vq(bs)?;
+ 
+         for (o, &v) in out[i..].iter_mut().step_by(step).zip(vq) {
+@@ -501,12 +544,16 @@
+     out: &mut [f32],
+ ) -> Result<()> {
+     let dim = codebook.dimensions() as usize;
++    if dim == 0 {
++        return decode_error("vorbis: active residue VQ has zero dimensions");
++    }
+ 
+     // For small dimensions it is too expensive to use iterator loops. Special case small sizes
+     // to improve performance.
+     match dim {
+         2 => {
+             for out in out.chunks_exact_mut(2) {
++                memory::work(2)?;
+                 let vq = codebook.read_vq(bs)?;
+ 
+                 // Amortize the cost of the bounds check.
+@@ -518,6 +565,7 @@
+         }
+         4 => {
+             for out in out.chunks_exact_mut(4) {
++                memory::work(4)?;
+                 let vq = codebook.read_vq(bs)?;
+ 
+                 let v: [f32; 4] = vq.try_into().expect("vq has exactly dim=4 elements");
+@@ -530,6 +578,7 @@
+         }
+         _ => {
+             for out in out.chunks_exact_mut(dim) {
++                memory::work(dim as u64)?;
+                 let vq = codebook.read_vq(bs)?;
+ 
+                 for (o, &v) in out.iter_mut().zip(vq) {
+@@ -541,3 +590,113 @@
+ 
+     Ok(())
+ }
++
++// Kouphonic 2026 regression additions. Licensed under MPL-2.0 as this file.
++#[cfg(test)]
++mod kouphonic_regression {
++    use super::*;
++    fn residue() -> Residue {
++        Residue {
++            resource_index: 0,
++            setup: ResidueSetup {
++                residue_type: 2,
++                residue_begin: 0,
++                residue_end: 8,
++                residue_partition_size: 1,
++                residue_classifications: 1,
++                residue_classbook: 0,
++                residue_vq_class: Vec::new(),
++                residue_max_pass: 0,
++            },
++            part_classes: Vec::new(),
++            type2_buf: vec![11.0, 21.0, 12.0, 22.0, 13.0, 23.0, 14.0, 24.0],
++        }
++    }
++    #[test]
++    fn type2_nonzero_channel_indices_and_empty_submap() {
++        let mut r = residue();
++        let mut channels: Vec<_> = (0..4).map(|_| DspChannel::new(6, 6).unwrap()).collect();
++        for ch in &mut channels {
++            ch.residue.fill(-97.0);
++        }
++        let mut set = BitSet256::default();
++        set.set(1);
++        set.set(3);
++        r.deinterleave_2(&set, &mut channels);
++        assert_eq!(&channels[1].residue[..4], &[11.0, 12.0, 13.0, 14.0]);
++        assert_eq!(&channels[3].residue[..4], &[21.0, 22.0, 23.0, 24.0]);
++        assert!(channels[0].residue.iter().all(|v| *v == -97.0));
++        assert!(channels[2].residue.iter().all(|v| *v == -97.0));
++        r.deinterleave_2(&BitSet256::default(), &mut channels);
++        assert_eq!(&channels[1].residue[..4], &[11.0, 12.0, 13.0, 14.0]);
++    }
++    fn packed(fields: &[(u32, usize)]) -> Vec<u8> {
++        let mut out = Vec::new();
++        let mut bit = 0;
++        for &(value, width) in fields {
++            for i in 0..width {
++                if bit / 8 == out.len() {
++                    out.push(0);
++                }
++                out[bit / 8] |= (((value >> i) & 1) as u8) << (bit % 8);
++                bit += 1;
++            }
++        }
++        out.extend_from_slice(&[0; 16]);
++        out
++    }
++    #[test]
++    fn classword_partial_tail_preserves_channels_and_reused_capacity() {
++        // A complete 128-entry seven-bit scalar codebook, dimensions four.
++        let mut fields = vec![(0x564342, 24), (4, 16), (128, 24), (0, 1), (0, 1)];
++        fields.extend(std::iter::repeat_n((6, 5), 128));
++        fields.push((0, 4));
++        let data = packed(&fields);
++        let books = [VorbisCodebook::read(&mut BitReaderRtl::new(&data)).unwrap()];
++        let mut r = residue();
++        r.setup.residue_type = 1;
++        r.setup.residue_end = 5;
++        r.setup.residue_classifications = 3;
++        r.setup.residue_vq_class = (0..3).map(|_| ResidueVqClass::default()).collect();
++        r.part_classes = vec![99; 20];
++        let mut channels: Vec<_> = (0..2).map(|_| DspChannel::new(6, 6).unwrap()).collect();
++        let mut set = BitSet256::default();
++        set.set(0);
++        set.set(1);
++        // First channel's words are 65 = base-three [2,1,0,2]; second
++        // channel's words are zero. The fifth partition is a partial word.
++        // 65 is bit-palindromic, so canonical LSB Huffman wire order is 65.
++        let encoded = packed(&[(65, 7), (0, 7), (65, 7), (0, 7)]);
++        r.read_residue_inner_type_0_1(
++            &mut BitReaderRtl::new(&encoded),
++            6,
++            &books,
++            &set,
++            &mut channels,
++        )
++        .unwrap();
++        assert_eq!(&r.part_classes[..10], &[2, 1, 0, 2, 2, 0, 0, 0, 0, 0]);
++        assert!(r.part_classes[10..].iter().all(|v| *v == 99));
++        // A previously larger type-2 allocation cannot enlarge this tail.
++        r.setup.residue_type = 2;
++        r.setup.residue_end = 3;
++        r.part_classes.fill(99);
++        let mut mono = BitSet256::default();
++        mono.set(0);
++        let encoded = packed(&[(65, 7)]);
++        r.read_residue_inner_type_2(
++            &mut BitReaderRtl::new(&encoded),
++            6,
++            &books,
++            &mono,
++            &mut channels,
++        )
++        .unwrap();
++        assert_eq!(&r.part_classes[..3], &[2, 1, 0]);
++        assert!(r.part_classes[3..].iter().all(|v| *v == 99));
++    }
++}
++
++pub(crate) fn class_layout(n: usize) -> Layout {
++    Layout::array::<ResidueVqClass>(n).expect("bounded residue classes")
++}
+--- /dev/null
++++ b/src/resource.rs
+@@ -0,0 +1,991 @@
++// Symphonia
++// Copyright (c) 2019-2026 The Project Symphonia Developers.
++//
++// This Source Code Form is subject to the terms of the Mozilla Public
++// License, v. 2.0. If a copy of the MPL was not distributed with this
++// file, You can obtain one at https://mozilla.org/MPL/2.0/.
++
++//! Borrowed codebook preflight and requested construction layouts. A quote is
++//! not a decoder permit, full setup validation, or whole-process memory bound.
++
++use std::{fmt, mem};
++
++pub const MAX_SETUP_BYTES: u64 = 65536;
++pub const MAX_VQ_BYTES: u64 = 1048576;
++
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum QuoteErrorKind {
++    InvalidHeader,
++    InvalidExtent,
++    InvalidOrderedRun,
++    InvalidTree,
++    InvalidLookup,
++    UnsupportedZeroDimensionVq,
++    ArithmeticLimit,
++    SetupByteLimit,
++    VqByteLimit,
++    RequestedByteLimit,
++    WorkLimit,
++    AllocationFailure,
++    ConstructionMismatch,
++    Canceled,
++}
++
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub struct QuoteError {
++    pub kind: QuoteErrorKind,
++    pub at_bit: u64,
++    pub required: u64,
++    pub allowed: Option<u64>,
++}
++impl fmt::Display for QuoteError {
++    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
++        write!(
++            f,
++            "Vorbis {:?} at bit {}: required={}, allowed={:?}",
++            self.kind, self.at_bit, self.required, self.allowed
++        )
++    }
++}
++impl std::error::Error for QuoteError {}
++type Result<T> = std::result::Result<T, QuoteError>;
++
++#[derive(Debug)]
++pub enum ConstructionError {
++    Quote(QuoteError),
++    Backend(symphonia_core::errors::Error),
++}
++impl ConstructionError {
++    pub(crate) fn canceled() -> Self {
++        Self::Quote(error(QuoteErrorKind::Canceled, 0))
++    }
++}
++impl From<QuoteError> for ConstructionError {
++    fn from(value: QuoteError) -> Self {
++        Self::Quote(value)
++    }
++}
++impl From<symphonia_core::errors::Error> for ConstructionError {
++    fn from(value: symphonia_core::errors::Error) -> Self {
++        Self::Backend(value)
++    }
++}
++impl From<std::io::Error> for ConstructionError {
++    fn from(value: std::io::Error) -> Self {
++        Self::Backend(symphonia_core::errors::Error::IoError(value))
++    }
++}
++impl fmt::Display for ConstructionError {
++    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
++        match self {
++            Self::Quote(e) => e.fmt(f),
++            Self::Backend(e) => e.fmt(f),
++        }
++    }
++}
++impl std::error::Error for ConstructionError {}
++
++fn error(kind: QuoteErrorKind, at_bit: u64) -> QuoteError {
++    QuoteError {
++        kind,
++        at_bit,
++        required: 0,
++        allowed: None,
++    }
++}
++fn add(a: u64, b: u64, at: u64) -> Result<u64> {
++    a.checked_add(b)
++        .ok_or_else(|| error(QuoteErrorKind::ArithmeticLimit, at))
++}
++fn mul(a: u64, b: u64, at: u64) -> Result<u64> {
++    a.checked_mul(b)
++        .ok_or_else(|| error(QuoteErrorKind::ArithmeticLimit, at))
++}
++
++/// Source parser operations and loop visits, not encoded bytes renamed as CPU.
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
++pub struct ParseWork {
++    pub field_reads: u64,
++    pub bit_steps: u64,
++    pub entry_visits: u64,
++    pub ordered_runs: u64,
++    pub tree_depth_visits: u64,
++    pub root_multiply_checks: u64,
++}
++impl ParseWork {
++    pub fn total_visits(self) -> Result<u64> {
++        [
++            self.field_reads,
++            self.bit_steps,
++            self.entry_visits,
++            self.ordered_runs,
++            self.tree_depth_visits,
++            self.root_multiply_checks,
++        ]
++        .into_iter()
++        .try_fold(0, |sum, n| add(sum, n, 0))
++    }
++}
++
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub struct BookQuote {
++    pub start_bit: u64,
++    pub end_bit: u64,
++    pub dimensions: u16,
++    pub entries: u32,
++    pub used_codewords: u32,
++    pub codeword_slots: u32,
++    pub lookup_type: u8,
++    pub bits_per_block: u8,
++    pub maximum_code_length: u8,
++    pub multiplicands: u64,
++    pub vq_cells: u64,
++    pub vlc_blocks: u64,
++    pub vlc_logical_entries: u64,
++    pub legacy_vlc_capacity_entries: u64,
++    pub direct_vlc_capacity_entries: u64,
++    pub code_lens_bytes: u64,
++    pub code_values_bytes: u64,
++    pub code_words_bytes: u64,
++    pub multiplicand_bytes: u64,
++    pub vq_bytes: u64,
++    pub direct_vlc_bytes: u64,
++    pub retained_backing_bytes: u64,
++    pub construction_peak_backing_bytes: u64,
++    pub parse_work_visits: u64,
++    pub construction_work_upper: u64,
++}
++
++/// Codebook backing/control quote only. Complete codec and surrounding original
++/// owners must be joined before this may become construction permission.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub struct SetupQuote {
++    books: u16,
++    encoded_setup_bytes: u64,
++    end_of_books_bit: u64,
++    retained_backing_bytes: u64,
++    peak_backing_bytes: u64,
++    codebook_owner_bytes: u64,
++    vq_bytes: u64,
++    direct_vlc_bytes: u64,
++    parse_work: ParseWork,
++    construction_work_upper: u64,
++}
++impl SetupQuote {
++    pub fn books(self) -> u16 {
++        self.books
++    }
++    pub fn encoded_setup_bytes(self) -> u64 {
++        self.encoded_setup_bytes
++    }
++    pub fn end_of_books_bit(self) -> u64 {
++        self.end_of_books_bit
++    }
++    pub fn retained_backing_bytes(self) -> u64 {
++        self.retained_backing_bytes
++    }
++    pub fn peak_backing_bytes(self) -> u64 {
++        self.peak_backing_bytes
++    }
++    pub fn codebook_owner_bytes(self) -> u64 {
++        self.codebook_owner_bytes
++    }
++    pub fn vq_bytes(self) -> u64 {
++        self.vq_bytes
++    }
++    pub fn direct_vlc_bytes(self) -> u64 {
++        self.direct_vlc_bytes
++    }
++    pub fn parse_work(self) -> ParseWork {
++        self.parse_work
++    }
++    pub fn construction_work_upper(self) -> u64 {
++        self.construction_work_upper
++    }
++    pub fn complete_codec_constructor(self) -> bool {
++        false
++    }
++    pub fn require_backing_budget(self, allowed_bytes: u64) -> Result<()> {
++        if self.peak_backing_bytes > allowed_bytes {
++            return Err(QuoteError {
++                kind: QuoteErrorKind::RequestedByteLimit,
++                at_bit: self.end_of_books_bit,
++                required: self.peak_backing_bytes,
++                allowed: Some(allowed_bytes),
++            });
++        }
++        Ok(())
++    }
++}
++
++struct Bits<'a> {
++    data: &'a [u8],
++    at: u64,
++    work: ParseWork,
++}
++impl Bits<'_> {
++    fn get(&mut self, width: u32) -> Result<u32> {
++        if width > 32 {
++            return Err(error(QuoteErrorKind::InvalidExtent, self.at));
++        }
++        let end = add(self.at, u64::from(width), self.at)?;
++        if end > self.data.len() as u64 * 8 {
++            return Err(error(QuoteErrorKind::InvalidExtent, self.at));
++        }
++        crate::full_resource::source_work(u64::from(width) + 1)?;
++        self.work.field_reads = add(self.work.field_reads, 1, self.at)?;
++        self.work.bit_steps = add(self.work.bit_steps, u64::from(width), self.at)?;
++        let mut value = 0;
++        for bit in 0..width {
++            let at = self.at + u64::from(bit);
++            value |= u32::from((self.data[(at / 8) as usize] >> (at & 7)) & 1) << bit;
++        }
++        self.at = end;
++        Ok(value)
++    }
++    fn skip(&mut self, width: u64) -> Result<()> {
++        let end = add(self.at, width, self.at)?;
++        if end > self.data.len() as u64 * 8 {
++            return Err(error(QuoteErrorKind::InvalidExtent, self.at));
++        }
++        // This is one checked extent/position operation, not width CPU visits.
++        self.work.field_reads = add(self.work.field_reads, 1, self.at)?;
++        self.at = end;
++        Ok(())
++    }
++}
++
++/// Holds only a borrowed original setup and scalar cursor/work. Each returned
++/// book plan is ephemeral; no input-sized plan/tree/vector/history is retained.
++pub struct SetupBooks<'a> {
++    bits: Bits<'a>,
++    count: u16,
++    remaining: u16,
++}
++impl<'a> SetupBooks<'a> {
++    pub fn new(setup: &'a [u8]) -> Result<Self> {
++        if setup.len() as u64 > MAX_SETUP_BYTES {
++            return Err(QuoteError {
++                kind: QuoteErrorKind::SetupByteLimit,
++                at_bit: 0,
++                required: setup.len() as u64,
++                allowed: Some(MAX_SETUP_BYTES),
++            });
++        }
++        if setup.get(..7) != Some(&b"\x05vorbis"[..]) {
++            return Err(error(QuoteErrorKind::InvalidHeader, 0));
++        }
++        let mut bits = Bits {
++            data: setup,
++            at: 56,
++            work: ParseWork::default(),
++        };
++        let count = bits.get(8)? as u16 + 1;
++        Ok(Self {
++            bits,
++            count,
++            remaining: count,
++        })
++    }
++    pub fn count(&self) -> u16 {
++        self.count
++    }
++    pub fn work(&self) -> ParseWork {
++        self.bits.work
++    }
++    pub fn position_bits(&self) -> u64 {
++        self.bits.at
++    }
++
++    pub fn next_book(&mut self, mut canceled: impl FnMut() -> bool) -> Result<Option<BookQuote>> {
++        if self.remaining == 0 {
++            return Ok(None);
++        }
++        if canceled() {
++            return Err(error(QuoteErrorKind::Canceled, self.bits.at));
++        }
++        let b = &mut self.bits;
++        let work_start = b.work.total_visits()?;
++        let start_bit = b.at;
++        if b.get(24)? != 0x564342 {
++            return Err(error(QuoteErrorKind::InvalidHeader, start_bit));
++        }
++        let dimensions = b.get(16)? as u16;
++        let entries = b.get(24)?;
++        let mut histogram = [0u32; 33];
++        let mut used = 0u32;
++        if b.get(1)? != 0 {
++            let mut length = b.get(5)? + 1;
++            let mut assigned = 0;
++            while assigned < entries {
++                if canceled() {
++                    return Err(error(QuoteErrorKind::Canceled, b.at));
++                }
++                b.work.ordered_runs = add(b.work.ordered_runs, 1, b.at)?;
++                if length > 32 {
++                    return Err(error(QuoteErrorKind::InvalidOrderedRun, b.at));
++                }
++                let n = b.get(32 - (entries - assigned).leading_zeros())?;
++                if n > entries - assigned {
++                    return Err(error(QuoteErrorKind::InvalidOrderedRun, b.at));
++                }
++                histogram[length as usize] += n;
++                assigned += n;
++                used += n;
++                length += 1;
++            }
++        } else {
++            let sparse = b.get(1)? != 0;
++            for entry in 0..entries {
++                if entry & 255 == 0 && canceled() {
++                    return Err(error(QuoteErrorKind::Canceled, b.at));
++                }
++                b.work.entry_visits = add(b.work.entry_visits, 1, b.at)?;
++                if !sparse || b.get(1)? != 0 {
++                    let length = b.get(5)? + 1;
++                    histogram[length as usize] += 1;
++                    used += 1;
++                }
++            }
++        }
++        let maximum = histogram.iter().rposition(|n| *n != 0).unwrap_or(0) as u8;
++        let width = maximum.clamp(4, 8);
++        let duplicate = used == 1 && histogram[1] == 1;
++        let slots = used + u32::from(duplicate);
++        if duplicate {
++            histogram[1] = 2;
++        }
++        let mut internal = u64::from(slots != 0);
++        let mut blocks = internal;
++        for (length, leaves) in histogram.iter().enumerate().skip(1) {
++            b.work.tree_depth_visits = add(b.work.tree_depth_visits, 1, b.at)?;
++            internal = mul(internal, 2, b.at)?
++                .checked_sub(u64::from(*leaves))
++                .ok_or_else(|| error(QuoteErrorKind::InvalidTree, b.at))?;
++            if length % usize::from(width) == 0 && internal != 0 {
++                blocks = add(blocks, internal, b.at)?;
++            }
++        }
++        if internal != 0 {
++            return Err(error(QuoteErrorKind::InvalidTree, b.at));
++        }
++        let lookup = b.get(4)? as u8;
++        if lookup > 2 {
++            return Err(error(QuoteErrorKind::InvalidLookup, b.at));
++        }
++        let cells = if lookup == 0 {
++            0
++        } else {
++            mul(u64::from(entries), u64::from(dimensions), b.at)?
++        };
++        let mut multiplicands = 0;
++        if lookup != 0 {
++            b.skip(64)?;
++            let value_bits = b.get(4)? + 1;
++            b.skip(1)?;
++            multiplicands = if lookup == 2 {
++                cells
++            } else {
++                root(entries, dimensions, &mut b.work, b.at)?
++            };
++            b.skip(mul(multiplicands, u64::from(value_bits), b.at)?)?;
++            if dimensions == 0 {
++                return Err(error(QuoteErrorKind::UnsupportedZeroDimensionVq, b.at));
++            }
++        }
++        let logical = mul(blocks, 1u64 << width, b.at)?;
++        let legacy_capacity = if logical == 0 {
++            0
++        } else {
++            logical
++                .checked_next_power_of_two()
++                .ok_or_else(|| error(QuoteErrorKind::ArithmeticLimit, b.at))?
++        };
++        let lens = u64::from(slots);
++        let values = mul(lens, 4, b.at)?;
++        let words = values;
++        let mul_bytes = mul(multiplicands, 2, b.at)?;
++        let vq_bytes = mul(cells, 4, b.at)?;
++        let entry_bytes = symphonia_core::io::vlc::Codebook::<symphonia_core::io::vlc::Entry32x32>::table_entry_layout().size() as u64;
++        let vlc_bytes = mul(logical, entry_bytes, b.at)?;
++        let retained = add(vq_bytes, vlc_bytes, b.at)?;
++        let common = add(lens, values, b.at)?;
++        let vq_peak = add(add(vq_bytes, mul_bytes, b.at)?, common, b.at)?;
++        let vlc_peak = add(add(retained, common, b.at)?, words, b.at)?;
++        let parse_visits = b
++            .work
++            .total_visits()?
++            .checked_sub(work_start)
++            .ok_or_else(|| error(QuoteErrorKind::ConstructionMismatch, b.at))?;
++        // One descriptor replay plus actual length/multiplicand reads, marker
++        // synthesis <=64 visits/codeword, zero/expand VQ cells and direct LUT.
++        let construction_work = [
++            mul(parse_visits, 2, b.at)?,
++            mul(multiplicands, 18, b.at)?,
++            mul(lens, 74, b.at)?,
++            mul(cells, 2, b.at)?,
++            mul(logical, 2, b.at)?,
++            128,
++        ]
++        .into_iter()
++        .try_fold(0, |sum, n| add(sum, n, b.at))?;
++        self.remaining -= 1;
++        Ok(Some(BookQuote {
++            start_bit,
++            end_bit: b.at,
++            dimensions,
++            entries,
++            used_codewords: used,
++            codeword_slots: slots,
++            lookup_type: lookup,
++            bits_per_block: width,
++            maximum_code_length: maximum,
++            multiplicands,
++            vq_cells: cells,
++            vlc_blocks: blocks,
++            vlc_logical_entries: logical,
++            legacy_vlc_capacity_entries: legacy_capacity,
++            direct_vlc_capacity_entries: logical,
++            code_lens_bytes: lens,
++            code_values_bytes: values,
++            code_words_bytes: words,
++            multiplicand_bytes: mul_bytes,
++            vq_bytes,
++            direct_vlc_bytes: vlc_bytes,
++            retained_backing_bytes: retained,
++            construction_peak_backing_bytes: vq_peak.max(vlc_peak),
++            parse_work_visits: parse_visits,
++            construction_work_upper: construction_work,
++        }))
++    }
++
++    pub fn quote(setup: &'a [u8], mut canceled: impl FnMut() -> bool) -> Result<SetupQuote> {
++        let mut cursor = Self::new(setup)?;
++        let owners = mul(
++            u64::from(cursor.count),
++            mem::size_of::<crate::codebook::VorbisCodebook>() as u64,
++            0,
++        )?;
++        let mut retained = owners;
++        let mut peak = owners;
++        let mut vq = 0;
++        let mut vlc = 0;
++        let mut construction_work = 0;
++        while let Some(book) = cursor.next_book(&mut canceled)? {
++            peak = peak.max(add(
++                retained,
++                book.construction_peak_backing_bytes,
++                book.start_bit,
++            )?);
++            retained = add(retained, book.retained_backing_bytes, book.start_bit)?;
++            vq = add(vq, book.vq_bytes, book.start_bit)?;
++            vlc = add(vlc, book.direct_vlc_bytes, book.start_bit)?;
++            construction_work = add(
++                construction_work,
++                book.construction_work_upper,
++                book.start_bit,
++            )?;
++        }
++        // Extents/grammar for all books precede the valid-resource refusal.
++        if vq > MAX_VQ_BYTES {
++            return Err(QuoteError {
++                kind: QuoteErrorKind::VqByteLimit,
++                at_bit: cursor.bits.at,
++                required: vq,
++                allowed: Some(MAX_VQ_BYTES),
++            });
++        }
++        Ok(SetupQuote {
++            books: cursor.count,
++            encoded_setup_bytes: setup.len() as u64,
++            end_of_books_bit: cursor.bits.at,
++            retained_backing_bytes: retained,
++            peak_backing_bytes: peak,
++            codebook_owner_bytes: owners,
++            vq_bytes: vq,
++            direct_vlc_bytes: vlc,
++            parse_work: cursor.bits.work,
++            construction_work_upper: add(construction_work, 16, 0)?,
++        })
++    }
++}
++
++fn root(entries: u32, dimensions: u16, work: &mut ParseWork, at: u64) -> Result<u64> {
++    if entries == 0 || dimensions == 0 {
++        return Ok(0);
++    }
++    fn leq(
++        base: u64,
++        mut exponent: u16,
++        limit: u64,
++        work: &mut ParseWork,
++        at: u64,
++    ) -> Result<bool> {
++        let mut product = 1u64;
++        let mut factor = base;
++        while exponent != 0 {
++            if exponent & 1 != 0 {
++                work.root_multiply_checks = add(work.root_multiply_checks, 1, at)?;
++                let Some(value) = product.checked_mul(factor) else {
++                    return Ok(false);
++                };
++                if value > limit {
++                    return Ok(false);
++                }
++                product = value;
++            }
++            exponent >>= 1;
++            if exponent != 0 {
++                work.root_multiply_checks = add(work.root_multiply_checks, 1, at)?;
++                let Some(value) = factor.checked_mul(factor) else {
++                    return Ok(false);
++                };
++                if value > limit {
++                    return Ok(false);
++                }
++                factor = value;
++            }
++        }
++        Ok(product <= limit)
++    }
++    let (mut low, mut high) = (0, u64::from(entries) + 1);
++    while high - low > 1 {
++        let middle = low + (high - low) / 2;
++        if leq(middle, dimensions, u64::from(entries), work, at)? {
++            low = middle;
++        } else {
++            high = middle;
++        }
++    }
++    Ok(low)
++}
++
++/// An optional stricter budget for this precise codebook-construction scope.
++/// Dynamic mode preserves the physical setup and actual cumulative VQ fences.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum BookBudget {
++    DynamicExistingFences,
++    RequestedBytes(u64),
++}
++
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub struct BookConstructionReceipt {
++    pub retained_backing_bytes: u64,
++    pub peak_requested_backing_bytes: u64,
++    pub constructor_work_visits: u64,
++    pub allowed_constructor_work_visits: u64,
++    pub allocation_requests: u64,
++}
++
++/// Actual original book owners. No public field or scalar quote constructs this
++/// object. The caller still owns carrier/source and whole-codec admission.
++pub struct CodebookSet {
++    books: Vec<crate::codebook::VorbisCodebook>,
++    quote: SetupQuote,
++    receipt: BookConstructionReceipt,
++}
++impl CodebookSet {
++    pub(crate) fn into_parts(
++        self,
++    ) -> (
++        Vec<crate::codebook::VorbisCodebook>,
++        BookConstructionReceipt,
++    ) {
++        (self.books, self.receipt)
++    }
++    pub fn quote(&self) -> SetupQuote {
++        self.quote
++    }
++    pub fn receipt(&self) -> BookConstructionReceipt {
++        self.receipt
++    }
++    pub fn dimensions(&self, index: usize) -> Option<u16> {
++        self.books.get(index).map(|book| book.dimensions())
++    }
++    pub fn read_scalar<B: symphonia_core::io::ReadBitsRtl>(
++        &self,
++        index: usize,
++        bits: &mut B,
++    ) -> symphonia_core::errors::Result<u32> {
++        self.books
++            .get(index)
++            .ok_or(symphonia_core::errors::Error::DecodeError(
++                "vorbis: book index",
++            ))?
++            .read_scalar(bits)
++    }
++}
++
++struct Ledger<'a> {
++    live: u64,
++    peak: u64,
++    allowed: u64,
++    work: u64,
++    work_allowed: u64,
++    requests: u64,
++    poll_at: u64,
++    canceled: &'a mut dyn FnMut() -> bool,
++}
++impl Ledger<'_> {
++    fn visit(&mut self, count: u64) -> Result<()> {
++        crate::full_resource::source_work(count)?;
++        let next = add(self.work, count, 0)?;
++        if next > self.work_allowed {
++            return Err(QuoteError {
++                kind: QuoteErrorKind::WorkLimit,
++                at_bit: 0,
++                required: next,
++                allowed: Some(self.work_allowed),
++            });
++        }
++        if next >= self.poll_at {
++            if (self.canceled)() {
++                return Err(error(QuoteErrorKind::Canceled, 0));
++            }
++            self.poll_at = next.saturating_add(256);
++        }
++        self.work = next;
++        Ok(())
++    }
++    fn reserve(&mut self, bytes: u64) -> Result<()> {
++        if (self.canceled)() {
++            return Err(error(QuoteErrorKind::Canceled, 0));
++        }
++        let next = add(self.live, bytes, 0)?;
++        if next > self.allowed {
++            return Err(QuoteError {
++                kind: QuoteErrorKind::RequestedByteLimit,
++                at_bit: 0,
++                required: next,
++                allowed: Some(self.allowed),
++            });
++        }
++        self.live = next;
++        self.peak = self.peak.max(next);
++        self.requests += u64::from(bytes != 0);
++        Ok(())
++    }
++    fn release(&mut self, bytes: u64) -> Result<()> {
++        crate::full_resource::source_release(bytes)?;
++        self.live = self
++            .live
++            .checked_sub(bytes)
++            .ok_or_else(|| error(QuoteErrorKind::ConstructionMismatch, 0))?;
++        Ok(())
++    }
++}
++
++fn reserved_vec<T>(capacity: u64, ledger: &mut Ledger<'_>) -> Result<Vec<T>> {
++    let count = usize::try_from(capacity).map_err(|_| error(QuoteErrorKind::ArithmeticLimit, 0))?;
++    let layout = std::alloc::Layout::array::<T>(count)
++        .map_err(|_| error(QuoteErrorKind::ArithmeticLimit, 0))?;
++    ledger.reserve(layout.size() as u64)?;
++    crate::full_resource::source_request(layout)?;
++    let mut data = Vec::new();
++    if data.try_reserve_exact(count).is_err() {
++        ledger.release(layout.size() as u64)?;
++        return Err(QuoteError {
++            kind: QuoteErrorKind::AllocationFailure,
++            at_bit: 0,
++            required: layout.size() as u64,
++            allowed: None,
++        });
++    }
++    if data.capacity() != count {
++        drop(data);
++        ledger.release(layout.size() as u64)?;
++        return Err(error(QuoteErrorKind::ConstructionMismatch, 0));
++    }
++    Ok(data)
++}
++fn push<T>(data: &mut Vec<T>, value: T, ledger: &mut Ledger<'_>) -> Result<()> {
++    ledger.visit(1)?;
++    if data.len() == data.capacity() {
++        return Err(error(QuoteErrorKind::ConstructionMismatch, 0));
++    }
++    data.push(value);
++    Ok(())
++}
++fn get(bits: &mut Bits<'_>, width: u32, ledger: &mut Ledger<'_>) -> Result<u32> {
++    ledger.visit(u64::from(width) + 1)?;
++    bits.get(width)
++}
++
++struct TableObserver<'l, 'c> {
++    ledger: &'l mut Ledger<'c>,
++    expected_bytes: u64,
++    requested: bool,
++    failure: Option<QuoteError>,
++}
++impl symphonia_core::io::vlc::CodebookConstructionObserver for TableObserver<'_, '_> {
++    fn reserve_table(&mut self, entries: usize, layout: std::alloc::Layout) -> std::io::Result<()> {
++        let actual = layout.size() as u64;
++        let result = if self.requested || actual != self.expected_bytes ||
++            actual != entries as u64 * symphonia_core::io::vlc::Codebook::<symphonia_core::io::vlc::Entry32x32>::table_entry_layout().size() as u64 {
++            Err(error(QuoteErrorKind::ConstructionMismatch, 0))
++        } else { self.ledger.reserve(actual).and_then(|_|crate::full_resource::source_request(layout)) };
++        if let Err(failure) = result {
++            self.failure = Some(failure);
++            return Err(std::io::ErrorKind::OutOfMemory.into());
++        }
++        self.requested = true;
++        Ok(())
++    }
++    fn visit(&mut self, operations: u64) -> std::io::Result<()> {
++        if let Err(failure) = self.ledger.visit(operations) {
++            self.failure = Some(failure);
++            return Err(std::io::ErrorKind::OutOfMemory.into());
++        }
++        Ok(())
++    }
++}
++
++fn build_book(
++    setup: &[u8],
++    q: BookQuote,
++    ledger: &mut Ledger<'_>,
++) -> Result<crate::codebook::VorbisCodebook> {
++    let before = ledger.live;
++    let original_live = crate::full_resource::live();
++    // Every temporary in the closure has actually dropped before this function
++    // releases its charge on success/failure. Returned native backing survives.
++    let result = (|| {
++        let mut b = Bits {
++            data: setup,
++            at: q.start_bit,
++            work: ParseWork::default(),
++        };
++        if get(&mut b, 24, ledger)? != 0x564342
++            || get(&mut b, 16, ledger)? != u32::from(q.dimensions)
++            || get(&mut b, 24, ledger)? != q.entries
++        {
++            return Err(error(QuoteErrorKind::ConstructionMismatch, b.at));
++        }
++        let mut lens = reserved_vec::<u8>(u64::from(q.codeword_slots), ledger)?;
++        let mut values = reserved_vec::<u32>(u64::from(q.codeword_slots), ledger)?;
++        if get(&mut b, 1, ledger)? != 0 {
++            let mut length = get(&mut b, 5, ledger)? + 1;
++            let mut assigned = 0;
++            while assigned < q.entries {
++                let count = get(&mut b, 32 - (q.entries - assigned).leading_zeros(), ledger)?;
++                if length > 32 || count > q.entries - assigned {
++                    return Err(error(QuoteErrorKind::InvalidOrderedRun, b.at));
++                }
++                for entry in assigned..assigned + count {
++                    push(&mut lens, length as u8, ledger)?;
++                    push(&mut values, entry, ledger)?;
++                }
++                assigned += count;
++                length += 1;
++            }
++        } else {
++            let sparse = get(&mut b, 1, ledger)? != 0;
++            for entry in 0..q.entries {
++                ledger.visit(1)?;
++                if !sparse || get(&mut b, 1, ledger)? != 0 {
++                    let length = get(&mut b, 5, ledger)? + 1;
++                    push(&mut lens, length as u8, ledger)?;
++                    push(&mut values, entry, ledger)?;
++                }
++            }
++        }
++        if lens.len() == 1 && lens[0] == 1 {
++            let value = values[0];
++            push(&mut lens, 1, ledger)?;
++            push(&mut values, value, ledger)?;
++        }
++        if lens.len() != q.codeword_slots as usize
++            || get(&mut b, 4, ledger)? != u32::from(q.lookup_type)
++        {
++            return Err(error(QuoteErrorKind::ConstructionMismatch, b.at));
++        }
++        let vq = if q.lookup_type != 0 {
++            let minimum = crate::codebook::float32_unpack(get(&mut b, 32, ledger)?);
++            let delta = crate::codebook::float32_unpack(get(&mut b, 32, ledger)?);
++            let value_bits = get(&mut b, 4, ledger)? + 1;
++            let sequence = get(&mut b, 1, ledger)? != 0;
++            let mut multiplicands = reserved_vec::<u16>(q.multiplicands, ledger)?;
++            for _ in 0..q.multiplicands {
++                let value = get(&mut b, value_bits, ledger)? as u16;
++                push(&mut multiplicands, value, ledger)?;
++            }
++            let mut vq = reserved_vec::<f32>(q.vq_cells, ledger)?;
++            for _ in 0..q.vq_cells {
++                push(&mut vq, 0.0, ledger)?;
++            }
++            for (entry, vector) in vq.chunks_exact_mut(usize::from(q.dimensions)).enumerate() {
++                let mut last = 0.0;
++                let mut divisor = 1u64;
++                for (column, value) in vector.iter_mut().enumerate() {
++                    ledger.visit(1)?;
++                    let index = if q.lookup_type == 1 {
++                        (entry as u64 / divisor) % q.multiplicands
++                    } else {
++                        entry as u64 * u64::from(q.dimensions) + column as u64
++                    };
++                    let scalar = *multiplicands
++                        .get(index as usize)
++                        .ok_or_else(|| error(QuoteErrorKind::ConstructionMismatch, b.at))?;
++                    *value = f32::from(scalar) * delta + minimum + last;
++                    if sequence {
++                        last = *value;
++                    }
++                    if q.lookup_type == 1 {
++                        divisor = mul(divisor, q.multiplicands, b.at)?;
++                    }
++                }
++            }
++            drop(multiplicands);
++            ledger.release(q.multiplicand_bytes)?;
++            Some(vq)
++        } else {
++            None
++        };
++        if b.at != q.end_bit {
++            return Err(error(QuoteErrorKind::ConstructionMismatch, b.at));
++        }
++        let mut words = reserved_vec::<u32>(u64::from(q.codeword_slots), ledger)?;
++        let mut next = [0u32; 33];
++        for &length in &lens {
++            let len = usize::from(length);
++            let word = next[len];
++            if length < 32 && word >> length != 0 {
++                return Err(error(QuoteErrorKind::InvalidTree, b.at));
++            }
++            for i in (1..=len).rev() {
++                ledger.visit(1)?;
++                if next[i] & 1 != 0 {
++                    if i == 1 {
++                        next[1] = next[1]
++                            .checked_add(1)
++                            .ok_or_else(|| error(QuoteErrorKind::InvalidTree, b.at))?;
++                    } else {
++                        next[i] = next[i - 1] << 1;
++                    }
++                    break;
++                }
++                next[i] = next[i]
++                    .checked_add(1)
++                    .ok_or_else(|| error(QuoteErrorKind::InvalidTree, b.at))?;
++            }
++            let branch = next[len];
++            for (shift, value) in next[len..].iter_mut().enumerate().skip(1) {
++                ledger.visit(1)?;
++                if *value == word << shift {
++                    *value = branch << shift;
++                } else {
++                    break;
++                }
++            }
++            push(&mut words, word, ledger)?;
++        }
++        if next
++            .iter()
++            .enumerate()
++            .skip(1)
++            .any(|(depth, n)| n & (u32::MAX >> (32 - depth)) != 0)
++        {
++            return Err(error(QuoteErrorKind::InvalidTree, b.at));
++        }
++        let mut builder = symphonia_core::io::vlc::CodebookBuilder::new(
++            symphonia_core::io::vlc::BitOrder::Reverse,
++        );
++        builder.bits_per_read(q.bits_per_block);
++        let mut observer = TableObserver {
++            ledger,
++            expected_bytes: q.direct_vlc_bytes,
++            requested: false,
++            failure: None,
++        };
++        let result = builder.make_fallible::<symphonia_core::io::vlc::Entry32x32>(
++            &words,
++            &lens,
++            &values,
++            &mut observer,
++        );
++        let codebook = match result {
++            Ok(book) => book,
++            Err(e) => {
++                return Err(observer.failure.unwrap_or_else(|| {
++                    error(
++                        if e.kind() == std::io::ErrorKind::OutOfMemory {
++                            QuoteErrorKind::AllocationFailure
++                        } else {
++                            QuoteErrorKind::ConstructionMismatch
++                        },
++                        b.at,
++                    )
++                }));
++            }
++        };
++        Ok(crate::codebook::VorbisCodebook::from_constructed_parts(
++            codebook,
++            q.dimensions,
++            vq,
++        ))
++    })();
++    crate::full_resource::source_book_done(
++        original_live
++            + if result.is_ok() {
++                q.retained_backing_bytes
++            } else {
++                0
++            },
++    )?;
++    // No credit is issued while temporary or failed table storage is live.
++    ledger.live = if result.is_ok() {
++        add(before, q.retained_backing_bytes, q.end_bit)?
++    } else {
++        before
++    };
++    result
++}
++
++/// Construct only the authenticated borrowed setup's codebook owners. The
++/// exact backing quote and stricter budget are checked before any allocation.
++/// Full codec/carrier capability is never returned by this scoped constructor.
++pub fn construct_books(
++    setup: &[u8],
++    budget: BookBudget,
++    mut canceled: impl FnMut() -> bool,
++) -> Result<CodebookSet> {
++    let quote = SetupBooks::quote(setup, &mut canceled)?;
++    if let BookBudget::RequestedBytes(allowed) = budget {
++        quote.require_backing_budget(allowed)?;
++    }
++    let mut ledger = Ledger {
++        live: 0,
++        peak: 0,
++        allowed: quote.peak_backing_bytes,
++        work: 0,
++        work_allowed: quote.construction_work_upper,
++        requests: 0,
++        poll_at: 0,
++        canceled: &mut canceled,
++    };
++    let mut books =
++        reserved_vec::<crate::codebook::VorbisCodebook>(u64::from(quote.books), &mut ledger)?;
++    // The identical immutable descriptor pass is charged before its operations;
++    // its own scalar counters/cancellation still advance between bounded chunks.
++    ledger.visit(quote.parse_work.total_visits()?)?;
++    let mut cursor = SetupBooks::new(setup)?;
++    while let Some(q) = cursor.next_book(|| (ledger.canceled)())? {
++        let book = build_book(setup, q, &mut ledger)?;
++        push(&mut books, book, &mut ledger)?;
++    }
++    if ledger.live != quote.retained_backing_bytes || ledger.peak > quote.peak_backing_bytes {
++        return Err(error(QuoteErrorKind::ConstructionMismatch, 0));
++    }
++    let receipt = BookConstructionReceipt {
++        retained_backing_bytes: ledger.live,
++        peak_requested_backing_bytes: ledger.peak,
++        constructor_work_visits: ledger.work,
++        allowed_constructor_work_visits: ledger.work_allowed,
++        allocation_requests: ledger.requests,
++    };
++    Ok(CodebookSet {
++        books,
++        quote,
++        receipt,
++    })
++}
+--- a/src/window.rs
++++ b/src/window.rs
+@@ -8,19 +8,20 @@
+ use std::f64::consts;
+ 
+ /// For a given window size, generates the curve of the left-half of the window.
+-fn generate_win_curve(bs: usize) -> Vec<f32> {
++fn generate_win_curve(bs: usize) -> symphonia_core::errors::Result<Vec<f32>> {
+     let len = bs / 2;
+     let denom = f64::from(len as u32);
+ 
+-    let mut slope = vec![0.0; len];
++    let mut slope = crate::full_resource::filled(len, 0.0)?;
+ 
+     for (i, s) in slope.iter_mut().enumerate() {
++        crate::full_resource::work(1)?;
+         let num = f64::from(i as u32) + 0.5;
+         let frac = consts::FRAC_PI_2 * (num / denom);
+         *s = (consts::FRAC_PI_2 * frac.sin().powi(2)).sin() as f32
+     }
+ 
+-    slope
++    Ok(slope)
+ }
+ 
+ pub struct Windows {
+@@ -31,9 +32,9 @@
+ }
+ 
+ impl Windows {
+-    pub fn new(blocksize0: usize, blocksize1: usize) -> Self {
+-        let short = generate_win_curve(blocksize0);
+-        let long = generate_win_curve(blocksize1);
+-        Windows { short, long }
++    pub fn new(blocksize0: usize, blocksize1: usize) -> symphonia_core::errors::Result<Self> {
++        let short = generate_win_curve(blocksize0)?;
++        let long = generate_win_curve(blocksize1)?;
++        Ok(Windows { short, long })
+     }
+ }

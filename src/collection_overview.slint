@@ -1,0 +1,388 @@
+import { FocusPolicy } from "focus_policy.slint";
+// GPL - 3.0-only. Presentation only: callers retain their typed IDs and actions.
+import { UiColors, CardRect, Typography } from "workspace.slint";
+import { TableMetrics, TableFooter } from "table_primitives.slint";
+import { ScrollView } from "std-widgets.slint";
+import { PopupScrollView } from "popup_style.slint";
+import { PlaylistButton, PlaylistCheckBox } from "playlist_gestures.slint";
+import { PlaylistRow } from "playlist_types.slint";
+import { GroupValueRow } from "field_table_types.slint";
+import { GroupValueEntry, CollectionOverviewActionFace } from "overview_control.slint";
+export { CollectionOverviewActionFace } from "overview_control.slint";
+
+// One finite horizontal lane. Controls keep their measured widths; callers
+// reveal their logical rectangles before transferring focus. No model owner.
+export component CollectionHorizontalRow inherits FocusScope {
+    in property <string> label:"Actions";
+    // The consumer binds the actual descendant editor focus. Unhandled edit
+    // shortcuts must bubble to its existing route rather than pan this lane.
+    in property <bool> text-edit-focused;
+    in property <length> minimum-content-width;
+    in property <length> row-height:44px;
+    out property <length> content-width:max(viewport.visible-width,root.minimum-content-width);
+    out property <length> viewport-width:viewport.visible-width;
+    out property <length> scroll-x:viewport.content-x + viewport.body-x;
+    out property <bool> overflowing:root.minimum-content-width > root.width;
+    scrollbar-metric := Text {visible:false;text:"Ag";}
+    height:root.row-height + (root.overflowing ? max(20px,scrollbar-metric.preferred-height) : 0px);
+    min-width:0px;focus-on-tab-navigation:false;
+    accessible-role:groupbox;accessible-label:root.label;
+    public function reveal(x:length,w:length) {
+        if !root.enabled {return;}
+        let offset = w > viewport.visible-width || x + viewport.content-x < 0px ? -x : x + w + viewport.content-x > viewport.visible-width ? viewport.visible-width - x - w : viewport.content-x;
+        viewport.content-x=clamp(offset,min(0px,viewport.visible-width - root.content-width),0px);
+    }
+    // Deliberate panning moves key ownership to the visible row background;
+    // a control moved out of the clip must not strand the next Home/End key.
+    public function pan(direction:float) {root.focus();viewport.content-x=clamp(viewport.content-x - direction * viewport.visible-width,min(0px,viewport.visible-width - root.content-width),0px);}
+    capture-key-pressed(event)=>{
+        if !root.enabled || root.text-edit-focused || !root.overflowing {return reject;}
+        if event.text==Key.Home {root.focus();viewport.content-x=0px;return accept;}
+        if event.text==Key.End {root.focus();viewport.content-x=min(0px,viewport.visible-width - root.content-width);return accept;}
+        if event.modifiers.alt && event.text==Key.LeftArrow {root.pan(-1);return accept;}
+        if event.modifiers.alt && event.text==Key.RightArrow {root.pan(1);return accept;}
+        reject
+    }
+    Rectangle {
+        width:parent.width;height:parent.height;clip:true;
+        viewport := PopupScrollView {
+            enabled:root.enabled;
+            width:parent.width;height:parent.height;body-width:root.content-width;body-height:root.row-height;
+            vertical-scrollbar-policy:always-off;
+            Rectangle {x:viewport.body-x;y:0px;width:root.content-width;height:root.row-height;@children}
+        }
+    }
+}
+
+export component CollectionOverviewSurface inherits Rectangle {
+    background: UiColors.surface;
+    border-radius: 8px;
+    clip: true;
+}
+
+// Both wrappers use these row and action rectangles. No collection/group token,
+// model, selection protocol or query is introduced by the shared presentation.
+export component CollectionOverviewRow inherits Rectangle {
+    in property <bool> selected;
+    in property <bool> selection-space;
+    metrics := TableMetrics { }
+    out property <length> unit: metrics.row-height;
+    out property <length> action-unit: min(root.unit,max(0px,(root.width - 18px) / 3));
+    out property <bool> stacked: root.width < root.unit * 4 + 128px;
+    out property <length> name-left: root.selection-space ? root.unit : 0px;
+    out property <length> name-width: max(0px,root.width - root.name-left - (root.stacked ? 0px : 3 * (root.action-unit + 6px)));
+    out property <length> actions-left: max(0px,root.width - 3 * root.action-unit - 12px);
+    out property <length> actions-top: root.stacked ? root.unit + 6px : 0px;
+    height: root.unit * (root.stacked ? 2 : 1) + (root.stacked ? 6px : 0px);
+    background: root.selected ? UiColors.selected : transparent;
+}
+
+// Neutral visual face only. Typed wrappers keep pointer/keyboard authority.
+component CollectionOverviewDelegate inherits CollectionOverviewRow {
+    in property <string> target;in property <string> label;in property <string> count;in property <string> scope;in property <string> display;in property <string> check-display;in property <string> field;in property <string> geometry-context;
+    in property <bool> checked;in property <bool> ready;in property <bool> check-ready;in property <bool> enabled;in property <bool> checks-enabled;in property <bool> shuffle-available;
+    in property <int> focus-request;in property <bool> focus-requested;in property <int> focus-region;
+    callback opened;callback toggled(bool);callback acted(int);callback focused(int,length,length);callback blurred(int);
+    selection-space:root.checks-enabled;
+    accessible-role:list-item;accessible-label:root.label;accessible-item-selected:root.selected;
+    private property <GroupValueRow> value:{token:root.target,label:root.label,count:root.count,selected:root.selected,checked:root.checked,check-known:root.check-ready,check-pending:!root.check-ready,missing:false};
+    private property <string> effective-field:root.field=="" ? "playlist" : root.field;
+    check:=PlaylistCheckBox {visible:root.checks-enabled;x:0px;y:0px;width:root.unit;height:root.unit;target:root.target;context:root.geometry-context+":"+root.field+":"+root.scope;revision:root.check-display;checked:root.checked;enabled:root.enabled && root.ready;interaction-ready:root.check-ready;label:"Select "+root.label;toggled(value)=>{root.toggled(value);}changed has-focus=>{if self.has-focus {root.focused(4,self.absolute-position.y,self.height);}}}
+    public function restore-check-focus(){if root.focus-requested && root.focus-region==4 && root.focus-request>0 && check.enabled && root.check-ready {check.focus();if check.has-focus {root.focused(4,check.absolute-position.y,check.height);}}}
+    private property <CardRect> focus-geometry:{x:root.absolute-position.x,y:root.absolute-position.y,width:root.width,height:root.height};
+    changed focus-geometry=>{root.restore-check-focus();}
+    changed focus-request=>{root.restore-check-focus();}
+    changed focus-requested=>{root.restore-check-focus();}
+    changed focus-region=>{root.restore-check-focus();}
+    changed target=>{root.restore-check-focus();}
+    changed check-ready=>{root.restore-check-focus();}
+    init=>{root.restore-check-focus();}
+    name:=GroupValueEntry {x:root.name-left;y:0px;width:root.name-width;height:root.unit;row-data:root.value;field:root.effective-field;scope:root.scope;display:root.display;geometry-context:root.geometry-context;enabled:root.enabled && root.ready;focus-request:root.focus-requested && root.focus-region==0 ? root.focus-request : 0;focus-token:root.target;accessible-role:button;accessible-label:"Open "+root.label;
+        opened(token,scope,display)=>{root.opened();}action(token,action,scope,display)=>{root.acted(action==1 || action==2 ? 0 : action==0 ? 1 : 2);}focused(token,y,h)=>{root.focused(0,y,h);}blurred(token)=>{root.blurred(0);}
+    }
+    for index in 3:GroupValueEntry {x:root.actions-left+index*(root.action-unit+6px);y:root.actions-top;width:root.action-unit;height:root.unit;row-data:root.value;field:root.effective-field;scope:root.scope;display:root.display;geometry-context:root.geometry-context;enabled:root.enabled && root.ready && (index!=2 || root.shuffle-available);activation-action:index==0 ? 1 : index==1 ? 0 : 3;show-count:false;icon-only:true;icon:index==0 ? @image-url("../assets/icons/add-to-playlist.svg") : index==1 ? @image-url("../assets/icons/play.svg") : @image-url("../assets/icons/shuffle-on.svg");accessible-role:button;accessible-label:index==0 ? "Add "+root.label+" to a destination" : index==1 ? "Play "+root.label : "Shuffle "+root.label;
+        focus-request:root.focus-requested && root.focus-region==index+1 ? root.focus-request : 0;focus-token:root.target;
+        action(token,action,scope,display)=>{root.acted(action==1 || action==2 ? 0 : action==0 ? 1 : 2);}focused(token,y,h)=>{root.focused(index+1,y,h);}blurred(token)=>{root.blurred(index+1);}
+    }
+}
+// The complete common overview. The two model inputs are borrowed typed
+// adapters; only the active one is read. No mapped/all-catalog model is built.
+export component CollectionOverview inherits CollectionOverviewSurface {
+    in property <bool> group-mode;
+    in property <bool> actions-current:true;
+    in property <string> action-context;
+    in property <[PlaylistRow]> playlist-rows;
+    in property <[GroupValueRow]> group-rows;
+    in property <string> heading-label:"Playlists";
+    in property <string> field-token;
+    in property <string> scope;
+    in property <string> display;
+    in property <string> check-display;
+    in property <string> selection-capture;
+    in property <string> navigation;
+    in property <bool> enabled:true;
+    in property <bool> loading;
+    in property <string> error;
+    in property <string> notice;
+    in property <bool> checks-enabled:true;
+    in property <bool> selection-ready:true;
+    in property <bool> selection-pending;
+    in property <bool> all-checked;
+    in property <bool> selection-partial;
+    in property <bool> bulk-available:true;
+    in property <bool> shuffle-available:true;
+    in property <bool> show-create;
+    in property <bool> allow-delete;
+    in property <int> total-count:-1;
+    in property <int> selected-count;
+    in property <bool> has-more;
+    in property <string> previous-page;
+    in property <string> next-page;
+    in property <string> footer-label;
+    callback item-opened(string,string,string);
+    callback item-checked(string,bool,string);
+    callback item-action(int,string,string,string); // slot 0 Destination,1 Play,2 Shuffle
+    callback checked-action(int,string,string); // same slots, optional3 Delete
+    callback select-all(bool,string);
+    callback continue-requested;
+    callback retry-requested;
+    callback catalog-page(string,string);
+    callback create-requested;
+    callback focus-fallback;
+    metrics:=TableMetrics {}
+    private property <length> unit:metrics.row-height;
+    private property <length> footer-unit:metrics.footer-action-width;
+    private property <length> footer-step:root.footer-unit + metrics.footer-action-gap;
+    private property <int> count:min(128,root.group-mode ? root.group-rows.length : root.playlist-rows.length);
+    private property <bool> interactive:root.enabled && root.actions-current && !root.loading && root.error=="";
+    out property <length> row-unit:root.unit;
+    out property <length> row-height:body.width < root.unit * 4 + 128px ? root.unit * 2 + 6px : root.unit;
+    out property <length> inline-header-minimum:root.unit + 10px + heading-metric.preferred-width + 12px + create.natural-width + 24px;
+    out property <bool> header-wrapped:root.show-create && root.width < root.inline-header-minimum;
+    private property <length> heading-height:max(root.unit,heading-metric.preferred-height);
+    private property <length> header-height:root.header-wrapped ? root.heading-height + create-lane.height + 8px : max(root.heading-height,root.show-create ? create-lane.height : 0px);
+    private property <bool> continuation-visible:root.group-mode ? root.has-more || root.error!="" : root.previous-page!="" || root.next-page!="";
+    private property <length> pager-height:root.continuation-visible ? root.unit + 8px : 0px;
+    private property <length> footer-height:root.checks-enabled ? metrics.footer-height : 0px;
+    private property <int> action-count:root.allow-delete ? 4 : 3;
+    private property <length> actions-width:root.action-count * root.footer-step - metrics.footer-action-gap;
+    out property <bool> create-focused:create.has-focus;
+    out property <bool> bulk-visible:root.selected-count>0;
+    out property <CardRect> heading-rect:{x:heading.x,y:heading.y,width:heading.width,height:heading.height};
+    out property <CardRect> create-rect:{x:create-lane.x + create.x,y:create-lane.y,width:create.width,height:create.height};
+    out property <length> create-scroll-x:0px;
+    out property <bool> create-label-contained:create.label-contained;
+    out property <length> scroll-y:list.content-y;
+    out property <length> body-height:body.height;
+    out property <length> body-y:body.y;
+    out property <CardRect> body-rect:{x:body.x,y:body.y,width:body.width,height:body.height};
+    out property <CardRect> footer-rect:{x:footer.x,y:footer.y,width:footer.width,height:footer.height};
+    out property <length> footer-scroll-y:0px;
+    out property <length> header-check-x:all.x;
+    out property <length> body-check-x:body.x;
+    out property <length> checkbox-face-size:root.unit * 0.675;
+    out property <length> footer-actions-x:actions.x;
+    out property <length> footer-actions-scroll-x:actions.content-x;
+    out property <length> footer-action-unit:root.footer-unit;
+    out property <int> focused-bulk:-1;
+    out property <bool> bulk-focus-contained:root.focused-bulk>=0 && root.focused-bulk * root.footer-step + actions.content-x>=-0.5px && root.focused-bulk * root.footer-step + actions.content-x + root.footer-unit<=actions.visible-width + 0.5px;
+    out property <int> focused-value:-1;
+    out property <int> focused-region;
+    out property <bool> row-focus-active;
+    out property <bool> focus-transfer-pending:root.focus-pending;
+    out property <int> first-realized-value:clamp(floor(-list.content-y / root.row-height),0,max(0,root.count - root.realized-values));
+    out property <int> realized-values;
+    private property <int> viewport-slots: max(0,min(root.count,ceil(body.height / root.row-height)+1));
+    // Keep a full bounded window at the end of the page. Replacing the
+    // repeater model on scroll would also replace the focused delegate.
+    init => { root.realized-values = root.viewport-slots; }
+    changed viewport-slots => { root.realized-values = root.viewport-slots; }
+    out property <CardRect> focused-control-rect:{x:0px,y:root.focused-value * root.row-height + list.content-y + (root.focused-region>=1 && root.focused-region<=3 && root.row-height>root.unit ? root.unit+6px : 0px),width:body.width,height:root.unit};
+    private property <int> focus-index:-1;
+    private property <string> focus-token;
+    private property <int> focus-region;
+    private property <int> focus-sequence;
+    private property <bool> focus-pending;
+    private property <bool> focus-dispatched;
+    private property <int> footer-focus-index:-1;
+    private property <int> footer-focus-sequence;
+    public function focus-header(){header-focus.focus();}
+    pure function can-use-checked-action(slot:int) -> bool {
+        return slot>=0 && slot<root.action-count && root.checks-enabled && root.enabled && root.actions-current
+            && root.bulk-available && root.selected-count>0 && root.selection-ready && !root.selection-pending
+            && (slot!=2 || root.shuffle-available);
+    }
+    public function focus-checked-action(slot:int){
+        if root.can-use-checked-action(slot) {
+            root.reveal-action(slot);
+            root.footer-focus-index=slot;
+            root.footer-focus-sequence+=1;
+        }
+    }
+    public pure function token(index:int)->string {return root.group-mode ? root.group-rows[index].token : root.playlist-rows[index].token;}
+    public function focus-create(){create.focus();}
+    public function reveal-action(index:int) {
+        let x = index * root.footer-step;
+        let left = x + actions.content-x;
+        let right = left + root.footer-unit;
+        let offset = index < 0 ? actions.content-x : left < 0px ? -x : right > actions.visible-width ? actions.visible-width - x - root.footer-unit : actions.content-x;
+        actions.content-x = clamp(offset,min(0px,actions.visible-width - root.actions-width),0px);
+    }
+    public function reveal-footer(y:length,h:length){root.reveal-action(root.focused-bulk);}
+    function reveal-row-control(index:int,region:int) {
+        let offset = region >= 1 && region <= 3 && root.row-height > root.unit ? root.unit + 6px : 0px;
+        let top = index * root.row-height + offset;
+        let extent = min(root.unit,body.height);
+        let scroll = list.content-y;
+        let next = top + scroll < 0px ? -top
+            : top + scroll + extent > body.height ? body.height - top - extent
+            : scroll;
+        list.content-y = clamp(next, min(0px, body.height - list.content-height), 0px);
+    }
+    public function focus-control(index:int,region:int){
+        if !root.interactive || index<0 || index>=root.count {root.focus-fallback();return;}
+        let realized=index>=root.first-realized-value && index<root.first-realized-value+root.realized-values;
+        let previous-offset=list.content-y;
+        root.focus-index=index;root.focus-token=root.token(index);root.focus-region=region;root.focus-dispatched=false;root.focus-pending=true;
+        root.reveal-row-control(index, region);
+        // Existing controls can focus in this turn. A cold virtual row keeps
+        // its exact request through one finite post-layout handoff instead.
+        if realized && previous-offset==list.content-y {root.focus-dispatched=true;root.focus-sequence+=1;}
+    }
+    public function focus-value(index:int){root.focus-control(index,0);}
+    changed navigation=>{list.content-y=0px;root.focus-pending=false;root.focus-token="";root.focused-value=-1;}
+    changed scope=>{root.focus-pending=false;root.focus-token="";root.focused-value=-1;list.content-y=0px;}
+    changed display=>{root.focus-pending=false;root.focus-token="";}
+    changed visible=>{if !root.visible {root.focus-pending=false;root.focus-token="";}}
+    // One event-loop turn, including fake clocks; not a recurring focus poll.
+    Timer {
+        interval:0ms;
+        running:root.focus-pending && !root.focus-dispatched;
+        triggered => {
+            if root.focus-index >= 0 && root.focus-index < root.count && root.token(root.focus-index) == root.focus-token {
+                root.reveal-row-control(root.focus-index, root.focus-region);
+                root.focus-dispatched = true;
+                root.focus-sequence += 1;
+            } else {
+                root.focus-pending = false;
+                root.focus-fallback();
+            }
+        }
+    }
+    heading-metric:=Text {visible:false;text:root.heading-label;font-size:Typography.large;font-weight:600;}
+    all:=PlaylistCheckBox {visible:root.checks-enabled;x:12px;y:8px;width:root.unit;height:root.unit;target:root.field-token;context:root.scope;revision:root.check-display;checked:root.all-checked;partial:root.selection-partial;enabled:root.enabled && root.actions-current && root.selection-ready;interaction-ready:!root.selection-pending;label:"Select all " + root.heading-label;toggled(value)=>{root.select-all(value,root.check-display);}}
+    heading:=Text {x:12px+(root.checks-enabled ? root.unit+10px : 0px);y:8px;width:max(0px,root.width - self.x - (root.show-create && !root.header-wrapped ? create.natural-width+24px : 12px));height:root.heading-height;text:root.heading-label;font-size:Typography.large;font-weight:600;color:UiColors.primary;vertical-alignment:center;overflow:elide;}
+    header-focus:=FocusScope{x:heading.x;y:heading.y;width:heading.width;height:heading.height;focus-on-click:false;focus-on-tab-navigation:false;accessible-role:groupbox;accessible-label:root.heading-label;Rectangle{width:parent.width;height:parent.height;border-width:(header-focus.has-focus && FocusPolicy.keyboard-focus-visible) ? 2px : 0px;border-color:UiColors.focus;background:transparent;}}
+    create-lane:=Rectangle {visible:root.show-create;x:root.header-wrapped ? 12px : max(12px,root.width - create.natural-width - 12px);y:root.header-wrapped ? root.heading-height+16px : 8px;width:max(0px,root.width - self.x - 12px);height:create.height;
+        create:=PlaylistButton {x:0px;y:0px;width:min(self.natural-width,parent.width);label:"Create Playlist";repeat-activation:false;enabled:root.enabled && root.show-create;revision:root.display;context:root.navigation+":"+(self.absolute-position.x/1px)+":"+(self.absolute-position.y/1px);clicked=>{root.create-requested();}}
+    }
+    body:=FocusScope {x:12px;y:root.header-height+20px;width:max(0px,root.width - 24px);height:max(0px,pager.y - self.y - (root.checks-enabled ? 0px : 12px));focus-on-click:false;focus-on-tab-navigation:false;
+        accessible-role:AccessibleRole.list;accessible-label:root.heading-label;accessible-item-count:root.count;
+        capture-key-pressed(event)=>{
+            if !root.interactive {return reject;}
+            // A requested focus target is not yet action authority. Consume
+            // local shortcuts too, without replay or a global Pause fallback.
+            if root.focus-pending && (event.text==Key.Space || event.text==Key.Return || (event.modifiers.control && (event.text=="p" || event.text=="q" || event.text=="l" || event.text=="s"))){return accept;}
+            if event.modifiers.control && root.focused-value>=0 && root.focused-value<root.count {
+                if event.text=="p" {root.item-action(1,root.token(root.focused-value),root.scope,root.display);return accept;}
+                if event.text=="q" || event.text=="l" {root.item-action(0,root.token(root.focused-value),root.scope,root.display);return accept;}
+                if event.text=="s" && root.shuffle-available {root.item-action(2,root.token(root.focused-value),root.scope,root.display);return accept;}
+            }
+            if event.text==Key.Tab && root.focused-value>=0 {
+                let current=root.checks-enabled ? root.focused-region==4 ? 0 : root.focused-region+1 : root.focused-region;
+                let next=current+(event.modifiers.shift ? -1 : 1);let last=root.checks-enabled ? 4 : 3;
+                let index=root.focused-value+(next<0 ? -1 : next>last ? 1 : 0);
+                if index>=0 && index<root.count {root.focus-control(index,next<0 ? 3 : next>last ? root.checks-enabled ? 4 : 0 : root.checks-enabled ? next==0 ? 4 : next - 1 : next);return accept;}
+            }
+            if event.text==Key.Home {root.focus-value(0);return accept;}if event.text==Key.End {root.focus-value(root.count - 1);return accept;}
+            if event.text==Key.UpArrow || event.text==Key.DownArrow {root.focus-value(clamp(root.focused-value+(event.text==Key.UpArrow ? -1 : 1),0,root.count - 1));return accept;}
+            if event.text==Key.PageUp || event.text==Key.PageDown {root.focus-value(clamp(root.focused-value+(event.text==Key.PageUp ? -1 : 1)*max(1,floor(body.height/root.row-height)),0,root.count - 1));return accept;}reject
+        }
+        list:=ScrollView {width:parent.width;height:parent.height;content-width:self.visible-width;content-height:root.count*root.row-height;horizontal-scrollbar-policy:always-off;
+            for slot in root.realized-values: CollectionOverviewDelegate {
+                private property <int> index:root.first-realized-value+slot;
+                x:0px;y:self.index*root.row-height;width:list.visible-width;
+                target:root.token(self.index);label:root.group-mode ? root.group-rows[self.index].label+(root.group-rows[self.index].missing ? " · Missing" : "") : root.playlist-rows[self.index].name;
+                count:root.group-mode ? root.group-rows[self.index].count : root.playlist-rows[self.index].count;
+                selected:root.group-mode ? root.group-rows[self.index].selected : root.playlist-rows[self.index].checked;
+                checked:root.group-mode ? root.group-rows[self.index].checked : root.playlist-rows[self.index].checked;
+                ready:root.group-mode || root.playlist-rows[self.index].ready;
+                check-ready:root.selection-ready && !root.selection-pending && (!root.group-mode || (root.group-rows[self.index].check-known && !root.group-rows[self.index].check-pending));
+                scope:root.scope;display:root.display;check-display:root.check-display;field:root.field-token;checks-enabled:root.checks-enabled;enabled:root.interactive;shuffle-available:root.shuffle-available;
+                geometry-context:root.action-context+":"+(body.absolute-position.x/1px)+":"+(body.absolute-position.y/1px)+":"+(body.width/1px)+":"+(body.height/1px)+":"+(list.content-y/1px);
+                focus-request:root.focus-sequence;focus-requested:root.focus-pending && root.focus-dispatched && root.focus-index==self.index && root.focus-token==self.target;focus-region:root.focus-region;
+                focused(region,y,h)=>{if !root.focus-pending || (self.index==root.focus-index && self.target==root.focus-token && region==root.focus-region) {root.row-focus-active=true;root.focus-pending=false;root.focused-value=self.index;root.focused-region=region;let offset=region>=1 && region<=3 && root.row-height>root.unit ? root.unit+6px : 0px;let top=self.index*root.row-height+offset;let extent=min(root.unit,body.height);list.content-y=clamp(top+list.content-y<0px ? -top : top+list.content-y+extent>body.height ? body.height - top - extent : list.content-y,min(0px,body.height - list.content-height),0px);}}
+                blurred(region)=>{if self.index==root.focused-value && region==root.focused-region {root.row-focus-active=false;}}
+                opened=>{root.item-opened(self.target,root.scope,root.display);}
+                toggled(value)=>{root.item-checked(self.target,value,root.check-display);}
+                acted(action)=>{root.item-action(action,self.target,root.scope,root.display);}
+            }
+            if root.error!="" || (!root.loading && root.count==0 && (root.notice!="" || root.total-count==0)): Text {x:8px;y:8px;width:max(0px,parent.width - 16px);text:root.error!="" ? root.error : root.notice!="" ? root.notice : "No items.";wrap:word-wrap;color:UiColors.secondary;}
+        }
+    }
+    pager := HorizontalLayout {x:12px;y:max(0px,footer.y - root.pager-height);width:max(0px,root.width - 24px);height:root.pager-height;visible:root.continuation-visible;spacing:8px;
+        if root.group-mode: PlaylistButton {label:root.error!="" ? "Retry values" : "More values";enabled:root.enabled && !root.loading;target:root.field-token;revision:root.display;context:root.action-context+":"+root.scope;clicked=>{if root.error!="" {root.retry-requested();}else{root.continue-requested();}}}
+        if !root.group-mode: PlaylistButton {label:"Previous";enabled:root.enabled && root.previous-page!="";target:root.previous-page;revision:root.display;clicked=>{root.catalog-page(root.previous-page,root.display);}}
+        if !root.group-mode: PlaylistButton {label:"Next";enabled:root.enabled && root.next-page!="";target:root.next-page;revision:root.display;clicked=>{root.catalog-page(root.next-page,root.display);}}
+    }
+    footer := TableFooter {
+        visible: root.checks-enabled;
+        x: metrics.card-inset; y: max(0px,root.height - root.footer-height - (root.checks-enabled ? metrics.card-inset : 0px));
+        width: max(0px,root.width - 2 * self.x); height: root.footer-height;
+        label: root.footer-label; actions-width: actions.width + 8px;
+    }
+    actions := ScrollView {
+        visible: footer.visible;
+        x: footer.x + footer.width - self.width; y: footer.y;
+        width: min(footer.width,root.actions-width,max(root.footer-unit,root.width - min(160px,root.width / 2) - 24px));
+        height: footer.height;
+        horizontal-scrollbar-policy: always-off; vertical-scrollbar-policy: always-off;
+        content-width: root.actions-width; content-height: self.visible-height;
+        changed visible-width => { root.reveal-action(root.focused-bulk); }
+        changed content-width => { root.reveal-action(root.focused-bulk); }
+        FocusScope {
+            x: 0px; y: 0px; width: root.actions-width; height: root.footer-height;
+            focus-on-tab-navigation: false; focus-on-click: false;
+            capture-key-pressed(event) => {
+                if root.focused-bulk < 0 || event.text != Key.Tab || event.modifiers.control || event.modifiers.alt || event.modifiers.meta { return reject; }
+                let step = event.modifiers.shift ? -1 : 1;
+                let next = root.focused-bulk + step;
+                let slot = next == 2 && !root.shuffle-available ? next + step : next;
+                if !root.can-use-checked-action(slot) { return reject; }
+                root.focus-checked-action(slot);
+                return accept;
+            }
+            for index in root.action-count: PlaylistButton {
+                x: index * root.footer-step; y: 0px;
+                width: root.footer-unit; height: root.footer-height;
+                target: root.selection-capture; revision: root.check-display; context: root.scope;
+                enabled: root.can-use-checked-action(index);
+                repeat-activation: index != 3;
+                label: index == 0 ? "Add checked items to a destination" : index == 1 ? "Play checked items" : index == 2 ? "Shuffle checked items" : "Delete selected playlists";
+                icon-only: true; icon-only-size: metrics.footer-icon-size; colorize-icon: true;
+                glyph: index == 3 ? "\u{e74d}" : "";
+                icon: index == 0 ? @image-url("../assets/icons/add-to-playlist.svg") : index == 1 ? @image-url("../assets/icons/play.svg") : index == 2 ? @image-url("../assets/icons/shuffle-on.svg") : empty-icon.source;
+                in property <int> requested-focus: root.footer-focus-sequence;
+                changed requested-focus => { if root.footer-focus-index == index { self.focus(); } }
+                clicked => { root.checked-action(index,root.selection-capture,root.check-display); }
+                changed has-focus => {
+                    if self.has-focus {
+                        root.focused-bulk = index;
+                        root.reveal-action(index);
+                    } else if root.focused-bulk == index {
+                        root.focused-bulk = -1;
+                    }
+                }
+            }
+        }
+    }
+    empty-icon:=Image {visible:false;}
+}
+
+
+
+
+
+
+
+

@@ -1,0 +1,506 @@
+import { PopupActionFooter, PopupBody, PopupFrame, PopupKeys, PopupPanel, PopupLayout, PopupText } from "popup_style.slint";
+import { AnimatedComboBox as ComboBox } from "animated_combo.slint";
+import { FocusPolicy } from "focus_policy.slint";
+// GPL-3.0-only. Intrinsic Settings content; the Settings body owns scrolling.
+import { VerticalBox } from "std-widgets.slint";
+import { SettingsCheck } from "settings_controls.slint";
+import { UiColors, Typography, CardRect } from "workspace.slint";
+import { PlaylistButton, PlaylistCheckBox } from "playlist_gestures.slint";
+import { FieldIcons } from "field_icons.slint";
+import { CollectionHorizontalRow } from "collection_overview.slint";
+export struct FieldSettingsRow { token: string, name: string, icon-index: int, songs: bool, sidebar: bool, locked: bool }
+
+component RoleChoice inherits ComboBox {
+    // ComboBox writes index/value on selection and model replacement. Keep
+    // independent owner bindings, including an unchanged null index after Save.
+    in property <int> owner-index;
+    private property <string> owner-value: self.model[root.owner-index];
+    callback chosen(int);
+    function hydrate() {
+        if self.current-index != root.owner-index { self.current-index = root.owner-index; }
+        if self.current-value != root.owner-value { self.current-value = root.owner-value; }
+    }
+    current-index: root.owner-index; current-value: root.owner-value;
+    init => { root.hydrate(); }
+    changed owner-index => { root.hydrate(); }
+    changed owner-value => { root.hydrate(); }
+    changed model => { root.hydrate(); }
+    changed enabled => { root.hydrate(); }
+    // Dispatch the actual input index before hydration restores owner state.
+    selected(value) => { root.chosen(self.current-index); root.hydrate(); }
+}
+
+export component FieldSettingsEntry inherits Rectangle {
+    in property <FieldSettingsRow> row-data;
+    in property <int> index;
+    in property <int> count;
+    in property <string> revision;
+    in property <bool> available: true;
+    in property <length> font-size: 14px;
+    in property <int> focus-request;
+    callback songs(bool);
+    callback sidebar(bool);
+    callback edit;
+    callback delete;
+    callback move(int);
+    callback reveal(length,length);
+    private property <length> gap:root.font-size * 0.2;
+    private property <length> pad:root.font-size * 0.1;
+    private property <length> unit:max(0px,min(root.font-size * 2.2,(root.width - root.pad * 2 - root.gap * 3) / 4));
+    private property <length> icon-edge:min(root.font-size * 1.4,root.unit);
+    private property <length> face-edge:min(root.unit,root.line-height) * 0.8;
+    private property <length> glyph-edge:min(root.font-size * 1.3,root.face-edge * 0.75);
+    private property <length> handle-width:min(root.unit,max(24px,root.font-size * 1.5));
+    private property <length> controls-width:root.unit * 4 + root.gap * 3;
+    private property <bool> compact:root.width < root.pad * 2 + root.unit * 2 + root.controls-width + root.gap * 4 + root.font-size * 6;
+    name-metric := Text {visible:false;text:root.row-data.name;font-size:root.font-size;}
+    private property <length> line-height:max(root.font-size * 2.0,name-metric.preferred-height + root.pad * 2);
+    height:root.pad * 2 + (root.compact ? root.line-height * 2 + root.gap : root.line-height);
+    out property <CardRect> edit-rect:{x:controls.x + edit-button.x,y:controls.y + edit-button.y,width:edit-button.width,height:edit-button.height};
+    out property <CardRect> delete-rect:{x:controls.x + delete-button.x,y:controls.y + delete-button.y,width:delete-button.width,height:delete-button.height};
+    out property <CardRect> icon-rect:{x:field-icon.x,y:field-icon.y,width:field-icon.width,height:field-icon.height};
+    out property <length> control-glyph-size:root.glyph-edge;
+    out property <length> checkbox-size:songs-box.face-size;
+    out property <length> control-face-size:root.face-edge;
+    out property <bool> stacked:root.compact;
+    min-width: 0px;
+    background: (handle-keys.has-focus && FocusPolicy.keyboard-focus-visible) ? UiColors.selected : transparent;
+    border-width: (handle-keys.has-focus && FocusPolicy.keyboard-focus-visible) ? 1px : 0px; border-color: UiColors.focus;
+    accessible-role: groupbox;
+    accessible-label: root.row-data.name + (root.row-data.locked ? ", fixed field" : ", position " + (root.index + 1) + " of " + root.count);
+    out property <bool> has-focus: handle-keys.has-focus || edit-button.has-focus || delete-button.has-focus || songs-box.has-focus || sidebar-box.has-focus;
+    out property <bool> dragging: root.armed;
+    out property <bool> column-checked: songs-box.checked;
+    out property <bool> sidebar-checked: sidebar-box.checked;
+    out property <bool> edit-enabled: edit-button.enabled;
+    out property <length> handle-x: handle.absolute-position.x + handle.width / 2;
+    out property <length> handle-y: handle.absolute-position.y + handle.height / 2;
+    out property <length> row-height: root.height;
+    public function focus-row() { if root.row-data.locked { edit-button.focus(); } else { handle-keys.focus(); } }
+    changed focus-request => { if root.focus-request > 0 { root.focus-row(); } }
+    in property <bool> coordinated-drag;
+    in property <bool> drop-active;
+    in property <length> drop-pointer-y;
+    callback drag-request(int,length); // begin, move, release, cancel; logical window Y
+    callback drop-target(int,length); // insertion boundary, logical window Y
+    private property <length> screen-top:root.absolute-position.y;
+    public function report-drop() {
+        if root.drop-active && root.drop-pointer-y>=root.screen-top && root.drop-pointer-y<=root.screen-top+root.height {
+            let after=root.index==0 ? true : root.drop-pointer-y>=root.screen-top+root.height/2;
+            root.drop-target(root.index+(after ? 1 : 0),root.screen-top+(after ? root.height : 0px));
+        }
+    }
+    changed drop-pointer-y => {root.report-drop();}
+    changed drop-active => {root.report-drop();}
+    changed screen-top => {root.report-drop();}
+    changed height => {root.report-drop();}
+    changed revision => {root.armed=false;}
+    changed row-data => {if root.armed {root.drag-request(3,0px);}root.armed=false;}
+    changed available => {if !root.available {root.armed=false;}}
+    private property <string> drag-token;
+    private property <string> drag-revision;
+    private property <bool> armed;
+    private property <length> start-y;
+    public function drag-begin(y: length) {
+        root.drag-token = root.row-data.token; root.drag-revision = root.revision;
+        root.start-y = y; root.armed = root.available && !root.row-data.locked;
+        if root.armed && root.coordinated-drag {root.drag-request(0,y);}
+    }
+    public function drag-end(y: length) {
+        let valid = root.armed && root.available && !root.row-data.locked && root.row-data.token == root.drag-token && root.revision == root.drag-revision;
+        root.armed = false;
+        if valid && root.coordinated-drag {root.drag-request(2,y);}
+        else if valid {
+            let target = clamp(root.index + round((y - root.start-y) / root.height),1,root.count - 1);
+            if target != root.index { root.move(target); }
+        }
+    }
+    handle := Rectangle {
+        x:root.pad;y:root.pad;width:root.handle-width;height:root.line-height;
+        accessible-role: button; accessible-enabled: root.available && !root.row-data.locked;
+        accessible-label: "Reorder " + root.row-data.name + ", position " + (root.index + 1) + ". Control Up or Down moves the field.";
+        Text { font-size:root.font-size; text: root.row-data.locked ? "●" : "↕"; color: UiColors.secondary; horizontal-alignment: center; vertical-alignment: center; }
+        handle-keys := FocusScope {
+            width: parent.width; height: parent.height;
+            enabled: root.available && !root.row-data.locked;
+            changed has-focus => { if self.has-focus { root.reveal(root.absolute-position.y,root.height); } }
+            key-pressed(event) => {
+                if event.text == Key.Escape && root.armed {root.armed=false;root.drag-request(3,0px);return accept;}
+                if event.modifiers.control {
+                    if event.text == Key.UpArrow && root.index > 1 { root.move(root.index - 1); return accept; }
+                    if event.text == Key.DownArrow && root.index + 1 < root.count { root.move(root.index + 1); return accept; }
+                }
+                reject
+            }
+        }
+        TouchArea {
+            enabled: root.available && !root.row-data.locked; mouse-cursor: MouseCursor.move;
+            pointer-event(event) => {
+                if event.kind == PointerEventKind.down && event.button == PointerEventButton.left { handle-keys.focus(); root.drag-begin(self.absolute-position.y+self.mouse-y); }
+                if event.kind == PointerEventKind.up && event.button == PointerEventButton.left { root.drag-end(self.absolute-position.y+self.mouse-y); }
+                if event.kind == PointerEventKind.cancel { root.armed = false; root.drag-request(3,0px); }
+            }
+            moved => {if self.pressed && root.armed && root.coordinated-drag {root.drag-request(1,self.absolute-position.y+self.mouse-y);}
+            }
+        }
+    }
+    field-icon := Image {
+        x:root.pad + root.handle-width + root.gap;
+        y:root.pad + (root.line-height - self.height) / 2;
+        width:root.icon-edge;height:root.icon-edge;source:FieldIcons.image(root.row-data.icon-index);colorize:UiColors.primary;
+    }
+    Text {
+        x:field-icon.x + field-icon.width + root.gap;y:root.pad;height:root.line-height;
+        width:max(0px,(root.compact ? root.width - root.pad : controls.x - root.gap) - self.x);
+        text:root.row-data.name;font-size:root.font-size;color:UiColors.primary;overflow:elide;vertical-alignment:center;accessible-label:root.row-data.name;
+    }
+    // Explicit cell geometry keeps both icon buttons centered on the same band;
+    // no child natural-height or layout stretch can shift one outside its row.
+    controls := Rectangle {
+        x:root.width - root.pad - root.controls-width;
+        y:root.pad + (root.compact ? root.line-height + root.gap : 0px);
+        width:root.controls-width;height:root.line-height;
+        songs-box := PlaylistCheckBox {
+            x:0px;y:0px;width:root.unit;height:parent.height;row-height:root.face-edge / 0.675;
+            checked:root.row-data.locked ? root.row-data.token == "1" : root.row-data.songs;enabled:root.available && !root.row-data.locked;
+            target:root.row-data.token;revision:root.revision;label:root.row-data.name + " column";
+            toggled(value) => { root.songs(value); } changed has-focus => { if self.has-focus { root.reveal(root.absolute-position.y,root.height); } }
+        }
+        sidebar-box := PlaylistCheckBox {
+            x:root.unit + root.gap;y:0px;width:root.unit;height:parent.height;row-height:root.face-edge / 0.675;
+            checked:root.row-data.locked ? root.row-data.token == "1" : root.row-data.sidebar;enabled:root.available && !root.row-data.locked;
+            target:root.row-data.token;revision:root.revision;label:root.row-data.name + " sidebar";
+            toggled(value) => { root.sidebar(value); } changed has-focus => { if self.has-focus { root.reveal(root.absolute-position.y,root.height); } }
+        }
+        edit-button := PlaylistButton {
+            repeat-activation: false;
+            x:(root.unit + root.gap) * 2;y:0px;width:root.unit;height:parent.height;
+            label:"Edit " + root.row-data.name;glyph:"";icon-only:true;icon-size:root.glyph-edge;
+            target:root.row-data.token;revision:root.revision;enabled:root.available;
+            border-width:0px;background:transparent;
+            Rectangle {width:root.face-edge;height:self.width;x:(parent.width - self.width)/2;y:(parent.height - self.height)/2;background:edit-button.hovered ? UiColors.hover : transparent;border-width:(edit-button.has-focus && FocusPolicy.keyboard-focus-visible) ? 2px : 1px;border-color:(edit-button.has-focus && FocusPolicy.keyboard-focus-visible) ? UiColors.focus : UiColors.border;border-radius:4px;opacity:edit-button.enabled ? 1 : 0.45;accessible-role:none;}
+            // Explicit glyph follows the face; an opaque hover cannot cover it.
+            Text {width:root.glyph-edge;height:self.width;x:(parent.width - self.width)/2;y:(parent.height - self.height)/2;text:"\u{e70f}";font-family:"Segoe MDL2 Assets";font-size:root.glyph-edge;color:UiColors.primary;opacity:edit-button.enabled ? 1 : 0.5;horizontal-alignment:center;vertical-alignment:center;accessible-role:none;}
+            clicked => { root.edit(); } changed has-focus => { if self.has-focus { root.reveal(root.absolute-position.y,root.height); } }
+        }
+        delete-button := PlaylistButton {
+            repeat-activation: false;
+            x:(root.unit + root.gap) * 3;y:0px;width:root.unit;height:parent.height;
+            label:"Delete " + root.row-data.name;glyph:"";icon-only:true;icon-size:root.glyph-edge;
+            target:root.row-data.token;revision:root.revision;enabled:root.available && !root.row-data.locked;
+            border-width:0px;background:transparent;
+            Rectangle {width:root.face-edge;height:self.width;x:(parent.width - self.width)/2;y:(parent.height - self.height)/2;background:delete-button.hovered ? UiColors.hover : transparent;border-width:(delete-button.has-focus && FocusPolicy.keyboard-focus-visible) ? 2px : 1px;border-color:(delete-button.has-focus && FocusPolicy.keyboard-focus-visible) ? UiColors.focus : UiColors.border;border-radius:4px;opacity:delete-button.enabled ? 1 : 0.45;accessible-role:none;}
+            // Explicit glyph follows the face; an opaque hover cannot cover it.
+            Text {width:root.glyph-edge;height:self.width;x:(parent.width - self.width)/2;y:(parent.height - self.height)/2;text:"\u{e74d}";font-family:"Segoe MDL2 Assets";font-size:root.glyph-edge;color:UiColors.primary;opacity:delete-button.enabled ? 1 : 0.5;horizontal-alignment:center;vertical-alignment:center;accessible-role:none;}
+            clicked => { root.delete(); } changed has-focus => { if self.has-focus { root.reveal(root.absolute-position.y,root.height); } }
+        }
+    }
+
+}
+
+export component FieldSettingsPanel inherits Rectangle {
+    in property <[string]> role-names;
+    in-out property <length> page-scroll-y;
+    in property <length> page-scroll-min;
+    in property <int> title-role-index;
+    in property <int> artist-role-index;
+    in property <int> lyrics-role-index;
+    in property <[int]> information-role-indices;
+    in property <bool> same-folder-lyrics;
+    callback role(int,int,string);
+    callback external-lyrics(bool,string);
+    in property <[FieldSettingsRow]> rows;
+    in property <string> revision;
+    in property <bool> available;
+    in property <bool> saving;
+    in property <bool> retry-available;
+    in property <bool> readback-available;
+    in property <string> message;
+    in property <length> font-size: 14px;
+    callback visibility(string,bool,bool,string);
+    callback reordered(string,int,string);
+    callback edit(string,string);
+    callback request-delete(string,string,string); // token, bounded label, revision
+    callback request-reset;
+    callback add;
+    callback retry;
+    callback reveal(length,length);
+    out property <bool> drag-preview-visible:root.drag-active;
+    out property <int> drag-destination:root.drag-target;
+    out property <length> drop-marker-y:root.marker-y;
+    private property <string> drag-token;
+    private property <string> drag-revision;
+    private property <string> drag-name;
+    private property <int> drag-icon;
+    private property <int> drag-origin;
+    private property <int> drag-target;
+    private property <length> drag-start-y;
+    private property <length> drag-pointer-y;
+    private property <length> marker-y;
+    private property <bool> drag-active;
+    public function cancel-drag() {root.drag-token="";root.drag-active=false;}
+    public function drag(stage:int,token:string,index:int,y:length) {
+        if stage==3 {root.cancel-drag();return;}
+        if stage==0 {
+            root.cancel-drag();
+            if !root.available || root.saving || index<=0 || index>=root.rows.length || root.rows[index].token!=token || root.rows[index].locked {return;}
+            root.drag-token=token;root.drag-revision=root.revision;root.drag-origin=index;root.drag-target=index;
+            root.drag-start-y=y;root.drag-pointer-y=y;root.drag-name=root.rows[index].name;root.drag-icon=root.rows[index].icon-index;
+            return;
+        }
+        if root.drag-token!=token || root.drag-revision!=root.revision || !root.available || root.saving {root.cancel-drag();return;}
+        root.drag-pointer-y=y;
+        if abs(y - root.drag-start-y)>=4px {root.drag-active=true;}
+        if stage==2 {
+            let admit=root.drag-active && root.drag-target!=root.drag-origin;
+            let target=root.drag-target;let revision=root.drag-revision;
+            root.cancel-drag();
+            if admit {root.reordered(token,target,revision);}
+        }
+    }
+    changed revision => {root.cancel-drag();}
+    changed available => {if !root.available {root.cancel-drag();}}
+    changed saving => {if root.saving {root.cancel-drag();}}
+    changed visible => {if !root.visible {root.cancel-drag();}}
+    private property <int> focused-index: -1;
+    private property <int> focus-serial;
+    height: content.preferred-height;
+    preferred-height: content.preferred-height;
+    out property <length> body-height: content.preferred-height;
+    out property <length> footer-bottom: footer.y + footer.height;
+    out property <CardRect> add-action-rect:{x:add-button.x + field-actions.scroll-x,y:field-actions.y,width:add-button.width,height:add-button.height};
+    out property <CardRect> reset-action-rect:{x:reset-button.x + field-actions.scroll-x,y:field-actions.y,width:reset-button.width,height:reset-button.height};
+    out property <length> actions-scroll-x:field-actions.scroll-x;
+    out property <length> actions-viewport-width:field-actions.viewport-width;
+    out property <length> actions-content-width:field-actions.content-width;
+    out property <bool> add-focused:add-button.has-focus;
+    out property <bool> reset-focused:reset-button.has-focus;
+    action-metric := Text {visible:false;text:"Ag";font-size:root.font-size;}
+    private property <length> action-height:max(32px,action-metric.preferred-height + 10px);
+    private property <length> action-gap:max(8px,root.font-size * 0.5);
+    out property <length> first-row-top:guidance.absolute-position.y + guidance.height + root.font-size * 0.2;
+    public function focus-add() { field-actions.reveal(add-button.x,add-button.width);add-button.focus(); }
+    public function focus-first() {if root.rows.length>2 {root.focus-row(1);}else{root.focus-add();}}
+    public function focus-last() {field-actions.reveal(reset-button.x,reset-button.width);reset-button.focus();}
+    public function focus-row(index: int) { root.focused-index = index; root.focus-serial += 1; }
+    content := VerticalBox {
+        width: root.width; height: self.preferred-height; padding: 0px; spacing: root.font-size * 0.2;
+        Text { text: "Library fields"; font-size: Typography.large; color: UiColors.primary; wrap: word-wrap; min-width: 0px; }
+        guidance := Text { text: "Changes save immediately. Controls wait for the saved outcome before accepting another change. Use the left handle to drag, or focus it and press Control Up/Down. Title stays first. The checkboxes control columns and sidebar navigation."; color: UiColors.secondary; wrap: word-wrap; min-width: 0px; }
+        for row[index] in root.rows: FieldSettingsEntry {
+            row-data: row; index: index; count: root.rows.length; revision: root.revision;
+            available: root.available && !root.saving; font-size: root.font-size;
+            coordinated-drag:true;drop-active:root.drag-active;drop-pointer-y:root.drag-pointer-y;
+            drag-request(stage,y) => {root.drag(stage,row.token,index,y);}
+            drop-target(boundary,y) => {
+                if root.drag-active {
+                    let insertion=clamp(boundary,1,root.rows.length);
+                    root.drag-target=clamp(insertion - (insertion>root.drag-origin ? 1 : 0),1,root.rows.length - 1);
+                    // Fixed endpoints cannot move, and the marker stays on the
+                    // nearest legal edge rather than over their body.
+                    if boundary>=1 && boundary<=root.rows.length {root.marker-y=y - root.absolute-position.y;}
+                }
+            }
+            focus-request: root.focused-index == index ? root.focus-serial : 0;
+            songs(value) => { root.visibility(row.token,true,value,root.revision); }
+            sidebar(value) => { root.visibility(row.token,false,value,root.revision); }
+            move(target) => { root.reordered(row.token,target,root.revision); }
+            edit => { root.edit(row.token,root.revision); }
+            delete => { root.request-delete(row.token,row.name,root.revision); }
+            reveal(y,h) => { root.reveal(y,h); }
+        }
+        footer := VerticalBox {
+            padding: 0px; spacing: root.font-size * 0.5;
+            field-actions := CollectionHorizontalRow {
+                label:"Library field actions";
+                minimum-content-width:add-button.natural-width + root.action-gap + reset-button.natural-width;row-height:root.action-height;
+                add-button := PlaylistButton {
+                    repeat-activation: false;
+                    x:0px;y:0px;width:self.natural-width;height:root.action-height;label:"Add field";
+                    context:(field-actions.scroll-x / 1px) + ":" + (field-actions.absolute-position.x / 1px) + ":" + (field-actions.absolute-position.y / 1px);
+                    enabled:root.available && !root.saving && root.rows.length < 33;clicked=>{root.add();}
+                    changed has-focus=>{if self.has-focus {field-actions.reveal(self.x,self.width);root.reveal(field-actions.absolute-position.y,field-actions.height);}}
+                }
+                reset-button := PlaylistButton {
+                    repeat-activation: false;
+                    x:add-button.width + root.action-gap;y:0px;width:self.natural-width;height:root.action-height;label:"Reset all fields";
+                    context:(field-actions.scroll-x / 1px) + ":" + (field-actions.absolute-position.x / 1px) + ":" + (field-actions.absolute-position.y / 1px);
+                    enabled:root.available && !root.saving;clicked=>{root.request-reset();}
+                    changed has-focus=>{if self.has-focus {field-actions.reveal(self.x,self.width);root.reveal(field-actions.absolute-position.y,field-actions.height);}}
+                }
+            }
+            Rectangle { height: max(16px,root.font-size); min-width: 0px; }
+            Text {text:"Application text fields";font-size:Typography.large;color:UiColors.primary;wrap:word-wrap;min-width:0px;}
+            Text {text:"Title";color:UiColors.primary;}
+            RoleChoice {model:root.role-names;owner-index:root.title-role-index;enabled:false;accessible-label:"Title application field, fixed";}
+            Text {text:"Artist";color:UiColors.primary;}
+            RoleChoice {model:root.role-names;owner-index:root.artist-role-index;enabled:root.available && !root.saving;accessible-label:"Artist application field";
+                page-scroll-y <=> root.page-scroll-y; page-scroll-min: root.page-scroll-min;
+                chosen(index)=>{root.role(1,index,root.revision);} changed has-focus=>{if self.has-focus {root.reveal(self.absolute-position.y,self.height);}}}
+            for name[index] in ["Album", "Album Artist", "Track Number", "Total Tracks", "Disc Number", "Total Discs", "Genre", "Composer"]: VerticalBox {
+                padding: 0px; spacing: root.font-size * 0.5;
+                Text { text: name; color: UiColors.primary; }
+                RoleChoice { model:root.role-names; owner-index:root.information-role-indices[index]; enabled:root.available && !root.saving; accessible-label:name + " application field";
+                    page-scroll-y <=> root.page-scroll-y; page-scroll-min: root.page-scroll-min;
+                    chosen(value)=>{root.role(index + 3,value,root.revision);} changed has-focus=>{if self.has-focus {root.reveal(self.absolute-position.y,self.height);}} }
+            }
+            Text {text:"Lyrics";color:UiColors.primary;}
+            RoleChoice {model:root.role-names;owner-index:root.lyrics-role-index;enabled:root.available && !root.saving;accessible-label:"Lyrics application field";
+                page-scroll-y <=> root.page-scroll-y; page-scroll-min: root.page-scroll-min;
+                chosen(index)=>{root.role(2,index,root.revision);} changed has-focus=>{if self.has-focus {root.reveal(self.absolute-position.y,self.height);}}}
+            SettingsCheck {label:"Use same-folder lyrics files (.lrc / .txt)";checked:root.same-folder-lyrics;enabled:root.available && !root.saving;
+                toggled(value)=>{root.external-lyrics(value,root.revision);}reveal(y,h)=>{root.reveal(y,h);}}
+            if root.retry-available: PlaylistButton { label: "Retry list save"; enabled: !root.saving; clicked => { root.retry(); } }
+            if root.readback-available: PlaylistButton { label: "Check saved outcome"; enabled: root.available; clicked => { root.retry(); } }
+        }
+    }
+    if root.drag-active: Rectangle {
+        x:0px;y:root.marker-y - 1px;width:root.width;height:2px;background:UiColors.focus;accessible-role:none;
+    }
+    if root.drag-active: Rectangle {
+        x:min(root.width/4,48px);y:root.drag-pointer-y - root.absolute-position.y+8px;
+        width:max(0px,root.width - self.x - 8px);height:max(28px,root.font-size*2.2);
+        background:UiColors.window;border-width:1px;border-color:UiColors.focus;border-radius:4px;opacity:0.92;
+        accessible-role:groupbox;accessible-label:"Moving "+root.drag-name+", position "+(root.drag-target+1);
+        Image {x:6px;y:(parent.height - self.height)/2;width:root.font-size*1.4;height:self.width;source:FieldIcons.image(root.drag-icon);colorize:UiColors.primary;accessible-role:none;}
+        Text {x:root.font-size*1.4+12px;width:max(0px,parent.width - self.x - 6px);height:parent.height;text:root.drag-name;overflow:elide;vertical-alignment:center;color:UiColors.primary;accessible-role:none;}
+    }
+
+}
+
+enum SettingsConfirmationKind { field-delete, field-reset, delimiter-delete }
+
+// Place once in the full Settings host overlay, outside its scrolling body.
+export component FieldConfirmation inherits PopupFrame {
+    compact: true;
+    popup-open: root.shown;
+    interactive: root.shown && !root.covered;
+    opening-identity: root.presentation-epoch + "";
+    content-height: content.preferred-height;
+    footer-height: actions.height;
+    action-width: actions.natural-width;
+    request-dismiss => { root.dismiss(); }
+    compact-content-line-width: max(question-label.intrinsic-width,explanation.intrinsic-width);
+    compact-lines: [question-label.sizing-line,explanation.sizing-line];
+    in property <string> revision;
+    in property <string> delimiter-revision;
+    in property <bool> available: true;
+    in property <bool> covered;
+    out property <bool> shown;
+    out property <bool> cancel-focused: cancel.has-focus;
+    private property <SettingsConfirmationKind> kind;
+    private property <string> current-revision: root.kind == SettingsConfirmationKind.delimiter-delete ? root.delimiter-revision : root.revision;
+    private property <string> token;
+    private property <string> label;
+    private property <string> captured-revision;
+    private property <string> question: root.kind == SettingsConfirmationKind.field-reset ? "Reset all library fields?" : root.kind == SettingsConfirmationKind.delimiter-delete && root.label == "" ? "Delete this delimiter?" : "Delete “" + root.label + "”?";
+    private property <int> presentation-epoch;
+    callback deleted(string,string);
+    callback delimiter-deleted(string,string);
+    callback reset(string);
+    callback return-focus(string);
+    callback return-delimiter-focus(string);
+    out property <length> viewport-height: scroll.visible-height;
+    public function focus-cancel() { if root.interactive { cancel.focus(); } }
+    function show-confirmation() {
+        if root.presentation-epoch == 2147483647 { return; }
+        root.presentation-epoch += 1;
+        root.shown = true;
+        scroll.reset-position();
+        root.focus-cancel();
+    }
+    public function open-delete(token: string,label: string,revision: string) {
+        if !root.available || root.covered || root.shown || token == "" || token == "1" || revision != root.revision { return; }
+        root.token = token; root.label = label; root.kind = SettingsConfirmationKind.field-delete; root.captured-revision = revision;
+        root.show-confirmation();
+    }
+    public function open-delimiter-delete(token: string,label: string,revision: string) {
+        if !root.available || root.covered || root.shown || token == "" || revision == "" || revision != root.delimiter-revision { return; }
+        root.token = token; root.label = label; root.kind = SettingsConfirmationKind.delimiter-delete; root.captured-revision = revision;
+        root.show-confirmation();
+    }
+    public function open-reset() {
+        if !root.available || root.covered || root.shown || root.revision == "" { return; }
+        root.token = ""; root.kind = SettingsConfirmationKind.field-reset; root.captured-revision = root.revision;
+        root.show-confirmation();
+    }
+    public function dismiss() {
+        if !root.shown { return; }
+        root.shown = false;
+        if root.kind == SettingsConfirmationKind.delimiter-delete { root.return-delimiter-focus(root.token); }
+        else { root.return-focus(root.token); }
+    }
+    public function submit() {
+        if !root.shown || !root.available || root.covered { return; }
+        if root.captured-revision != root.current-revision { root.dismiss(); return; }
+        if root.kind == SettingsConfirmationKind.delimiter-delete {
+            root.shown = false;
+            root.delimiter-deleted(root.token,root.captured-revision);
+            return;
+        }
+        if root.kind == SettingsConfirmationKind.field-reset { root.reset(root.captured-revision); }
+        else { root.deleted(root.token,root.captured-revision); }
+        root.dismiss();
+    }
+    changed current-revision => { if root.shown && root.current-revision != root.captured-revision { root.dismiss(); } }
+    changed available => { if !root.available && !root.covered { root.dismiss(); } }
+    changed covered => { if !root.covered && !root.available { root.dismiss(); } }
+    PopupPanel {
+        x: root.panel-x; y: root.panel-y;
+        width: root.surface-width; height: root.panel-height; opacity: root.surface-opacity;
+        PopupKeys {
+            width: parent.width; height: parent.height;
+            interactive: root.interactive;
+            simple: true; can-confirm: confirm.enabled;
+            dismiss => { root.dismiss(); }
+            confirm => { root.submit(); }
+            handle-key(event) => {
+                if event.text == Key.Tab && !event.modifiers.control && !event.modifiers.alt && !event.modifiers.meta {
+                    if cancel.has-focus && confirm.enabled { confirm.focus(); } else { cancel.focus(); }
+                    return accept;
+                }
+                if scroll.scroll-key(event) { return accept; }
+                reject
+            }
+            scroll := PopupBody {
+                enabled: root.shown && !root.covered;
+                width: parent.width; bottom: actions.y;
+                body-height: content.preferred-height;
+                content := VerticalBox {
+                    y: scroll.body-y; width: scroll.visible-width; height: self.preferred-height;
+                    padding: PopupLayout.side-padding; padding-top: PopupLayout.top-padding; padding-bottom: 0px; spacing: 8px;
+                    question-label := PopupText { text: root.question; }
+                    explanation := PopupText {
+                        text: root.kind == SettingsConfirmationKind.field-reset
+                            ? "Default definitions, order, names, icons, visibility, mappings and field splitting options replace the current fields. Custom fields and their role bindings are removed. Disabled roles, the lyrics-file setting and the global delimiter list remain unchanged. Music, sources and other settings are preserved."
+                            : root.kind == SettingsConfirmationKind.delimiter-delete
+                                ? "This removes the delimiter from the list used to split metadata values."
+                                : "This field and any application-role bindings to it are removed. Music, sources and queues are preserved.";
+                        text-color: UiColors.secondary;
+                    }
+                }
+            }
+            actions := PopupActionFooter {
+                host-width: parent.width; host-height: parent.height;
+                first-natural: cancel.natural-width; second-natural: confirm.natural-width;
+                first-height: cancel.required-height; second-height: confirm.required-height;
+                cancel := PlaylistButton {
+                    x: 0px; y: actions.first-y; width: actions.first-width;
+                    retain-focus-scope: true; label: "Cancel"; epoch: root.presentation-epoch;
+                    repeat-activation: false;
+                    enabled: root.shown && !root.covered;
+                    clicked => { if !root.covered { root.dismiss(); } }
+                }
+                confirm := PlaylistButton {
+                    x: actions.second-x; y: actions.second-y; width: actions.second-width;
+                    retain-focus-scope: true; destructive: true;
+                    repeat-activation: false;
+                    label: root.kind == SettingsConfirmationKind.field-reset ? "Reset all fields" : root.kind == SettingsConfirmationKind.delimiter-delete ? "Delete delimiter" : "Delete field";
+                    target: root.token; revision: root.captured-revision; epoch: root.presentation-epoch;
+                    enabled: root.shown && root.available && !root.covered;
+                    clicked => { root.submit(); }
+                }
+            }
+        }
+    }
+}

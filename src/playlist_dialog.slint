@@ -1,0 +1,208 @@
+import { PopupPolicy } from "popup_motion.slint";
+import { PopupActionFooter, PopupBody, PopupFrame, PopupKeys, PopupPanel, PopupLayout, PopupText } from "popup_style.slint";
+// GPL-3.0-only. Full-host overlay for empty creation, rename, destinations and
+// existing-style destructive confirmation. Only matching owner outcomes close it.
+import { VerticalBox, LineEdit } from "std-widgets.slint";
+import { UiColors } from "workspace.slint";
+import { PlaylistButton } from "playlist_gestures.slint";
+import { PlaylistRow, PlaylistDialogKind, PlaylistSubmission } from "playlist_types.slint";
+
+export component PlaylistDialog inherits PopupFrame {
+    popup-open: root.shown;
+    interactive: root.shown && root.enabled && !root.covered;
+    compact: !root.full-size;
+    opening-identity: root.presentation-epoch + "";
+    opening-speed: root.motion-speed;
+    opening-allowed: root.motion-allowed && PopupPolicy.allowed;
+    content-height: content.preferred-height;
+    footer-height: actions.height;
+    action-width: actions.natural-width;
+    preferred-surface-width: root.full-size ? content.preferred-width : actions.deleting ? 0px : 300px;
+    compact-content-line-width: max(title.intrinsic-width,delete-text.intrinsic-width,notice-text.intrinsic-width);
+    compact-lines: [title.sizing-line,delete-text.sizing-line,notice-text.sizing-line];
+    request-dismiss => { root.dismiss(); }
+    in property <[PlaylistRow]> destinations; // one admitted page, at most 128
+    in property <string> revision;
+    in property <bool> enabled: true;
+    in property <bool> covered;
+    in property <int> motion-speed;
+    in property <bool> motion-allowed: true;
+    in property <string> previous-page;
+    in property <string> next-page;
+    in property <string> validated-draft; // exact editor input validated by binding
+    in property <string> normalized-name; // bounded, nonblank result from Rust
+    out property <string> draft;
+    out property <bool> shown;
+    out property <bool> pending;
+    out property <int> request-serial;
+    out property <PlaylistDialogKind> kind;
+    out property <string> notice;
+    out property <bool> name-focused: input.has-focus;
+    out property <bool> cancel-focused: cancel.has-focus;
+    out property <bool> can-submit: root.interactive && !root.pending && root.revision == root.captured-revision && (root.kind == PlaylistDialogKind.delete || (root.validated-draft == root.draft && root.normalized-name != ""));
+    private property <string> target;
+    private property <string> target-label;
+    private property <string> delete-message: "Delete “" + root.target-label + "”? Music files and existing queues are preserved.";
+    private property <string> source-capture;
+    private property <string> captured-revision;
+    private property <bool> at-first;
+    private property <bool> full-size: root.kind == PlaylistDialogKind.destination;
+    private property <int> presentation-epoch;
+    out property <bool> motion-active: root.shown && root.opening-progress < 1;
+    out property <length> content-y: scroll.content-y;
+    // action, serial, target ID (or immutable bulk capture), normalized name,
+    // captured revision, captured source tracks. No backend operation occurs here.
+    callback submitted(PlaylistSubmission,int,string,string,string,string);
+    callback draft-edited(string);
+    callback page-requested(string,string,string); // continuation, revision, source capture
+    callback dismissed(string); // source capture to retire; success has no dismissal
+    callback return-focus;
+    public function open(kind: PlaylistDialogKind, target: string, label: string, source: string) {
+        if !root.enabled || root.covered || root.shown || root.revision == "" { return; }
+        if (kind == PlaylistDialogKind.rename || kind == PlaylistDialogKind.delete) && target == "" { return; }
+        if kind == PlaylistDialogKind.destination && source == "" { return; }
+        if root.presentation-epoch == 2147483647 { return; }
+        root.presentation-epoch += 1;
+        root.kind = kind; root.target = target; root.target-label = label; root.source-capture = source;
+        root.captured-revision = root.revision; root.pending = false; root.notice = "";
+        root.draft = kind == PlaylistDialogKind.rename ? label : "";
+        input.text = root.draft;
+        root.draft-edited(root.draft); root.shown = true;
+        scroll.reset-position();
+        root.focus-first();
+        // Public LineEdit API clamps these byte offsets to the complete UTF-8
+        // text. Hydrate once per opening, including an equal owner value.
+        input.set-selection-offsets(2147483647,2147483647);
+    }
+    public function focus-first() {
+        if !root.interactive { return; }
+        if root.kind == PlaylistDialogKind.delete {
+            cancel.focus();
+        } else {
+            root.reveal(input.absolute-position.y,input.height);
+            input.focus();
+        }
+    }
+    public function dismiss() {
+        if root.shown {
+            root.shown = false;
+            if !root.pending { root.draft = ""; }
+            // Keep the rendered text through the fade. Each opening hydrates its own draft.
+            root.dismissed(root.source-capture);
+            root.return-focus();
+        }
+    }
+    public function submit() {
+        if !root.can-submit { return; }
+        if root.request-serial == 2147483647 { root.dismiss(); return; }
+        root.request-serial += 1; root.pending = true;
+        if root.kind == PlaylistDialogKind.delete { cancel.focus(); }
+        let action = root.kind == PlaylistDialogKind.delete ? PlaylistSubmission.delete : root.kind == PlaylistDialogKind.rename ? PlaylistSubmission.rename : root.kind == PlaylistDialogKind.destination ? PlaylistSubmission.create-and-append : PlaylistSubmission.create;
+        root.submitted(action,root.request-serial,root.target,root.kind == PlaylistDialogKind.delete ? "" : root.normalized-name,root.captured-revision,root.source-capture);
+    }
+    public function choose(index: int) {
+        if !root.interactive || root.pending || root.kind != PlaylistDialogKind.destination || root.revision != root.captured-revision || index < 0 || index >= root.destinations.length || !root.destinations[index].ready { return; }
+        if root.request-serial == 2147483647 { root.dismiss(); return; }
+        root.request-serial += 1; root.pending = true;
+        root.submitted(PlaylistSubmission.append,root.request-serial,root.destinations[index].token,"",root.captured-revision,root.source-capture);
+    }
+    public function outcome(serial: int, accepted: bool, message: string) {
+        if !root.shown || !root.pending || serial != root.request-serial || root.revision != root.captured-revision { return; }
+        root.pending = false;
+        if accepted { root.shown = false; root.return-focus(); }
+        else { root.notice = message; root.focus-first(); }
+    }
+    public function reveal(y: length, h: length) {
+        scroll.reveal(y,h);
+    }
+
+    changed revision => { if root.shown && root.revision != root.captured-revision { root.dismiss(); } }
+    changed enabled => { if !root.enabled && !root.covered { root.dismiss(); } }
+    changed covered => { if !root.covered && !root.enabled { root.dismiss(); } }
+    changed visible => { if !root.visible { input.text = ""; } }
+    PopupPanel {
+        x: root.panel-x; y: root.panel-y;
+        width: root.surface-width; height: root.panel-height; opacity: root.surface-opacity;
+        PopupKeys {
+            width: parent.width; height: parent.height;
+            interactive: root.interactive;
+            simple: root.compact; can-confirm: root.can-submit;
+            dismiss => { root.dismiss(); }
+            confirm => { root.submit(); }
+            handle-key(event) => {
+                if event.text == Key.Tab && !event.modifiers.control && !event.modifiers.alt && !event.modifiers.meta {
+                    if root.kind == PlaylistDialogKind.delete {
+                        // With two enabled controls both directions toggle. With
+                        // Confirm disabled, Cancel is the only eligible stop.
+                        if root.can-submit && cancel.has-focus { confirm.focus(); }
+                        else { cancel.focus(); }
+                        return accept;
+                    } else {
+                        if event.modifiers.shift && (input.has-focus || root.at-first) {
+                            if confirm.enabled { confirm.focus(); } else { cancel.focus(); }
+                            return accept;
+                        }
+                        if !event.modifiers.shift && (confirm.has-focus || (!confirm.enabled && cancel.has-focus)) { root.focus-first(); return accept; }
+                    }
+                }
+                if actions.deleting && scroll.scroll-key(event) { return accept; }
+                reject
+            }
+            scroll := PopupBody {
+                enabled: root.interactive;
+                width: parent.width; bottom: actions.y;
+                body-height: content.preferred-height;
+                content := VerticalBox {
+                    y: scroll.body-y; width: scroll.visible-width; height: self.preferred-height; spacing: 10px;
+                    padding: PopupLayout.side-padding;
+                    padding-top: PopupLayout.top-padding; padding-bottom: 0px;
+                    title := PopupText { text: root.kind == PlaylistDialogKind.create ? "Create Playlist" : root.kind == PlaylistDialogKind.rename ? "Edit playlist name" : root.kind == PlaylistDialogKind.delete ? "Delete playlist" : "Add to playlist"; font-weight: 600; }
+                    delete-text := PopupText { visible: actions.deleting; height: self.visible ? self.preferred-height : 0px; text: self.visible ? root.delete-message : ""; }
+                    input := LineEdit {
+                        min-width: 0px; preferred-width: 0px; visible: root.kind != PlaylistDialogKind.delete; height: root.kind == PlaylistDialogKind.delete ? 0px : max(36px,self.preferred-height);
+                        enabled: root.interactive; read-only: root.pending; accessible-label: root.kind == PlaylistDialogKind.destination ? "New playlist name" : "Playlist name";
+                        edited(value) => { if root.interactive && !root.pending { root.draft = value; root.draft-edited(value); } else { input.text = root.draft; } }
+                        changed has-focus => { if self.has-focus { root.at-first = true; root.reveal(self.absolute-position.y,self.height); } }
+                    }
+                    notice-text := PopupText { visible: root.notice != ""; height: self.visible ? self.preferred-height : 0px; measurement-limit: 0px; text: root.notice; text-color: UiColors.error-text; }
+                    if root.kind == PlaylistDialogKind.destination: Text { min-width: 0px; text: root.destinations.length == 0 ? "No destinations on this page." : "Existing playlists"; color: UiColors.secondary; wrap: word-wrap; }
+                    if root.kind == PlaylistDialogKind.destination: VerticalBox {
+                        padding: 0px; spacing: 6px;
+                        for destination[index] in root.destinations: PlaylistButton {
+                            target: destination.token; revision: root.captured-revision; context: root.source-capture; epoch: root.presentation-epoch;
+                            label: destination.name; preferred-width: min(self.natural-width,360px); enabled: root.interactive && !root.pending && destination.ready;
+                            clicked => { root.choose(index); }
+                            changed has-focus => { if self.has-focus { root.at-first = false; root.reveal(self.absolute-position.y,self.height); } }
+                        }
+                    }
+                    if root.kind == PlaylistDialogKind.destination && root.previous-page != "": PlaylistButton { target:root.previous-page; revision:root.captured-revision; context:root.source-capture; epoch:root.presentation-epoch; label: "Previous"; enabled: root.interactive && !root.pending; clicked => { root.page-requested(root.previous-page,root.captured-revision,root.source-capture); } changed has-focus => { if self.has-focus { root.at-first = false; root.reveal(self.absolute-position.y,self.height); } } }
+                    if root.kind == PlaylistDialogKind.destination && root.next-page != "": PlaylistButton { target:root.next-page; revision:root.captured-revision; context:root.source-capture; epoch:root.presentation-epoch; label: "Next"; enabled: root.interactive && !root.pending; clicked => { root.page-requested(root.next-page,root.captured-revision,root.source-capture); } changed has-focus => { if self.has-focus { root.at-first = false; root.reveal(self.absolute-position.y,self.height); } } }
+
+                }
+            }
+            actions := PopupActionFooter {
+                host-width: parent.width; host-height: parent.height;
+                private property <bool> deleting: root.kind == PlaylistDialogKind.delete;
+                first-natural: cancel.natural-width; second-natural: confirm.natural-width;
+                first-height: cancel.height; second-height: confirm.height;
+                cancel := PlaylistButton {
+                    x: 0px; y: actions.first-y; width: actions.first-width;
+                    retain-focus-scope: true;
+                    repeat-activation: false;
+                    target: root.target; revision: root.captured-revision; context: root.source-capture; epoch: root.presentation-epoch;
+                    label: root.full-size ? "Close" : "Cancel"; enabled: root.interactive; clicked => { root.dismiss(); }
+                    changed has-focus => { if self.has-focus { root.at-first = false; } }
+                }
+                confirm := PlaylistButton {
+                    x: actions.second-x; y: actions.second-y; width: actions.second-width;
+                    retain-focus-scope: true; destructive: actions.deleting;
+                    repeat-activation: false;
+                    target: root.target; revision: root.captured-revision; context: root.source-capture; epoch: root.presentation-epoch;
+                    label: root.full-size ? "Create and Add" : actions.deleting ? "Delete playlist" : root.kind == PlaylistDialogKind.rename ? "Save" : "Create";
+                    enabled: root.can-submit; clicked => { root.submit(); }
+                    changed has-focus => { if self.has-focus { root.at-first = false; } }
+                }
+            }
+        }
+    }
+}

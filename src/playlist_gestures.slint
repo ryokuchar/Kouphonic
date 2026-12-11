@@ -1,0 +1,120 @@
+// GPL-3.0-only. Playlist-only pointer admission over existing visual controls.
+// A release is cancelled if its pressed target/context changes. Keyboard and
+// accessibility activation retain the original controls' current-focus route.
+import { AdaptiveButton } from "adaptive_button.slint";
+import { EqIconButton } from "eq_icon_button.slint";
+import { TableCheckFace } from "table_primitives.slint";
+
+component PlaylistGestureCapture inherits Rectangle {
+    width: 0px; height: 0px; visible: false; accessible-role: none;
+    in property <bool> enabled: true;
+    in property <string> target;
+    in property <string> revision;
+    in property <string> context;
+    in property <int> epoch;
+    in property <bool> state;
+    private property <bool> armed;
+    private property <string> pressed-target;
+    private property <string> pressed-revision;
+    private property <string> pressed-context;
+    private property <int> pressed-epoch;
+    private property <bool> pressed-state;
+    changed target => { root.armed = false; }
+    changed revision => { root.armed = false; }
+    changed context => { root.armed = false; }
+    changed epoch => { root.armed = false; }
+    changed state => { root.armed = false; }
+    changed enabled => { root.armed = false; }
+    public function begin() {
+        root.pressed-target = root.target; root.pressed-revision = root.revision;
+        root.pressed-context = root.context; root.pressed-epoch = root.epoch;
+        root.pressed-state = root.state; root.armed = root.enabled;
+    }
+    public function cancel() { root.armed = false; }
+    public function admit() -> bool {
+        // Compare again at release: changed handlers may run after a binding's
+        // publication, and must not be the only identity fence.
+        let admit = root.armed && root.enabled && root.target == root.pressed-target && root.revision == root.pressed-revision && root.context == root.pressed-context && root.epoch == root.pressed-epoch && root.state == root.pressed-state;
+        root.armed = false;
+        return admit;
+    }
+}
+
+export component PlaylistButton inherits AdaptiveButton {
+    in property <string> target;
+    in property <string> revision;
+    in property <string> context;
+    in property <int> epoch;
+    pointer-down => { guard.begin(); }
+    pointer-cancelled => { guard.cancel(); }
+    pointer-release => { return guard.admit(); }
+    guard := PlaylistGestureCapture {
+        enabled: root.enabled;
+        target: root.target; revision: root.revision; context: root.context; epoch: root.epoch;
+    }
+}
+
+export component PlaylistCheckBox inherits Rectangle {
+    in property <string> target;
+    in property <string> revision;
+    in property <string> context;
+    in property <int> epoch;
+    in property <string> label;
+    in property <bool> enabled: true;
+    // Pending owner projection may suspend activation while preserving focus.
+    // Existing Playlist callers retain their original behavior by default.
+    in property <bool> interaction-ready: true;
+    in property <bool> checked;
+    in property <bool> partial;
+    in property <length> row-height: root.height;
+    callback toggled(bool); // desired value; only the owner publishes checked
+    out property <bool> has-focus: keys.has-focus;
+    out property <length> face-size: face.face-rect.width;
+    forward-focus: keys;
+    accessible-role: checkbox;
+    accessible-label: root.label + (root.partial ? ", some selected" : "");
+    accessible-checked: root.checked && !root.partial;
+    accessible-value: root.partial ? "Mixed" : root.checked ? "Checked" : "Unchecked";
+    accessible-enabled: root.enabled && root.interaction-ready;
+    accessible-action-default => { if root.enabled && root.interaction-ready { root.toggle(); } }
+    public function toggle() {
+        guard.cancel();
+        if root.enabled && root.interaction-ready { root.toggled(!root.checked); }
+    }
+    changed partial => { guard.cancel(); }
+    face := TableCheckFace { width: parent.width; height: parent.height; row-height:root.row-height; checked:root.checked; partial:root.partial; enabled:root.enabled && root.interaction-ready; focused:keys.has-focus; }
+    keys := FocusScope { enabled:root.enabled; key-pressed(event) => { if event.text == Key.Space { root.toggle(); return accept; } reject } }
+    guard := PlaylistGestureCapture {
+        enabled: root.enabled && root.interaction-ready;
+        target: root.target; revision: root.revision; context: root.context; epoch: root.epoch; state: root.checked;
+    }
+    TouchArea {
+        width: parent.width; height: parent.height; enabled: root.enabled && root.interaction-ready;
+        pointer-event(event) => {
+            if event.kind == PointerEventKind.down && event.button == PointerEventButton.left { guard.begin(); }
+            else if event.kind == PointerEventKind.cancel { guard.cancel(); }
+            else if event.kind == PointerEventKind.up { guard.cancel(); }
+        }
+        clicked => {
+            if guard.admit() {
+                let target = root.target; let revision = root.revision; let context = root.context; let epoch = root.epoch;
+                root.toggle();
+                if root.enabled && root.target == target && root.revision == revision && root.context == context && root.epoch == epoch { keys.focus(); }
+            }
+        }
+    }
+}
+
+export component PlaylistIconButton inherits EqIconButton {
+    in property <string> target;
+    in property <string> revision;
+    in property <string> context;
+    in property <int> epoch;
+    pointer-down => { guard.begin(); }
+    pointer-cancelled => { guard.cancel(); }
+    pointer-release => { return guard.admit(); }
+    guard := PlaylistGestureCapture {
+        enabled: root.enabled;
+        target: root.target; revision: root.revision; context: root.context; epoch: root.epoch;
+    }
+}

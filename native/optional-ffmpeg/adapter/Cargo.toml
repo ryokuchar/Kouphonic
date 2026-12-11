@@ -1,0 +1,29 @@
+[package]
+name = "kouphonic-ffmpeg-adapter"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+name = "kouphonic_ffmpeg_adapter"
+crate-type = ["cdylib", "rlib"]
+
+[features]
+backend-verification = []
+# Original opaque source ownership without diagnostic mutation helpers.
+source-lifecycle = []
+
+[dependencies]
+kouphonic-ffmpeg-abi = { path = "../abi" }
+kouphonic-ffmpeg-host = { path = "../host" }
+ffmpeg-next = { version = "=8.0.0", default-features = false, features = ["codec", "format"] }
+ffmpeg-sys-next = { version = "=8.0.1", default-features = false }
+
+[build-dependencies]
+cc = "=1.6.0"
+
+[[example]]
+name = "reqopt_source_authority_layout"
+path = "../../../dev/examples/reqopt_source_authority_layout.rs"

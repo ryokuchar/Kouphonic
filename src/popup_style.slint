@@ -1,0 +1,507 @@
+// GPL-3.0-only. Shared visuals for popups hosted inside the main window.
+import { ScrollView } from "std-widgets.slint";
+import { UiColors, CardRect } from "workspace.slint";
+import { PopupOpening, PopupPolicy } from "popup_motion.slint";
+import { AdaptiveButton } from "adaptive_button.slint";
+
+export component PopupBackdrop inherits Rectangle {
+    in property <bool> dim-background: true;
+    in property <float> backdrop-opacity: 1;
+    in property <length> surface-side-gap: 8px;
+    in property <length> preferred-surface-width;
+    in property <length> minimum-surface-width: 240px;
+    // A candidate when scoring is enabled and a floor in the unscored path.
+    in property <float> minimum-window-width-ratio: 0.30;
+    in property <length> maximum-surface-width: 640px;
+    in property <bool> score-content-width;
+    in property <length> reading-content-width;
+    in property <length> primary-word-width;
+    in property <length> content-width-insets: 2 * PopupLayout.side-padding;
+    in property <length> comfortable-content-width: 280px;
+    in property <length> action-width;
+    in property <length> preserved-line-width;
+    in property <float> preserved-line-weight: 2.5;
+    private property <length> width-price: 96px;
+    private property <length> reading-ramp: 32px;
+    private property <length> available-surface-width: max(0px,root.width - 2 * root.surface-side-gap);
+    out property <length> width-limit: clamp(max(root.maximum-surface-width,root.action-width),0px,root.available-surface-width);
+    private property <length> width-floor: clamp(max(root.minimum-surface-width,root.action-width),0px,root.width-limit);
+    private property <length> usable-width-limit: max(1px,root.width-limit - root.content-width-insets);
+    private property <length> relative-width: root.width * root.minimum-window-width-ratio;
+    private property <length> primary-content-width: max(0px,root.preferred-surface-width - root.content-width-insets);
+    // Cap the measured line before scoring. Arbitrarily long lines keep the
+    // same influence after the third-line breakpoint passes the compact width.
+    private property <length> reading-width: min(root.reading-content-width,
+        3 * (max(1px,root.width-floor - root.content-width-insets) + root.reading-ramp));
+    out property <length> intrinsic-surface-width: root.score-content-width ? root.best-content-width() :
+        min(root.width-limit,max(root.preferred-surface-width,root.width-floor,root.relative-width));
+    in property <length> selected-surface-width: root.intrinsic-surface-width;
+    out property <length> surface-width: root.selected-surface-width;
+    background: root.dim-background ? #0008.with-alpha(8 / 15 * root.backdrop-opacity) : transparent;
+
+    pure function width-cost(candidate: length) -> float {
+        let usable = max(1px,candidate - root.content-width-insets);
+        let primary = root.primary-content-width;
+        let narrow = max(1,root.comfortable-content-width / usable);
+        let primary-cost = narrow * clamp((primary - usable) / 8px,0,1)
+            + 1.6 * clamp(primary / usable - 1,0,2);
+        let word = min(root.primary-word-width,root.usable-width-limit);
+        let word-shortfall = max(0px,word - usable);
+        let word-cost = clamp(word-shortfall / root.reading-ramp,0,1)
+            + word-shortfall / max(1px,word);
+        let reading-cost = root.reading-shortfall(usable,1) + root.reading-shortfall(usable,2)
+            + root.reading-shortfall(usable,3);
+        // Preformatted text pays for the fraction of its authored line that
+        // would overflow. Cap the target to the actual space before scoring.
+        let line = min(root.preserved-line-width,root.usable-width-limit);
+        let format-cost = root.preserved-line-weight * max(0,(line - usable) / root.width-price);
+        return (candidate - root.width-floor) / root.width-price + primary-cost + word-cost
+            + 0.4 * reading-cost + format-cost;
+    }
+
+    pure function reading-shortfall(usable: length, lines: float) -> float {
+        // Grade the approach to each estimated line count smoothly.
+        return clamp((root.reading-width / lines - usable) / root.reading-ramp,0,1);
+    }
+
+    pure function better-width(current: length, requested: length) -> length {
+        // Round up before applying bounds so fractional line thresholds fit.
+        let candidate = clamp(ceil(requested / 1px) * 1px,root.width-floor,root.width-limit);
+        if candidate == current { return current; }
+        let candidate-cost = root.width-cost(candidate);
+        let current-cost = root.width-cost(current);
+        return candidate-cost < current-cost || (candidate-cost == current-cost && candidate < current) ? candidate : current;
+    }
+
+    pure function best-content-width() -> length {
+        // Score a fixed set using intrinsic metrics, with no candidate reflow.
+        let endpoint = root.better-width(root.width-floor,root.width-limit);
+        let relative = root.better-width(endpoint,root.relative-width);
+        let primary = root.better-width(relative,root.preferred-surface-width);
+        let primary-two-lines = root.better-width(primary,root.content-width-insets + root.primary-content-width / 2);
+        let primary-three-lines = root.better-width(primary-two-lines,root.content-width-insets + root.primary-content-width / 3);
+        let comfortable = root.better-width(primary-three-lines,root.content-width-insets + root.comfortable-content-width);
+        let word-fit = root.better-width(comfortable,root.content-width-insets + root.primary-word-width);
+        let three-lines = root.better-width(word-fit,root.content-width-insets + root.reading-width / 3);
+        let two-lines = root.better-width(three-lines,root.content-width-insets + root.reading-width / 2);
+        let one-line = root.better-width(two-lines,root.content-width-insets + root.reading-width);
+        return root.better-width(one-line,root.content-width-insets + root.preserved-line-width);
+    }
+}
+
+export component PopupTextMeasure inherits Text {
+    in property <length> measurement-limit: 400px;
+    out property <length> measured-width: min(root.measurement-limit,self.preferred-width);
+    visible: false;
+    x: 0px; y: 0px;
+    wrap: word-wrap;
+}
+
+export struct PopupLine { text: string, font-size: length, font-weight: int }
+
+// The layout measures the wrapper horizontally and the wrapped text vertically.
+// Keeping those measurements separate lets the text reflow at the chosen width.
+export component PopupText inherits Rectangle {
+    in property <string> text;
+    in property <color> text-color: UiColors.primary;
+    in property <length> font-size;
+    in property <int> font-weight;
+    in property <length> measurement-limit: 400px;
+    out property <length> intrinsic-width: measure.preferred-width;
+    out property <length> measured-width: measure.measured-width;
+    out property <length> word-wrap-width: measure.min-width;
+    out property <PopupLine> sizing-line: {text: root.text, font-size: root.font-size, font-weight: root.font-weight};
+    in property <bool> preserve-line-breaks;
+    min-width: 0px;
+    preferred-width: root.measured-width;
+    preferred-height: label.preferred-height;
+    measure := PopupTextMeasure {
+        text: root.text; measurement-limit: root.measurement-limit;
+        font-size: root.font-size; font-weight: root.font-weight;
+    }
+    label := Text {
+        // The wrapper supplies the horizontal layout metric explicitly.
+        x: 0px; y: 0px;
+        width: parent.width; height: parent.height;
+        text: root.text; color: root.text-color;
+        font-size: root.font-size; font-weight: root.font-weight;
+        // Slint falls back to breaking an overlong word on its own line.
+        wrap: root.preserve-line-breaks && root.intrinsic-width <= self.width ? no-wrap : word-wrap;
+    }
+}
+
+component PopupLineProbe inherits Rectangle {
+    in property <[PopupLine]> lines;
+    in property <length> measure-width;
+    out property <length> measured-height: content.preferred-height;
+    x: 0px; y: 0px; width: 0px; height: 0px;
+    visible: false;
+    content := VerticalLayout {
+        x: 0px; y: 0px; width: root.measure-width; height: self.preferred-height;
+        spacing: 0px; padding: 0px;
+        for line in root.lines: Text {
+            min-width: 0px;
+            height: self.preferred-height;
+            text: line.text; font-size: line.font-size; font-weight: line.font-weight;
+            wrap: word-wrap;
+        }
+    }
+}
+
+export component PopupSurface inherits Rectangle {
+    background: UiColors.window;
+    border-width: 1px;
+    border-color: UiColors.border;
+    border-radius: 8px;
+}
+
+export global PopupLayout {
+    out property <length> edge-gap: 8px;
+    out property <length> side-gap: 36px;
+    out property <length> top-padding: 16px;
+    out property <length> side-padding: 20px;
+    out property <length> footer-padding: 8px;
+    out property <length> footer-gap: 12px;
+    out property <length> scrollbar-allowance: 16px;
+    in-out property <length> client-width: 0px;
+    in-out property <length> client-height: 0px;
+    private property <length> minimum-footer-inset: 8px;
+    private property <float> footer-inset-ratio: 0.05;
+
+    public pure function footer-inset(width: length) -> length {
+        return clamp(width * root.footer-inset-ratio,root.minimum-footer-inset,root.side-padding);
+    }
+
+    public pure function width-for-footer(actions: length) -> length {
+        // Solve width = actions + 2 * footer-inset(width) without feeding the chosen width back into sizing.
+        let fit = clamp(actions / (1 - 2 * root.footer-inset-ratio),
+            actions + 2 * root.minimum-footer-inset,actions + 2 * root.side-padding);
+        return ceil(fit / 1px) * 1px;
+    }
+}
+
+export component WindowPopup inherits PopupBackdrop {
+    in property <length> notification-bottom: 0px;
+    surface-side-gap: PopupLayout.side-gap;
+    out property <length> surface-top: min(root.height,root.notification-bottom + PopupLayout.edge-gap);
+    out property <length> surface-height: max(0px,root.height - PopupLayout.edge-gap - root.surface-top);
+}
+
+export component PopupDismissArea inherits TouchArea {
+    in property <length> surface-x;
+    in property <length> surface-y;
+    in property <length> surface-width;
+    in property <length> surface-height;
+    in property <string> identity;
+    callback dismissed;
+    private property <bool> outside-press;
+    private property <PointerEventButton> press-button;
+    private property <int> press-finger;
+    private property <string> press-identity;
+
+    function outside() -> bool {
+        return root.mouse-x < root.surface-x || root.mouse-x >= root.surface-x + root.surface-width
+            || root.mouse-y < root.surface-y || root.mouse-y >= root.surface-y + root.surface-height;
+    }
+    pointer-event(event) => {
+        if event.kind == PointerEventKind.down {
+            root.outside-press = root.outside();
+            root.press-button = event.button;
+            root.press-finger = event.touch-finger-id;
+            root.press-identity = root.identity;
+        } else if event.kind == PointerEventKind.up && event.button == root.press-button && event.touch-finger-id == root.press-finger {
+            let dismiss = root.enabled && root.outside-press && root.press-identity == root.identity && root.outside() &&
+                root.mouse-x >= 0px && root.mouse-y >= 0px && root.mouse-x < root.width && root.mouse-y < root.height;
+            root.outside-press = false;
+            if dismiss { root.dismissed(); }
+        } else if event.kind == PointerEventKind.cancel {
+            root.outside-press = false;
+        }
+    }
+    changed enabled => { if !root.enabled { root.outside-press = false; } }
+    changed identity => { root.outside-press = false; }
+    scroll-event(event) => { return accept; }
+}
+
+// The host fills the window. Only the front, live popup owns input. Keep its
+// contents mounted for focus restoration and for the closing transition.
+export component PopupFrame inherits WindowPopup {
+    in property <bool> popup-open;
+    in property <bool> interactive: root.popup-open;
+    in property <bool> compact;
+    in property <length> compact-content-line-width;
+    in property <[PopupLine]> compact-lines;
+    in property <length> full-size-width-limit: 760px;
+    in property <length> content-height;
+    in property <length> footer-height;
+    in property <string> opening-identity;
+    in property <int> opening-speed: PopupPolicy.speed;
+    in property <bool> opening-allowed: PopupPolicy.allowed;
+    in property <float> surface-opacity: opening.progress;
+    out property <float> opening-progress: opening.progress;
+    out property <bool> presenting: opening.presented;
+    out property <bool> transition-active: opening.active;
+    out property <length> panel-height: root.compact ? min(root.surface-height,root.content-height + root.footer-height) : root.surface-height;
+    private property <length> spare-height: max(0px,root.surface-height - root.panel-height);
+    out property <length> panel-x: (root.width - root.surface-width) / 2;
+    out property <length> panel-y: root.surface-top + (root.compact ? min(root.spare-height, root.spare-height / 2 + (1 - root.surface-opacity) * 12px) : 0px);
+    out property <CardRect> surface-rect: {x: root.panel-x, y: root.panel-y, width: root.surface-width, height: root.panel-height};
+    callback request-dismiss;
+
+    // Fit authored lines within a bounded measure. If they must wrap, compare
+    // the shaped text at two narrower widths before spending the full budget.
+    score-content-width: !root.compact;
+    surface-side-gap: root.compact ? PopupLayout.edge-gap : PopupLayout.side-gap;
+    minimum-surface-width: root.compact ? root.compact-fit-width : 240px;
+    maximum-surface-width: root.compact
+        ? min(max(420px,root.width * 0.67),max(880px,compact-font.preferred-height * 42))
+        : root.full-size-width-limit;
+    private property <length> compact-width-limit: min(max(root.maximum-surface-width,root.action-width),
+        max(0px,root.width - 2 * root.surface-side-gap));
+    private property <length> compact-width-floor: min(root.compact-width-limit,
+        max(200px,root.preferred-surface-width,root.action-width));
+    private property <length> compact-natural-width: max(root.compact-width-floor,
+        ceil((root.compact-content-line-width + root.content-width-insets) / 1px) * 1px);
+    private property <length> compact-mid-width: max(root.compact-width-floor,floor(root.compact-width-limit * 0.85 / 1px) * 1px);
+    private property <length> compact-small-width: max(root.compact-width-floor,floor(root.compact-width-limit * 0.70 / 1px) * 1px);
+    private property <bool> probe-compact: root.compact && root.presenting &&
+        root.compact-natural-width > root.compact-width-limit && root.compact-natural-width <= 4 * root.compact-width-limit &&
+        root.compact-small-width < root.compact-width-limit;
+    private property <length> compact-fit-width: !root.probe-compact || root.compact-lines.length == 0 ?
+        min(root.compact-natural-width,root.compact-width-limit) :
+        small-lines.measured-height <= wide-lines.measured-height ? root.compact-small-width :
+        mid-lines.measured-height <= wide-lines.measured-height ? root.compact-mid-width : root.compact-width-limit;
+    minimum-window-width-ratio: root.compact ? 0 : 0.30;
+    visible: opening.presented;
+    backdrop-opacity: root.popup-open ? 1 : opening.progress;
+    compact-font := Text { visible: false; text: "Ag"; }
+    wide-lines := PopupLineProbe { measure-width: max(0px,root.compact-width-limit - root.content-width-insets); lines: root.probe-compact ? root.compact-lines : []; }
+    mid-lines := PopupLineProbe { measure-width: max(0px,root.compact-mid-width - root.content-width-insets); lines: wide-lines.lines; }
+    small-lines := PopupLineProbe { measure-width: max(0px,root.compact-small-width - root.content-width-insets); lines: wide-lines.lines; }
+    opening := PopupOpening { shown: root.popup-open; identity: root.opening-identity; speed: root.opening-speed; allowed: root.opening-allowed; }
+    PopupDismissArea {
+        enabled: root.interactive;
+        width: parent.width; height: parent.height;
+        identity: root.opening-identity;
+        surface-x: root.panel-x; surface-y: root.panel-y;
+        surface-width: root.surface-width; surface-height: root.panel-height;
+        dismissed => { root.request-dismiss(); }
+    }
+}
+
+export struct PopupWrapLine { text: string, inset: length, minimum-height: length }
+
+component PopupWrapProbe inherits Rectangle {
+    in property <length> candidate;
+    in property <length> body-insets;
+    in property <length> line-height;
+    in property <int> line-count;
+    pure callback line-at(int) -> PopupWrapLine;
+    // Compare the cost of a wider surface with the height of its wrapped text.
+    out property <length> cost: root.candidate + 3 * lines.preferred-height;
+    visible: false;
+    x: 0px; y: 0px;
+    min-width: 0px; preferred-width: 0px; max-width: 0px;
+    min-height: 0px; preferred-height: 0px; max-height: 0px;
+    lines := VerticalLayout {
+        width: max(1px,root.candidate - root.body-insets);
+        height: self.preferred-height;
+        spacing: 0px; padding: 0px;
+        for index in root.line-count: Rectangle {
+            private property <PopupWrapLine> sample: root.line-at(index);
+            private property <length> text-height: max(label.preferred-height,self.sample.minimum-height);
+            private property <length> full-weight-height: 3 * root.line-height;
+            // Longer paragraphs can still favor a wider candidate, with
+            // diminishing credit and a ceiling for any individual sample.
+            height: min(self.text-height,self.full-weight-height)
+                + 0.4 * clamp(self.text-height - self.full-weight-height,0px,9 * root.line-height);
+            label := Text {
+                width: max(1px,parent.width - parent.sample.inset);
+                height: self.preferred-height;
+                text: parent.sample.text;
+                wrap: word-wrap;
+            }
+        }
+    }
+}
+
+// Full-height popups with representative text opt in to wrap measurement.
+// Supply wrap-text for prose, or provide wrap-line for rows with their own insets.
+export component ContentPopupFrame inherits PopupFrame {
+    in property <[string]> wrap-text;
+    in property <int> wrap-count: root.wrap-text.length;
+    pure callback wrap-line(int) -> PopupWrapLine;
+    wrap-line(index) => { return { text: root.wrap-text[index], inset: 0px, minimum-height: 0px }; }
+
+    private property <length> base-width: root.intrinsic-surface-width;
+    private property <int> probe-count: root.presenting && !root.compact ? min(root.wrap-count,34) : 0;
+    private property <length> step: 48px;
+    private property <length> best-cost: min(base.cost,near.cost,mid.cost,wide.cost);
+    selected-surface-width: root.base-width >= root.width-limit || root.probe-count == 0 || base.cost == root.best-cost ? root.base-width :
+        near.cost == root.best-cost ? near.candidate : mid.cost == root.best-cost ? mid.candidate : wide.candidate;
+
+    metric := Text { visible: false; text: "Ag"; }
+    base := PopupWrapProbe {
+        candidate: root.base-width; body-insets: root.content-width-insets;
+        line-height: metric.preferred-height; line-count: root.probe-count;
+        line-at(index) => { return root.wrap-line(index); }
+    }
+    near := PopupWrapProbe {
+        candidate: min(root.width-limit,root.base-width + root.step);
+        body-insets: base.body-insets; line-height: base.line-height;
+        line-count: base.line-count;
+        line-at(index) => { return root.wrap-line(index); }
+    }
+    mid := PopupWrapProbe {
+        candidate: min(root.width-limit,root.base-width + 2 * root.step);
+        body-insets: base.body-insets; line-height: base.line-height;
+        line-count: base.line-count;
+        line-at(index) => { return root.wrap-line(index); }
+    }
+    wide := PopupWrapProbe {
+        candidate: min(root.width-limit,root.base-width + 3 * root.step);
+        body-insets: base.body-insets; line-height: base.line-height;
+        line-count: base.line-count;
+        line-at(index) => { return root.wrap-line(index); }
+    }
+}
+
+export component PopupPanel inherits PopupSurface {
+    clip: true;
+}
+
+export component PopupKeys inherits FocusScope {
+    in property <bool> interactive;
+    in property <bool> simple;
+    in property <bool> can-confirm;
+    callback dismiss;
+    callback confirm;
+    callback handle-key(KeyEvent) -> EventResult;
+    focus-on-tab-navigation: false;
+    capture-key-pressed(event) => {
+        if !root.interactive { return reject; }
+        if event.text == Key.Escape {
+            if !event.repeat { root.dismiss(); }
+            return accept;
+        }
+        if root.simple && event.text == Key.Return && !event.modifiers.control && !event.modifiers.alt && !event.modifiers.meta {
+            if root.can-confirm && !event.repeat { root.confirm(); }
+            return accept;
+        }
+        if root.simple && event.text == Key.Space && event.repeat { return accept; }
+        return root.handle-key(event);
+    }
+}
+
+export component PopupFooter inherits Rectangle {
+    in property <length> host-width;
+    in property <length> host-height;
+    in property <length> actions-height;
+    in property <length> side-inset: PopupLayout.side-padding;
+    in property <length> body-gap: PopupLayout.footer-padding;
+    x: root.side-inset;
+    y: max(0px,root.host-height - root.height);
+    width: max(0px,root.host-width - 2 * root.side-inset);
+    height: root.actions-height + root.body-gap + PopupLayout.footer-padding;
+}
+
+export component PopupActionFooter inherits PopupFooter {
+    in property <length> first-natural;
+    in property <length> second-natural;
+    in property <length> first-height;
+    in property <length> second-height;
+    private property <length> gap: 8px;
+    side-inset: PopupLayout.footer-inset(root.host-width);
+    body-gap: PopupLayout.footer-gap;
+    out property <length> natural-width: PopupLayout.width-for-footer(root.first-natural + root.gap + root.second-natural);
+    private property <length> row-width: max(0px,root.width - root.gap);
+    // Give each label its own measured width. On narrow windows use the full
+    // row for each action so that scaling cannot squeeze both labels at once.
+    private property <bool> stacked: root.row-width < root.first-natural + root.second-natural;
+    out property <length> first-width: root.stacked ? root.width : clamp(root.row-width / 2,root.first-natural,root.row-width - root.second-natural);
+    out property <length> second-width: root.stacked ? root.width : root.row-width - root.first-width;
+    out property <length> first-y: root.body-gap;
+    out property <length> second-x: root.stacked ? 0px : root.first-width + root.gap;
+    out property <length> second-y: root.first-y + (root.stacked ? root.first-height + root.gap : 0px);
+    actions-height: root.stacked ? root.first-height + root.gap + root.second-height : max(root.first-height,root.second-height);
+}
+
+export component PopupCloseFooter inherits PopupFooter {
+    in property <string> label: "Close";
+    in property <string> button-label: root.label;
+    in property <bool> enabled;
+    out property <bool> has-focus: close.has-focus;
+    side-inset: PopupLayout.footer-inset(root.host-width);
+    body-gap: PopupLayout.footer-gap;
+    out property <length> natural-width: PopupLayout.width-for-footer(close.natural-width);
+    out property <CardRect> button-rect: {x: close.absolute-position.x,y: close.absolute-position.y,width: close.width,height: close.height};
+    callback dismissed;
+    forward-focus: close;
+    actions-height: close.height;
+    TouchArea { enabled: root.enabled; scroll-event(event) => { return accept; } }
+    close := AdaptiveButton {
+        x: 0px; y: root.body-gap; width: parent.width;
+        label: root.label; accessible-label: root.button-label;
+        retain-focus-scope: true; repeat-activation: false; enabled: root.enabled;
+        clicked => { if root.enabled { root.dismissed(); } }
+    }
+}
+
+export component PopupScrollView inherits ScrollView {
+    in property <length> body-width: root.visible-width;
+    in property <length> body-height;
+    out property <length> body-x: root.scroll-range-active ? 0px : root.retained-x - root.content-x;
+    out property <length> body-y: root.scroll-range-active ? 0px : root.retained-y - root.content-y;
+    private property <bool> scroll-range-active;
+    private property <length> retained-x;
+    private property <length> retained-y;
+
+    // Fluent disables the scrollbars but leaves the Flickable active.
+    // Read the current animated offset before shrinking the scroll range,
+    // since shrinking it can clamp an in-flight wheel animation.
+    content-width: root.scroll-range-active ? root.body-width : root.visible-width;
+    content-height: root.scroll-range-active ? root.body-height : root.visible-height;
+    init => { root.scroll-range-active = root.enabled; }
+    changed enabled => {
+        if !root.enabled {
+            root.retained-x = root.content-x;
+            root.retained-y = root.content-y;
+            root.scroll-range-active = false;
+            root.content-x = 0px;
+            root.content-y = 0px;
+        } else {
+            root.scroll-range-active = true;
+            if root.content-x == 0px { root.content-x = clamp(root.retained-x,min(0px,root.visible-width - root.body-width),0px); }
+            if root.content-y == 0px { root.content-y = clamp(root.retained-y,min(0px,root.visible-height - root.body-height),0px); }
+        }
+    }
+    public function reset-position() { root.retained-y = 0px; root.content-y = 0px; }
+    public function scroll-key(event: KeyEvent) -> bool {
+        if !root.enabled || event.modifiers.control || event.modifiers.alt || event.modifiers.meta { return false; }
+        let key = event.text;
+        let end = min(0px,root.visible-height - root.body-height);
+        let page = root.visible-height * 0.9;
+        if key == Key.Home { root.content-y = 0px; }
+        else if key == Key.End { root.content-y = end; }
+        else if key == Key.UpArrow { root.content-y = min(0px,root.content-y + 40px); }
+        else if key == Key.DownArrow { root.content-y = max(end,root.content-y - 40px); }
+        else if key == Key.PageUp { root.content-y = min(0px,root.content-y + page); }
+        else if key == Key.PageDown { root.content-y = max(end,root.content-y - page); }
+        else { return false; }
+        return true;
+    }
+    public function reveal(y: length, height: length) {
+        if !root.enabled { return; }
+        let top = y - root.absolute-position.y;
+        let bottom = top + min(height,root.visible-height);
+        let delta = top < 0px ? -top : min(0px,root.visible-height - bottom);
+        root.content-y = clamp(root.content-y + delta,min(0px,root.visible-height - root.body-height),0px);
+    }
+}
+
+export component PopupBody inherits PopupScrollView {
+    in property <length> bottom;
+    x: 0px; y: 0px;
+    height: max(0px,root.bottom - root.y);
+    horizontal-scrollbar-policy: always-off;
+}

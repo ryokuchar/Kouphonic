@@ -1,0 +1,157 @@
+[
+  {
+    "id": "flac-24-6-known.wav",
+    "media": {
+      "path": "dev/artifacts/decoder-symphonia-foundation-20261018-r1/fixtures/flac-24-6-known.wav",
+      "bytes": 79057,
+      "sha256": "69A93A21E2311D6D853C38D16BB830A944BA5494E5037F8468C5DEC9C76087C8"
+    },
+    "oracle": {
+      "path": "dev/artifacts/decoder-symphonia-foundation-20261018-r1/fixtures/flac-24-6-known.wav.i32",
+      "bytes": 105264,
+      "sha256": "4B4C5A1EF0C0640FED5E521EAC59B27CBE0B6A47BA2CA14D0335F5130549F5E6"
+    },
+    "repr": "I32",
+    "rate": 48000,
+    "channels": 6,
+    "bits": 24,
+    "tolerance": 0.0,
+    "targets": [
+      0,
+      2193,
+      4386
+    ]
+  },
+  {
+    "id": "alac-c2-b32-r48000-n32777",
+    "media": {
+      "path": "dev\\target\\playback-generalization-20261102-r1\\decoder-d06-fixtures-r2\\alac-c2-b32-r48000-n32777.m4a",
+      "bytes": 213138,
+      "sha256": "FF8D8D41CEA9CEB58F4FE7A06AF62CA49281F9AF5E1A2A88A3936E5A0883ABC0"
+    },
+    "oracle": {
+      "path": "dev\\target\\playback-generalization-20261102-r1\\decoder-d06-fixtures-r2\\alac-c2-b32-r48000-n32777.i32",
+      "bytes": 262216,
+      "sha256": "B484E1858601EB2B8C73225628E3BB17F9943873848374A72E9E1653AD08F72F"
+    },
+    "repr": "I32",
+    "rate": 48000,
+    "channels": 2,
+    "bits": 32,
+    "tolerance": 0.0,
+    "targets": [
+      0,
+      16388,
+      32777
+    ],
+    "oracle_scope": "Original authored I32; exact normalized low bits"
+  },
+  {
+    "id": "wvfloat-c2-n4099-unknown",
+    "media": {
+      "path": "dev/artifacts/playback-generalization-20261102-r1/decoder-refusal-d-r1/implementation-r75-wavpack-float-window/fixtures-r1/wvfloat-c2-n4099-unknown.wv",
+      "bytes": 34253,
+      "sha256": "85CE6447436D429823C8BFC6E12E59E62012714CB1F96457E3791BF9F6C1AAA6"
+    },
+    "oracle": {
+      "path": "dev/artifacts/playback-generalization-20261102-r1/decoder-refusal-d-r1/pcm-alias-wvfloat-witness-r1/run-r3/wvfloat-c2-n4099.oracle.f32",
+      "bytes": 32792,
+      "sha256": "F763262209C0CCD2DDEDEB9881231ABCA5E62CF727D2119B78519593DF9699DA"
+    },
+    "repr": "F32",
+    "rate": 48000,
+    "channels": 2,
+    "bits": 32,
+    "tolerance": 0.0,
+    "targets": [
+      0,
+      2049,
+      4099
+    ]
+  },
+  {
+    "id": "origin-c1-r8000-s8192-z0",
+    "media": {
+      "path": "dev/fixtures/native-continuation-aac/origin-c1-r8000-s8192-z0.m4a",
+      "bytes": 3485,
+      "sha256": "7498AF4250D00E3C728A298ADDFDED062DD8865F6F231A909697E3EEF05ACBA2"
+    },
+    "oracle": {
+      "path": "dev/fixtures/native-continuation-aac/origin-c1-r8000-s8192-z0.f32",
+      "bytes": 8044,
+      "sha256": "7A4942924FE1BCD5C91D55582E0BD418320CB4362998D1263088BAD501983407"
+    },
+    "repr": "F32",
+    "rate": 8000,
+    "channels": 1,
+    "bits": 32,
+    "tolerance": 4e-05,
+    "criterion_gain": 0.125,
+    "targets": [
+      0,
+      1005,
+      2011
+    ],
+    "expected_all_zero": false
+  },
+  {
+    "id": "r7350-c1-mpeg4-pce0",
+    "media": {
+      "path": "dev/artifacts/playback-generalization-20261102-r1/decoder-refusal-d-r1/adts-capability-leaf-r1/producer-r3/r7350-c1-mpeg4-pce0.aac",
+      "bytes": 2492,
+      "sha256": "2C149742112DAFD36B3BC74DF27C12B39E9290BA750BF87C0ACE8A0CF395B016"
+    },
+    "oracle": {
+      "path": "dev/artifacts/playback-generalization-20261102-r1/decoder-refusal-d-r1/adts-capability-leaf-r1/producer-r3/r7350-c1-mpeg4-pce0.sdk.raw",
+      "bytes": 40960,
+      "sha256": "70328AE6EAB90F2A65FD25542F15D67CCB72099090C13ABA363DE355D35C7847"
+    },
+    "repr": "F32",
+    "rate": 7350,
+    "channels": 1,
+    "bits": 32,
+    "tolerance": 4e-05,
+    "criterion_gain": 0.125,
+    "independent_s16": {
+      "path": "dev/artifacts/playback-generalization-20261102-r1/decoder-refusal-d-r1/adts-crc-owner-r1/reference-drain-fix-r2/proof-r1/regression-r7350-c1-mpeg4-pce0.s16",
+      "bytes": 20480,
+      "sha256": "134C44A79D7DC9FA7DE4512A25CA160216FA3337094DB6E8AD434F9D99DA144F"
+    },
+    "targets": [
+      0,
+      5120,
+      10240
+    ]
+  },
+  {
+    "id": "gain-c2-q1536",
+    "media": {
+      "path": "dev/target/playback-generalization-20261102-r1/decoder-d09-qualification-fixtures-r1/reference-r4/gain-c2-q1536.opus",
+      "bytes": 12682,
+      "sha256": "AA17E5F729AE268D95FEE4A95C340CDCB589268298848FD481C71B19BCD452D7"
+    },
+    "oracle": {
+      "path": "dev/target/full-profile-successor-20261109-r1/opus-component-r1/gain-c2-q1536-presented.f32",
+      "bytes": 262216,
+      "sha256": "FEFCAC05B12CF46C570614A3A2D28DB54241BE312A9A5BEFC526C23B31E117A4"
+    },
+    "repr": "F32",
+    "rate": 48000,
+    "channels": 2,
+    "bits": 32,
+    "tolerance": 0.0,
+    "relative_rms": 0.0,
+    "criterion_gain": 0.125,
+    "targets": [
+      0,
+      16388,
+      32777
+    ],
+    "oracle_scope": "Exact configured component only; not independent codec proof",
+    "previous_independent_reference": {
+      "path": "dev/target/playback-generalization-20261102-r1/decoder-d09-qualification-fixtures-r1/reference-r4/gain-c2-q1536.reference.f32",
+      "bytes": 262216,
+      "sha256": "D6C54BA5E542F6BA7977BC3D840D440939631DE8A4D40BB8165B182F7AAB4469"
+    }
+  }
+]

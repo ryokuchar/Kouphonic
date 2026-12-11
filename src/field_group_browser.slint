@@ -1,0 +1,112 @@
+// GPL-3.0-only. One bounded value batch. No SQL/Save or collection-ID work.
+import { ScrollView } from "std-widgets.slint";
+import { UiColors, CardRect } from "workspace.slint";
+import { TableMetrics, TableFooter } from "table_primitives.slint";
+import { PlaylistCheckBox, PlaylistButton } from "playlist_gestures.slint";
+import { CollectionOverviewSurface, CollectionOverviewRow, CollectionOverviewActionFace, CollectionOverview } from "collection_overview.slint";
+import { GroupFieldRow, GroupValueRow } from "field_table_types.slint";
+export { GroupFieldRow, GroupValueRow } from "field_table_types.slint";
+
+export { GroupValueEntry } from "overview_control.slint";
+import { GroupValueEntry } from "overview_control.slint";
+
+// Group actions remain typed by the field wrapper: 0 Play, 1 Add Queue,
+// 2 Add Playlist (existing keyboard action), 3 Shuffle. Never a CollectionId.
+export component FieldValueOverviewEntry inherits CollectionOverviewRow {
+    in property <GroupValueRow> row-data;
+    in property <string> field;
+    in property <string> scope;
+    in property <string> display;
+    in property <bool> enabled: true;
+    // Integration enables this only after typed track-capture shuffle admission.
+    in property <bool> shuffle-available;
+    in property <bool> checks-enabled;
+    in property <bool> checks-ready;
+    in property <string> check-display;
+    in property <int> focus-request;
+    in property <string> focus-token;
+    in property <int> focus-region; // 0 name, 1..3 action geometry slots
+    callback opened(string,string,string);
+    callback action(string,int,string,string);
+    callback checked(string,bool,string);
+    callback focused(string,int,length,length);
+    private property <string> last-focus-row;
+    selected: root.row-data.selected;
+    selection-space:root.checks-enabled;
+    check := PlaylistCheckBox {
+        visible:root.checks-enabled; x:0px;y:0px;width:root.unit;height:root.unit;
+        target:root.row-data.token;context:root.field;revision:root.check-display;
+        checked:root.row-data.checked;
+        enabled:root.enabled;
+        interaction-ready:root.checks-ready && root.row-data.check-known && !root.row-data.check-pending && root.check-display != "";
+        label:"Select group " + root.row-data.label;
+        toggled(desired)=>{root.checked(root.row-data.token,desired,root.check-display);}
+        changed has-focus=>{if self.has-focus {root.focused(self.target,4,root.absolute-position.y,root.unit);}}
+    }
+    public function restore-checkbox-focus() {
+        if root.focus-region == 4 && root.focus-request > 0 && check.enabled && root.focus-token == root.row-data.token && check.target == root.focus-token {
+            check.focus();
+            if check.has-focus {root.focused(root.row-data.token,4,root.absolute-position.y,root.unit);}
+        }
+    }
+    changed focus-request=>{root.restore-checkbox-focus();}
+    changed focus-region=>{root.restore-checkbox-focus();}
+    changed focus-token=>{root.restore-checkbox-focus();}
+    changed row-data=>{if root.last-focus-row != root.row-data.token {root.last-focus-row=root.row-data.token;root.restore-checkbox-focus();}}
+    init=>{root.restore-checkbox-focus();}
+    name := GroupValueEntry {
+        x:root.name-left; y:0px; width:root.name-width; height:root.unit;
+        row-data:root.row-data; field:root.field; scope:root.scope; display:root.display;
+        enabled:root.enabled; focus-request:root.focus-region == 0 ? root.focus-request : 0;focus-token:root.focus-token;
+        opened(token,scope,display) => {root.opened(token,scope,display);}
+        action(token,action,scope,display) => {if action != 3 || root.shuffle-available {root.action(token,action,scope,display);}}
+        focused(token,y,height) => {root.focused(token,0,y,height);}
+    }
+    for action[index] in [1,0,3]: GroupValueEntry {
+        x:root.actions-left + index * (root.action-unit + 6px); y:root.actions-top;
+        width:root.action-unit; height:root.unit;
+        row-data:root.row-data; field:root.field; scope:root.scope; display:root.display;
+        enabled:root.enabled && (action != 3 || root.shuffle-available); activation-action:action; show-count:false; icon-only:true;
+        focus-request:root.focus-region == index + 1 ? root.focus-request : 0;
+        focus-token:root.focus-token;
+        icon:action == 1 ? @image-url("../assets/icons/add-to-playlist.svg") : action == 0 ? @image-url("../assets/icons/play.svg") : @image-url("../assets/icons/shuffle-on.svg");
+        accessible-role:button;
+        accessible-label:(action == 1 ? "Add group to queue: " : action == 0 ? "Play group " : "Shuffle group ") + root.row-data.label + (root.row-data.missing ? ", missing value" : "");
+        action(token,action,scope,display) => {if action != 3 || root.shuffle-available {root.action(token,action,scope,display);}}
+        focused(token,y,height) => {root.focused(token,index + 1,y,height);}
+    }
+    out property <CardRect> name-rect:{x:name.x,y:name.y,width:name.width,height:name.height};
+    out property <CardRect> actions-rect:{x:root.actions-left,y:root.actions-top,width:3 * (root.action-unit + 6px),height:root.unit};
+}
+
+export component FieldGroupBrowser inherits CollectionOverview {
+    in property <[GroupFieldRow]> fields;
+    in property <[GroupValueRow]> values;
+    in property <string> field-label;
+    in property <string> selected-group;
+    in property <bool> available;
+    in property <bool> narrow:root.width<440px;
+    in property <length> font-size:14px;
+    in property <int> checked-count;
+    callback field-chosen(string,string,string);
+    callback group-opened(string,string,string);
+    callback group-action(string,int,string,string);
+    callback group-checked(string,bool,string);
+    callback all-requested(bool,string);
+    callback bulk-action(int,string);
+    callback more(string,string);
+    callback retry(string,string);
+    group-mode:true;group-rows:root.values;heading-label:root.field-label;checks-enabled:false;
+    enabled:root.available;selected-count:root.checked-count;selection-capture:root.check-display;
+    footer-label:root.checked-count+" checked"+(root.selection-pending ? " · Updating selection…" : "");
+    item-opened(token,scope,display)=>{root.group-opened(token,scope,display);}
+    item-checked(token,value,display)=>{root.group-checked(token,value,display);}
+    item-action(action,token,scope,display)=>{root.group-action(token,action==0 ? 1 : action==1 ? 0 : 3,scope,display);}
+    checked-action(action,capture,display)=>{root.bulk-action(action==0 ? 1 : action==1 ? 0 : 3,display);}
+    select-all(value,display)=>{root.all-requested(value,display);}
+    continue-requested=>{root.more(root.scope,root.display);}
+    retry-requested=>{root.retry(root.scope,root.display);}
+    public function request-more(){if root.available && !root.loading && root.error=="" && root.has-more {root.more(root.scope,root.display);}}
+    public function request-retry(){if root.available && !root.loading && root.error!="" {root.retry(root.scope,root.display);}}
+}
+

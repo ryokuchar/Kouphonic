@@ -1,0 +1,1 @@
+/* GPL-3.0-only project-private finite actual Format class/absence guard. */

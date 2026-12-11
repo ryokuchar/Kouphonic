@@ -1,0 +1,78 @@
+import { UiColors } from "workspace.slint";
+import { ButtonFrame } from "button_base.slint";
+import { ButtonIcon } from "button_icon.slint";
+
+// Wrapped action labels retain the selected font. Input/focus follows the
+// project's existing SidebarButton pattern, with a complete accessible label.
+export component AdaptiveButton inherits ButtonFrame {
+    in property <string> label;
+    in property <image> icon;
+    in property <string> glyph;
+    in property <length> icon-size: 20px;
+    in property <length> icon-only-size: min(root.width,root.height) * 0.6;
+    in property <bool> colorize-icon;
+    in property <bool> icon-only;
+    in property <length> height-floor: 32px;
+    // Modal owners may keep FocusOut delivery alive while input is disabled.
+    in property <bool> retain-focus-scope;
+    in property <bool> repeat-activation: true;
+    callback clicked;
+    callback pointer-down;
+    callback pointer-cancelled;
+    callback pointer-release() -> bool;
+    callback pointer-focus-allowed() -> bool;
+    pointer-release => { return true; }
+    pointer-focus-allowed => { return true; }
+    forward-focus: keys;
+    out property <bool> has-focus: keys.has-focus;
+    min-width: 0px; preferred-width: 0px;
+    horizontal-stretch: 1; vertical-stretch: 0;
+    // The metric and displayed text inherit the same configured typography.
+    font-metric := Text { text: "M"; visible: false; }
+    private property <length> pad: max(8px,font-metric.preferred-height * 0.55);
+    out property <length> horizontal-label-padding: root.pad * 2;
+    private property <length> vertical-pad: max(5px,font-metric.preferred-height * 0.22);
+    private property <length> icon-width: root.glyph != "" || root.icon.width > 0 ? root.icon-size + (root.icon-only ? 0px : max(4px,font-metric.preferred-height * 0.225)) : 0px;
+    label-words := Text { text: root.icon-only ? "" : root.label; wrap: word-wrap; visible: false; }
+    private property <length> label-room: max(0px,root.width - root.icon-width);
+    private property <length> minimum-label-inset: 4px;
+    // Yield padding before breaking a word, and leave room for a glyph on very narrow buttons.
+    private property <length> label-inset: min(
+        clamp((root.label-room - label-words.min-width) / 2,root.minimum-label-inset,root.pad),
+        max(0px,(root.label-room - font-metric.preferred-height) / 2));
+    out property <length> natural-width: max(32px,label-words.preferred-width + root.icon-width + root.horizontal-label-padding);
+    out property <length> word-wrap-width: label-words.min-width + root.icon-width + 2 * root.minimum-label-inset;
+    out property <length> required-height: max(root.height-floor,max(label-text.preferred-height,root.icon-width > 0px ? root.icon-size : 0px) + root.vertical-pad * 2);
+    height: root.required-height;
+    hovered: touch.has-hover; focused: keys.has-focus;
+    accessible-role: button; accessible-label: root.label; accessible-enabled: root.enabled;
+    accessible-action-default => { if root.enabled { keys.focus(); root.clicked(); } }
+    Tooltip { text: @markdown("\{root.label}"); }
+    ButtonIcon {visible:root.icon-only;face-width:root.width;face-height:root.height;icon-size:root.icon-only-size;source:root.icon;glyph:root.glyph;tint:UiColors.primary;colorize:root.colorize-icon;enabled:root.enabled;disabled-opacity:0.5;}
+    Image { x: root.label-inset; y: (root.height - self.height) / 2; width: root.icon-size; height: root.icon-size; visible: !root.icon-only && root.icon.width > 0; source: root.icon; colorize: root.colorize-icon ? UiColors.primary : transparent; opacity: root.enabled ? 1 : 0.5; accessible-role: none; }
+    Text { x: root.label-inset; y: (root.height - self.height) / 2; width: root.icon-size; height: root.icon-size; visible: !root.icon-only && root.glyph != ""; text: root.glyph; font-family: "Segoe MDL2 Assets"; font-size: root.icon-size; color: UiColors.primary; opacity: root.enabled ? 1 : 0.5; accessible-role: none; }
+    label-text := Text { x: root.label-inset + root.icon-width; width: max(0px,root.width - self.x - root.label-inset); y: (root.height - self.height) / 2; height: self.preferred-height; text: root.icon-only ? "" : root.label; wrap: label-words.min-width > self.width ? char-wrap : word-wrap; color: root.destructive ? white : UiColors.primary; opacity: root.enabled ? 1 : 0.5; horizontal-alignment: center; accessible-role: none; }
+    keys := FocusScope {
+        enabled: root.enabled || root.retain-focus-scope;
+        focus-on-tab-navigation: root.enabled;
+        key-pressed(event) => {
+            if !root.enabled { return reject; }
+            if event.text == Key.Return || event.text == Key.Space {
+                if !event.repeat || root.repeat-activation { root.clicked(); }
+                return accept;
+            }
+            reject
+        }
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        pointer-event(event) => {
+            if event.kind == PointerEventKind.down && event.button == PointerEventButton.left { root.pointer-down(); }
+            if event.kind == PointerEventKind.cancel { root.pointer-cancelled(); }
+            // Slint delivers Up after clicked, including releases outside.
+            if event.kind == PointerEventKind.up { root.pointer-cancelled(); }
+        }
+        clicked => { if root.pointer-focus-allowed() { keys.focus(); if root.pointer-release() { root.clicked(); } } else { root.pointer-cancelled(); } }
+    }
+    out property <bool> label-contained: root.icon-only || (label-text.min-width <= label-text.width + 0.5px && label-text.x + label-text.width <= root.width - root.label-inset + 0.5px && label-text.preferred-height + root.vertical-pad * 2 <= root.height + 0.5px);
+}

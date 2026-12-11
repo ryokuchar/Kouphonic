@@ -1,0 +1,25 @@
+// GPL-3.0-only. Re-export the canonical compiler-embedded policy, never a copy.
+export { FocusPolicy } from "std-widgets.slint";
+
+export component PointerFocusScope inherits FocusScope {
+    in property <length> focus-width;
+    in property <length> focus-height;
+    private property <bool> focusing-at-pointer;
+    private property <length> pointer-x;
+    private property <length> pointer-y;
+
+    x: root.focusing-at-pointer ? root.pointer-x : 0px;
+    y: root.focusing-at-pointer ? root.pointer-y : 0px;
+    width: root.focusing-at-pointer ? 0px : root.focus-width;
+    height: root.focusing-at-pointer ? 0px : root.focus-height;
+
+    public function focus-at-pointer(x: length, y: length) {
+        // Slint reveals the focus scope synchronously. Use the already visible
+        // click location for that reveal and keep the full bounds for Tab.
+        root.pointer-x = x;
+        root.pointer-y = y;
+        root.focusing-at-pointer = true;
+        root.focus();
+        root.focusing-at-pointer = false;
+    }
+}

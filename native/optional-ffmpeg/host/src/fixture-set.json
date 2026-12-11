@@ -1,0 +1,1162 @@
+{
+  "set_id": "verification-only-synthetic-private-transitive",
+  "abi": 1,
+  "adapter": "fixture_adapter.dll",
+  "nodes": [
+    {
+      "name": "fixture_leaf.dll",
+      "sha256": "58326EE88FEFFFE07BE34F761E413DA02FDEA1BA24D17D95713415701971D522",
+      "bytes": 103424,
+      "image": {
+        "machine": 34404,
+        "imports": [
+          {
+            "dll": "kernel32.dll",
+            "symbol": "CloseHandle",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "CreateFileW",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "DeleteCriticalSection",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "EncodePointer",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "EnterCriticalSection",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "ExitProcess",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "FindClose",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "FindFirstFileExW",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "FindNextFileW",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "FlsAlloc",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "FlsFree",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "FlsGetValue",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "FlsSetValue",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "FlushFileBuffers",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "FreeEnvironmentStringsW",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "FreeLibrary",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetACP",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetCPInfo",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetCommandLineA",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetCommandLineW",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetConsoleMode",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetConsoleOutputCP",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetCurrentProcess",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetCurrentProcessId",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetCurrentThreadId",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetEnvironmentStringsW",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetEnvironmentVariableW",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetFileType",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetLastError",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetModuleFileNameW",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetModuleHandleExW",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetModuleHandleW",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetOEMCP",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetProcAddress",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetProcessHeap",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetStartupInfoW",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetStdHandle",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetStringTypeW",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetSystemTimeAsFileTime",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "HeapAlloc",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "HeapFree",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "HeapReAlloc",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "HeapSize",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "InitializeCriticalSectionEx",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "InitializeSListHead",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "InterlockedFlushSList",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "IsDebuggerPresent",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "IsProcessorFeaturePresent",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "IsValidCodePage",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "LCMapStringW",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "LeaveCriticalSection",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "LoadLibraryExW",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "MultiByteToWideChar",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "QueryPerformanceCounter",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "RaiseException",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "RtlCaptureContext",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "RtlLookupFunctionEntry",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "RtlPcToFileHeader",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "RtlUnwindEx",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "RtlVirtualUnwind",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "SetFilePointerEx",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "SetLastError",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "SetStdHandle",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "SetUnhandledExceptionFilter",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "TerminateProcess",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "UnhandledExceptionFilter",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "VirtualProtect",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "WideCharToMultiByte",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "WriteConsoleW",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "WriteFile",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "lstrcpyW",
+            "delay": false
+          }
+        ],
+        "exports": {
+          "#1": {
+            "executable": false,
+            "forward": null
+          },
+          "#2": {
+            "executable": true,
+            "forward": null
+          },
+          "fixture_data": {
+            "executable": false,
+            "forward": null
+          },
+          "fixture_leaf_value": {
+            "executable": true,
+            "forward": null
+          }
+        }
+      },
+      "dynamic": []
+    },
+    {
+      "name": "fixture_node.dll",
+      "sha256": "BAD19DE8C3D36BB13B79FDBCF49D91452BBF5115346649A6A688DB753F605F6C",
+      "bytes": 103424,
+      "image": {
+        "machine": 34404,
+        "imports": [
+          {
+            "dll": "fixture_leaf.dll",
+            "symbol": "fixture_data",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "CloseHandle",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "CreateFileW",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "DeleteCriticalSection",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "EncodePointer",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "EnterCriticalSection",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "ExitProcess",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "FindClose",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "FindFirstFileExW",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "FindNextFileW",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "FlsAlloc",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "FlsFree",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "FlsGetValue",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "FlsSetValue",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "FlushFileBuffers",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "FreeEnvironmentStringsW",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "FreeLibrary",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetACP",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetCPInfo",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetCommandLineA",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetCommandLineW",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetConsoleMode",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetConsoleOutputCP",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetCurrentProcess",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetCurrentProcessId",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetCurrentThreadId",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetEnvironmentStringsW",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetEnvironmentVariableW",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetFileType",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetLastError",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetModuleFileNameW",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetModuleHandleExW",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetModuleHandleW",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetOEMCP",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetProcAddress",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetProcessHeap",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetStartupInfoW",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetStdHandle",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetStringTypeW",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetSystemTimeAsFileTime",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "HeapAlloc",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "HeapFree",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "HeapReAlloc",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "HeapSize",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "InitializeCriticalSectionEx",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "InitializeSListHead",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "InterlockedFlushSList",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "IsDebuggerPresent",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "IsProcessorFeaturePresent",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "IsValidCodePage",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "LCMapStringW",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "LeaveCriticalSection",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "LoadLibraryExW",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "MultiByteToWideChar",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "QueryPerformanceCounter",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "RaiseException",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "RtlCaptureContext",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "RtlLookupFunctionEntry",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "RtlPcToFileHeader",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "RtlUnwindEx",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "RtlVirtualUnwind",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "SetFilePointerEx",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "SetLastError",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "SetStdHandle",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "SetUnhandledExceptionFilter",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "TerminateProcess",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "UnhandledExceptionFilter",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "VirtualProtect",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "WideCharToMultiByte",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "WriteConsoleW",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "WriteFile",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "lstrcpyW",
+            "delay": false
+          }
+        ],
+        "exports": {
+          "#1": {
+            "executable": true,
+            "forward": null
+          },
+          "fixture_node_value": {
+            "executable": true,
+            "forward": null
+          }
+        }
+      },
+      "dynamic": []
+    },
+    {
+      "name": "fixture_adapter.dll",
+      "sha256": "8BCA8C66FAE2D0E4F5E6A771DDEB728C971D9111E18921BB4FDA12D0642E4F86",
+      "bytes": 103936,
+      "image": {
+        "machine": 34404,
+        "imports": [
+          {
+            "dll": "fixture_node.dll",
+            "symbol": "fixture_node_value",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "CloseHandle",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "CreateFileW",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "DeleteCriticalSection",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "EncodePointer",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "EnterCriticalSection",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "ExitProcess",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "FindClose",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "FindFirstFileExW",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "FindNextFileW",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "FlsAlloc",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "FlsFree",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "FlsGetValue",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "FlsSetValue",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "FlushFileBuffers",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "FreeEnvironmentStringsW",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "FreeLibrary",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetACP",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetCPInfo",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetCommandLineA",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetCommandLineW",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetConsoleMode",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetConsoleOutputCP",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetCurrentProcess",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetCurrentProcessId",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetCurrentThreadId",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetEnvironmentStringsW",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetEnvironmentVariableW",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetFileType",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetLastError",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetModuleFileNameW",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetModuleHandleExW",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetModuleHandleW",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetOEMCP",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetProcAddress",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetProcessHeap",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetStartupInfoW",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetStdHandle",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetStringTypeW",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "GetSystemTimeAsFileTime",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "HeapAlloc",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "HeapFree",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "HeapReAlloc",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "HeapSize",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "InitializeCriticalSectionEx",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "InitializeSListHead",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "InterlockedFlushSList",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "IsDebuggerPresent",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "IsProcessorFeaturePresent",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "IsValidCodePage",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "LCMapStringW",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "LeaveCriticalSection",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "LoadLibraryExW",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "MultiByteToWideChar",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "QueryPerformanceCounter",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "RaiseException",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "RtlCaptureContext",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "RtlLookupFunctionEntry",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "RtlPcToFileHeader",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "RtlUnwindEx",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "RtlVirtualUnwind",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "SetFilePointerEx",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "SetLastError",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "SetStdHandle",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "SetUnhandledExceptionFilter",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "TerminateProcess",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "UnhandledExceptionFilter",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "VirtualProtect",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "WideCharToMultiByte",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "WriteConsoleW",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "WriteFile",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "lstrcmpW",
+            "delay": false
+          },
+          {
+            "dll": "kernel32.dll",
+            "symbol": "lstrcpyW",
+            "delay": false
+          }
+        ],
+        "exports": {
+          "#1": {
+            "executable": true,
+            "forward": null
+          },
+          "kp_ffmpeg_get_api": {
+            "executable": true,
+            "forward": null
+          }
+        }
+      },
+      "dynamic": []
+    }
+  ],
+  "os": [
+    "kernel32.dll"
+  ],
+  "sdk_manifest_sha256": "AD044F24C80CF3F6DC6221C55DCF7DA51A7608ACD001C3526777AAC084510565"
+}

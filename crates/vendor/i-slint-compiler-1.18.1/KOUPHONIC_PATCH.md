@@ -1,0 +1,7 @@
+# Kouphonic compiler widget patch
+
+2026-11-01 UTC. Based on the exact i-slint-compiler1.18.1 crates.io archive, SHA256 F55D48EBEF05E2BF09BA5A1FC67BCB11033B9E12A2A50ED3105C7D25E2B539D0, upstream commit372cf0ee5577c3dfec309a45e7b778ba4e81b734 (internal/compiler). The project selects the offered GPL-3.0-only route; the original copyright/SPDX headers and all bundled LICENSES remain preserved. This is not public-distribution clearance.
+
+Only embedded widget Slint inputs change: a canonical common FocusPolicy global, the Fluent export, shared FocusBorder visibility, LineEdit/TextEdit/SpinBox focus underline colors, and Slider's focus-only pressed styling branch. Logical has-focus, editing, caret/selection/check state, clear/password controls, popup bookkeeping and pointer pressed styling stay intact. Compiler Rust, private OS/theme/accent facts, package version and core/runtime ABI/item fields are unchanged.
+
+Exact upstream/vendor manifests, before bytes, patch diff, selected build/proc-macro identities and results belong to dev/artifacts/queue-seek-ui-20261101-r1/shell/focus-prototype-vendor-r1. Cargo's path lock entry intentionally omits the registry source/checksum; this immutable archive mapping retains its upstream identity. The existing separate i-slint-core1.18.1 patch remains independent. Future source/runtime packaging must include this compiler source/patch/configuration; host compiler/proc-macro artifacts are development inputs rather than runtime payload.

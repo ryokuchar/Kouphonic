@@ -1,0 +1,17 @@
+[package]
+name = "kouphonic-pcm-copy-review-r1"
+version = "0.0.0"
+edition = "2024"
+license = "GPL-3.0-only"
+publish = false
+autotests = false
+
+[workspace]
+
+[dependencies]
+kouphonic-pcm-core = { path = "../../../crates/pcm-core" }
+kouphonic-processing = { path = "../../../crates/processing" }
+
+[[test]]
+name = "independent_copy_controls"
+path = "controls.rs"

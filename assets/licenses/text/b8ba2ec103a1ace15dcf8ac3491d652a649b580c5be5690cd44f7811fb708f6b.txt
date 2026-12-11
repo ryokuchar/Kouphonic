@@ -1,0 +1,2 @@
+/* GPL-3.0-only project-owned fixed literal packing/checking. No AV layout
+ * crosses translation-unit/private API boundaries or enters Rust. */

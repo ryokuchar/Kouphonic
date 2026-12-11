@@ -1,0 +1,1 @@
+/* GPL-3.0-only. Versioned function/scalar ownership of original fast malloc. */

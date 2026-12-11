@@ -1,0 +1,5 @@
+// GPL-3.0-only. Opaque identities/revisions are supplied by the application.
+export struct QueueChoice { token: string, name: string, temporary: bool }
+// relative-number is already formatted from the consumed-current projection.
+// It is never calculated from the visible page or requested decoder successor.
+export struct QueueTrackRow { token: string, title: string, relative-number: string, current: bool }

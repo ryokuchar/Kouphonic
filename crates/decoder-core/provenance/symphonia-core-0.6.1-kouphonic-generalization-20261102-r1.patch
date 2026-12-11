@@ -1,0 +1,2352 @@
+--- /dev/null
++++ b/src/allocation.rs
+@@ -0,0 +1,44 @@
++// Symphonia
++// This Source Code Form is subject to the Mozilla Public License, v. 2.0.
++//! Explicit fallible constructor hooks. An observer is accounting, not a codec
++//! profile permission, source identity or process-global singleton.
++use crate::errors::{Error, Result};
++use std::alloc::Layout;
++pub trait AllocationObserver {
++    fn request(&mut self, layout: Layout) -> Result<()>;
++    fn work(&mut self, visits: u64) -> Result<()>;
++    fn allocation_failure(&mut self, _layout: Layout) -> Error {
++        Error::LimitError("fallible allocation")
++    }
++}
++pub struct Unobserved;
++impl AllocationObserver for Unobserved {
++    fn request(&mut self, _: Layout) -> Result<()> {
++        Ok(())
++    }
++    fn work(&mut self, _: u64) -> Result<()> {
++        Ok(())
++    }
++}
++pub fn vector<T>(n: usize, o: &mut dyn AllocationObserver) -> Result<Vec<T>> {
++    let layout = Layout::array::<T>(n).map_err(|_| Error::LimitError("allocation extent"))?;
++    if layout.size() != 0 {
++        o.request(layout)?;
++    }
++    let mut v = Vec::new();
++    v.try_reserve_exact(n)
++        .map_err(|_| o.allocation_failure(layout))?;
++    if std::mem::size_of::<T>() != 0 && v.capacity() != n {
++        return Err(Error::LimitError("unexpected vector capacity"));
++    }
++    Ok(v)
++}
++pub fn filled<T: Copy>(n: usize, value: T, o: &mut dyn AllocationObserver) -> Result<Vec<T>> {
++    let mut v = vector(n, o)?;
++    while v.len() < n {
++        let end = (v.len() + 256).min(n);
++        o.work((end - v.len()) as u64)?;
++        v.resize(end, value);
++    }
++    Ok(v)
++}
+--- a/src/audio/buf.rs
++++ b/src/audio/buf.rs
+@@ -73,6 +73,39 @@
+ }
+ 
+ impl<S: Sample> AudioBuffer<S> {
++    /// Fallible exact-capacity construction for an explicitly observed owner.
++    pub fn try_new_observed(
++        spec: AudioSpec,
++        capacity: usize,
++        o: &mut dyn crate::allocation::AllocationObserver,
++    ) -> Result<Self> {
++        let count = spec.channels().count();
++        capacity
++            .checked_mul(count)
++            .and_then(|n| n.checked_mul(std::mem::size_of::<S>()))
++            .ok_or(crate::errors::Error::LimitError("audio buffer extent"))?;
++        let mut planes = SmallVec::<[Vec<S>; 3]>::new();
++        if count > 3 {
++            let layout = std::alloc::Layout::array::<Vec<S>>(count)
++                .map_err(|_| crate::errors::Error::LimitError("audio planes extent"))?;
++            o.request(layout)?;
++            planes
++                .try_reserve_exact(count)
++                .map_err(|_| o.allocation_failure(layout))?;
++            if planes.capacity() != count {
++                return Err(crate::errors::Error::LimitError("audio planes capacity"));
++            }
++        }
++        for _ in 0..count {
++            planes.push(crate::allocation::filled(capacity, S::MID, o)?);
++        }
++        Ok(Self {
++            spec,
++            planes,
++            num_frames: 0,
++            capacity,
++        })
++    }
+     /// Instantiate a new `AudioBuffer` using the specified signal specification and an
+     /// initial `capacity` in number of samples.
+     pub fn new(spec: AudioSpec, capacity: usize) -> Self {
+@@ -90,7 +123,12 @@
+ 
+         planes.resize_with(num_channels, || vec![S::MID; capacity]);
+ 
+-        AudioBuffer { spec, planes, num_frames: 0, capacity }
++        AudioBuffer {
++            spec,
++            planes,
++            num_frames: 0,
++            capacity,
++        }
+     }
+ 
+     /// Returns `true` if the `AudioBuffer` is unused.
+@@ -152,14 +190,20 @@
+         Src: Audio<Sin>,
+     {
+         // Ensure the audio formats are identical.
+-        assert!(self.spec() == src.spec(), "audio specifications are not identical");
++        assert!(
++            self.spec() == src.spec(),
++            "audio specifications are not identical"
++        );
+ 
+         // The number of frames after appending.
+         let start = self.num_frames;
+         let end = self.num_frames + src.frames();
+ 
+         // Ensure the new length is not greater than the capacity.
+-        assert!(end <= self.capacity, "combined length would exceed capacity");
++        assert!(
++            end <= self.capacity,
++            "combined length would exceed capacity"
++        );
+ 
+         for (dst, src) in self.planes.iter_mut().zip(src.iter_planes()) {
+             // Dispatch to a common helper function.
+@@ -186,7 +230,10 @@
+         assert!(new_len <= self.capacity, "new length would exceed capacity");
+ 
+         // The provided frame to repeat must have a sample per frame,
+-        assert!(frame.len() == self.planes.len(), "provided frame is too small");
++        assert!(
++            frame.len() == self.planes.len(),
++            "provided frame is too small"
++        );
+ 
+         // Truncates if `new_len` is smaller than `num_frames`.
+         self.truncate(new_len);
+@@ -275,10 +322,16 @@
+         let num_new_frames = num_frames.unwrap_or(self.capacity - self.num_frames);
+ 
+         // Do not render past the end of the audio buffer.
+-        assert!(self.num_frames + num_new_frames <= self.capacity(), "capacity will be exceeded");
++        assert!(
++            self.num_frames + num_new_frames <= self.capacity(),
++            "capacity will be exceeded"
++        );
+ 
+         // The provided frame to repeat must have a sample per frame,
+-        assert!(frame.len() == self.planes.len(), "provided frame is too small");
++        assert!(
++            frame.len() == self.planes.len(),
++            "provided frame is too small"
++        );
+ 
+         // Render repeated frames.
+         for (plane, &s) in self.planes.iter_mut().zip(frame) {
+@@ -359,7 +412,10 @@
+         let num_new_frames = num_frames.unwrap_or(self.capacity - self.num_frames);
+ 
+         // Do not render past the end of the audio buffer.
+-        assert!(self.num_frames + num_new_frames <= self.capacity(), "capacity will be exceeded");
++        assert!(
++            self.num_frames + num_new_frames <= self.capacity(),
++            "capacity will be exceeded"
++        );
+ 
+         // Render silence.
+         for plane in &mut self.planes {
+@@ -391,7 +447,10 @@
+         let num_new_frames = num_frames.unwrap_or(self.capacity - self.num_frames);
+ 
+         // Do not render past the end of the audio buffer.
+-        assert!(self.num_frames + num_new_frames <= self.capacity(), "capacity will be exceeded");
++        assert!(
++            self.num_frames + num_new_frames <= self.capacity(),
++            "capacity will be exceeded"
++        );
+ 
+         // Commit new frames.
+         self.num_frames += num_new_frames;
+@@ -404,8 +463,7 @@
+     pub fn shift(&mut self, shift: usize) {
+         if shift >= self.num_frames {
+             self.clear();
+-        }
+-        else if shift > 0 {
++        } else if shift > 0 {
+             // Shift the samples down in each plane.
+             for plane in &mut self.planes {
+                 plane.copy_within(shift..self.num_frames, 0);
+@@ -478,7 +536,9 @@
+ 
+ impl<S: Sample> AudioMut<S> for AudioBuffer<S> {
+     fn plane_mut(&mut self, idx: usize) -> Option<&mut [S]> {
+-        self.planes.get_mut(idx).map(|plane| &mut plane[0..self.num_frames])
++        self.planes
++            .get_mut(idx)
++            .map(|plane| &mut plane[0..self.num_frames])
+     }
+ 
+     fn plane_pair_mut(&mut self, idx0: usize, idx1: usize) -> Option<(&mut [S], &mut [S])> {
+@@ -559,7 +619,8 @@
+ 
+ impl<S: Sample> std::ops::IndexMut<Position> for AudioBuffer<S> {
+     fn index_mut(&mut self, index: Position) -> &mut Self::Output {
+-        self.plane_by_position_mut(index).expect("index out of bounds")
++        self.plane_by_position_mut(index)
++            .expect("index out of bounds")
+     }
+ }
+ 
+--- a/src/dsp/fft/no_simd.rs
++++ b/src/dsp/fft/no_simd.rs
+@@ -8,33 +8,60 @@
+ use std::convert::TryInto;
+ use std::f32;
+ 
+-use lazy_static::lazy_static;
+-
++use crate::allocation::{AllocationObserver, Unobserved};
+ use crate::dsp::complex::Complex;
+ use crate::dsp::fft::MAX_SIZE;
+-
++use crate::errors::{Error, Result};
++use std::sync::{
++    Mutex, OnceLock,
++    atomic::{AtomicU32, Ordering},
++};
++static INITIALIZED_TABLES: AtomicU32 = AtomicU32::new(0);
++/// Exact initialized process-lifetime table sizes; no decoder drop credits them.
++pub fn initialized_fft_tables() -> u32 {
++    INITIALIZED_TABLES.load(Ordering::Acquire)
++}
++pub fn fft_static_control_bytes() -> usize {
++    11 * (std::mem::size_of::<OnceLock<Box<[Complex<f32>]>>>() + std::mem::size_of::<Mutex<()>>())
++        + std::mem::size_of::<AtomicU32>()
++}
++pub fn fft_table_bytes(mask: u32) -> u64 {
++    (6..=16)
++        .filter(|bit| mask & (1 << bit) != 0)
++        .map(|bit| 4u64 * (1u64 << bit))
++        .sum()
++}
+ macro_rules! fft_twiddle_table {
+-    ($bi:expr, $name:ident) => {
+-        lazy_static! {
+-            static ref $name: Box<[Complex<f32>; (1 << $bi) >> 1]> = {
+-                const N: usize = 1 << $bi;
+-                const TABLE_SIZE: usize = N >> 1;
+-                let theta = std::f64::consts::PI / TABLE_SIZE as f64;
+-
+-                let table: Vec<Complex<f32>> = (0..TABLE_SIZE)
+-                    .map(|k| {
+-                        let angle = theta * k as f64;
+-                        Complex::new(angle.cos() as f32, -angle.sin() as f32)
+-                    })
+-                    .collect();
+-
+-                // UNWRAP: The vector was initialized to be the correct size.
+-                table.into_boxed_slice().try_into().unwrap()
+-            };
++    ($bi:expr,$name:ident) => {
++        #[allow(non_snake_case)]
++        fn $name(o: &mut dyn AllocationObserver) -> Result<&'static [Complex<f32>]> {
++            static SLOT: OnceLock<Box<[Complex<f32>]>> = OnceLock::new();
++            static LOCK: Mutex<()> = Mutex::new(());
++            if let Some(table) = SLOT.get() {
++                return Ok(table);
++            }
++            let _guard = LOCK
++                .lock()
++                .map_err(|_| Error::LimitError("FFT cache lock poisoned"))?;
++            if let Some(table) = SLOT.get() {
++                return Ok(table);
++            }
++            const N: usize = 1 << $bi;
++            const COUNT: usize = N / 2;
++            let mut table = crate::allocation::vector(COUNT, o)?;
++            let theta = std::f64::consts::PI / COUNT as f64;
++            for k in 0..COUNT {
++                o.work(1)?;
++                let angle = theta * k as f64;
++                table.push(Complex::new(angle.cos() as f32, -angle.sin() as f32));
++            }
++            SLOT.set(table.into_boxed_slice())
++                .map_err(|_| Error::LimitError("FFT cache concurrent installation"))?;
++            INITIALIZED_TABLES.fetch_or(1 << $bi, Ordering::Release);
++            Ok(SLOT.get().expect("installed FFT table"))
+         }
+     };
+ }
+-
+ fft_twiddle_table!(6, FFT_TWIDDLE_TABLE_64);
+ fft_twiddle_table!(7, FFT_TWIDDLE_TABLE_128);
+ fft_twiddle_table!(8, FFT_TWIDDLE_TABLE_256);
+@@ -46,24 +73,36 @@
+ fft_twiddle_table!(14, FFT_TWIDDLE_TABLE_16384);
+ fft_twiddle_table!(15, FFT_TWIDDLE_TABLE_32768);
+ fft_twiddle_table!(16, FFT_TWIDDLE_TABLE_65536);
+-
+-/// Get the twiddle factors for a FFT of size `n`.
++fn try_twiddles(n: usize, o: &mut dyn AllocationObserver) -> Result<&'static [Complex<f32>]> {
++    match n {
++        64 => FFT_TWIDDLE_TABLE_64(o),
++        128 => FFT_TWIDDLE_TABLE_128(o),
++        256 => FFT_TWIDDLE_TABLE_256(o),
++        512 => FFT_TWIDDLE_TABLE_512(o),
++        1024 => FFT_TWIDDLE_TABLE_1024(o),
++        2048 => FFT_TWIDDLE_TABLE_2048(o),
++        4096 => FFT_TWIDDLE_TABLE_4096(o),
++        8192 => FFT_TWIDDLE_TABLE_8192(o),
++        16384 => FFT_TWIDDLE_TABLE_16384(o),
++        32768 => FFT_TWIDDLE_TABLE_32768(o),
++        65536 => FFT_TWIDDLE_TABLE_65536(o),
++        _ => Err(Error::DecodeError("FFT table size")),
++    }
++}
++/// Warm only the tables the admitted non-SIMD transform can actually use.
++pub fn warm_fft_tables(n: usize, o: &mut dyn AllocationObserver) -> Result<()> {
++    if !n.is_power_of_two() || n > MAX_SIZE {
++        return Err(Error::DecodeError("FFT size"));
++    }
++    let mut size = 64;
++    while size <= n {
++        try_twiddles(size, o)?;
++        size *= 2;
++    }
++    Ok(())
++}
+ fn fft_twiddle_factors(n: usize) -> &'static [Complex<f32>] {
+-    // FFT sizes <= 32 use unrolled FFT implementations with hard-coded twiddle factors.
+-    match n {
+-        64 => FFT_TWIDDLE_TABLE_64.as_ref(),
+-        128 => FFT_TWIDDLE_TABLE_128.as_ref(),
+-        256 => FFT_TWIDDLE_TABLE_256.as_ref(),
+-        512 => FFT_TWIDDLE_TABLE_512.as_ref(),
+-        1024 => FFT_TWIDDLE_TABLE_1024.as_ref(),
+-        2048 => FFT_TWIDDLE_TABLE_2048.as_ref(),
+-        4096 => FFT_TWIDDLE_TABLE_4096.as_ref(),
+-        8192 => FFT_TWIDDLE_TABLE_8192.as_ref(),
+-        16384 => FFT_TWIDDLE_TABLE_16384.as_ref(),
+-        32768 => FFT_TWIDDLE_TABLE_32768.as_ref(),
+-        65536 => FFT_TWIDDLE_TABLE_65536.as_ref(),
+-        _ => panic!("fft size is invalid"),
+-    }
++    try_twiddles(n, &mut Unobserved).expect("legacy FFT table allocation")
+ }
+ 
+ /// The complex Fast Fourier Transform (FFT).
+@@ -72,6 +111,20 @@
+ }
+ 
+ impl Fft {
++    pub fn try_new_observed(n: usize, o: &mut dyn AllocationObserver) -> Result<Self> {
++        if !n.is_power_of_two() || n > MAX_SIZE {
++            return Err(Error::DecodeError("FFT size"));
++        }
++        let mut perm = crate::allocation::vector(n, o)?;
++        let shift = n.trailing_zeros();
++        for i in 0..n {
++            o.work(1)?;
++            perm.push((((i as u16).reverse_bits() as u32) >> (16 - shift)) as u16);
++        }
++        Ok(Self {
++            perm: perm.into_boxed_slice(),
++        })
++    }
+     pub fn new(n: usize) -> Self {
+         // The FFT size must be a power of two.
+         assert!(n.is_power_of_two());
+@@ -124,7 +177,12 @@
+         assert_eq!(n, self.perm.len());
+ 
+         // Bit reversal using pre-computed permutation table.
+-        for (x, y) in self.perm.iter().map(|&i| x[usize::from(i)]).zip(y.iter_mut()) {
++        for (x, y) in self
++            .perm
++            .iter()
++            .map(|&i| x[usize::from(i)])
++            .zip(y.iter_mut())
++        {
+             *y = x;
+         }
+ 
+@@ -173,7 +231,12 @@
+         assert_eq!(n, self.perm.len());
+ 
+         // Bit reversal using pre-computed permutation table.
+-        for (x, y) in self.perm.iter().map(|&i| x[usize::from(i)]).zip(y.iter_mut()) {
++        for (x, y) in self
++            .perm
++            .iter()
++            .map(|&i| x[usize::from(i)])
++            .zip(y.iter_mut())
++        {
+             *y = Complex { re: x.im, im: x.re };
+         }
+ 
+@@ -184,7 +247,10 @@
+         let c = 1.0 / n as f32;
+ 
+         for y in y.iter_mut() {
+-            *y = Complex { re: c * y.im, im: c * y.re };
++            *y = Complex {
++                re: c * y.im,
++                im: c * y.re,
++            };
+         }
+     }
+ 
+@@ -213,15 +279,20 @@
+         let c = 1.0 / n as f32;
+ 
+         for x in x.iter_mut() {
+-            *x = Complex { re: c * x.im, im: c * x.re };
++            *x = Complex {
++                re: c * x.im,
++                im: c * x.re,
++            };
+         }
+     }
+ }
+ 
+ fn transform(x: &mut [Complex<f32>], n: usize) {
+     fn merge(even: &mut [Complex<f32>], odd: &mut [Complex<f32>], twiddles: &[Complex<f32>]) {
+-        for ((e, o), w) in
+-            even.chunks_exact_mut(2).zip(odd.chunks_exact_mut(2)).zip(twiddles.chunks_exact(2))
++        for ((e, o), w) in even
++            .chunks_exact_mut(2)
++            .zip(odd.chunks_exact_mut(2))
++            .zip(twiddles.chunks_exact(2))
+         {
+             let p0 = e[0];
+             let q0 = o[0] * w[0];
+@@ -240,8 +311,7 @@
+     if let Ok(x) = x.try_into() {
+         // N is exactly 32.
+         fft32(x);
+-    }
+-    else {
++    } else {
+         // N is > 32. Therefore, N must be >= 64. Begin a breadth-first FFT over 64-point chunks
+         // using 32-point halves.
+         let mut step = 32;
+--- a/src/dsp/mdct.rs
++++ b/src/dsp/mdct.rs
+@@ -20,6 +20,30 @@
+ }
+ 
+ impl Imdct {
++    /// Same non-SIMD transform with checked fallible backing requests.
++    pub fn try_new_observed(
++        n: usize,
++        o: &mut dyn crate::allocation::AllocationObserver,
++    ) -> crate::errors::Result<Self> {
++        if !n.is_power_of_two() || n > 2 * MAX_SIZE {
++            return Err(crate::errors::Error::DecodeError("IMDCT size"));
++        }
++        let n2 = n / 2;
++        let mut twiddle = crate::allocation::vector(n2, o)?;
++        let pi_n = std::f64::consts::PI / n as f64;
++        for k in 0..n2 {
++            o.work(1)?;
++            let theta = pi_n * (0.125 + k as f64);
++            twiddle.push(Complex::new(theta.cos() as f32, theta.sin() as f32));
++        }
++        let scratch = crate::allocation::filled(n2, Complex::default(), o)?;
++        let fft = Fft::try_new_observed(n2, o)?;
++        Ok(Self {
++            fft,
++            scratch: scratch.into_boxed_slice(),
++            twiddle: twiddle.into_boxed_slice(),
++        })
++    }
+     /// Instantiate a N-point IMDCT with no scaling.
+     ///
+     /// The value of `n` is the number of spectral samples and must be a power-of-2 and less-than or
+@@ -42,7 +66,12 @@
+         let n2 = n / 2;
+         let mut twiddle = Vec::with_capacity(n2);
+ 
+-        let alpha = 1.0 / 8.0 + if scale.is_sign_positive() { 0.0 } else { n2 as f64 };
++        let alpha = 1.0 / 8.0
++            + if scale.is_sign_positive() {
++                0.0
++            } else {
++                n2 as f64
++            };
+         let pi_n = std::f64::consts::PI / n as f64;
+         let sqrt_scale = scale.abs().sqrt();
+ 
+@@ -56,7 +85,11 @@
+         // Allocate scratch for the IMDCT.
+         let scratch = vec![Default::default(); n2].into_boxed_slice();
+ 
+-        Imdct { fft: Fft::new(n2), scratch, twiddle: twiddle.into_boxed_slice() }
++        Imdct {
++            fft: Fft::new(n2),
++            scratch,
++            twiddle: twiddle.into_boxed_slice(),
++        }
+     }
+ 
+     /// Performs the the N-point Inverse Modified Discrete Cosine Transform.
+@@ -97,7 +130,11 @@
+ 
+         // Post-FFT twiddling and processing to expand the N/2 complex output values into 2N real
+         // output samples.
+-        for (i, (x, &w)) in self.scratch[..n4].iter().zip(self.twiddle[..n4].iter()).enumerate() {
++        for (i, (x, &w)) in self.scratch[..n4]
++            .iter()
++            .zip(self.twiddle[..n4].iter())
++            .enumerate()
++        {
+             // The real and imaginary components of the post-twiddled FFT samples are used to
+             // generate 4 reak output samples. Using the first half of the complex FFT output,
+             // populate each of the 4 output vectors.
+@@ -117,7 +154,11 @@
+             vec3[fi] = val.re;
+         }
+ 
+-        for (i, (x, &w)) in self.scratch[n4..].iter().zip(self.twiddle[n4..].iter()).enumerate() {
++        for (i, (x, &w)) in self.scratch[n4..]
++            .iter()
++            .zip(self.twiddle[n4..].iter())
++            .enumerate()
++        {
+             // Using the second half of the FFT output samples, finish populating each of the 4
+             // output vectors.
+             let val = w * x.conj();
+--- a/src/io/bit.rs
++++ b/src/io/bit.rs
+@@ -24,6 +24,13 @@
+ 
+     fn codebook_error<T>(desc: &'static str) -> io::Result<T> {
+         Err(io::Error::other(desc))
++    }
++
++    /// An original constructor owner checks requests and logical work before
++    /// operations. This hook does not itself issue source or process permission.
++    pub trait CodebookConstructionObserver {
++        fn reserve_table(&mut self, entries: usize, layout: std::alloc::Layout) -> io::Result<()>;
++        fn visit(&mut self, operations: u64) -> io::Result<()>;
+     }
+ 
+     /// `BitOrder` describes the relationship between the order of bits in the provided codewords
+@@ -136,12 +143,17 @@
+         Jump { index: E::IndexType },
+         /// A value entry indicates to the decoder that a codeword with the provided length in bits
+         /// has been decoded, and it yielded the provided value.
+-        Value { value: E::ValueType, code_len: core::num::NonZero<u8> },
++        Value {
++            value: E::ValueType,
++            code_len: core::num::NonZero<u8>,
++        },
+     }
+ 
+     impl<E: CodebookEntry> Default for Entry<E> {
+         fn default() -> Self {
+-            Self::Jump { index: Default::default() }
++            Self::Jump {
++                index: Default::default(),
++            }
+         }
+     }
+ 
+@@ -175,6 +187,11 @@
+         pub fn is_empty(&self) -> bool {
+             self.table.is_empty()
+         }
++
++        /// Requested layout of one actual table entry (not the marker type).
++        pub fn table_entry_layout() -> std::alloc::Layout {
++            std::alloc::Layout::new::<Entry<E>>()
++        }
+     }
+ 
+     /// A codebook builder value entry.
+@@ -191,7 +208,12 @@
+ 
+     impl<E: CodebookEntry> CodebookValue<E> {
+         fn new(prefix: u16, width: u8, code_len: NonZero<u8>, value: E::ValueType) -> Self {
+-            Self { prefix, width, code_len, value }
++            Self {
++                prefix,
++                width,
++                code_len,
++                value,
++            }
+         }
+     }
+ 
+@@ -208,7 +230,11 @@
+ 
+     impl<E: CodebookEntry> CodebookBlock<E> {
+         fn new(width: u8) -> Self {
+-            Self { width, nodes: Default::default(), values: Default::default() }
++            Self {
++                width,
++                nodes: Default::default(),
++                values: Default::default(),
++            }
+         }
+     }
+ 
+@@ -227,7 +253,141 @@
+         /// codebook reads bits in an order different from the order of the provided codewords,
+         /// then this option can be used to make them compatible.
+         pub fn new(bit_order: BitOrder) -> Self {
+-            CodebookBuilder { bits_per_block: 4, bit_order }
++            CodebookBuilder {
++                bits_per_block: 4,
++                bit_order,
++            }
++        }
++
++        /// Construct the same fixed-width read table with one fallible backing
++        /// allocation. No intermediate block vectors, maps, or queue allocate.
++        /// Every capacity and work request passes the original owner first.
++        pub fn make_fallible<E: CodebookEntry>(
++            &self,
++            codes: &[u32],
++            code_lens: &[u8],
++            values: &[E::ValueType],
++            observer: &mut impl CodebookConstructionObserver,
++        ) -> io::Result<Codebook<E>> {
++            let invalid = || io::Error::from(io::ErrorKind::InvalidData);
++            let limit = || io::Error::from(io::ErrorKind::OutOfMemory);
++            if codes.len() != code_lens.len()
++                || codes.len() != values.len()
++                || !(1..=16).contains(&self.bits_per_block)
++            {
++                return Err(invalid());
++            }
++            let width = u32::from(self.bits_per_block);
++            let block_len = 1usize << width;
++            let prefix_mask = (block_len - 1) as u32;
++            let mut histogram = [0u64; 33];
++            let mut max_code_len = 0;
++            for (&code, &len) in codes.iter().zip(code_lens) {
++                observer.visit(1)?;
++                if !(1..=32).contains(&len) || len < 32 && code >> len != 0 {
++                    return Err(invalid());
++                }
++                histogram[usize::from(len)] = histogram[usize::from(len)]
++                    .checked_add(1)
++                    .ok_or_else(limit)?;
++                max_code_len = max_code_len.max(len);
++            }
++            let mut internal = u64::from(!codes.is_empty());
++            let mut blocks = internal;
++            for (depth, &leaves) in histogram.iter().enumerate().skip(1) {
++                observer.visit(1)?;
++                internal = internal
++                    .checked_mul(2)
++                    .and_then(|n| n.checked_sub(leaves))
++                    .ok_or_else(invalid)?;
++                if depth % width as usize == 0 && internal != 0 {
++                    blocks = blocks.checked_add(internal).ok_or_else(limit)?;
++                }
++            }
++            if internal != 0 {
++                return Err(invalid());
++            }
++            let blocks = usize::try_from(blocks).map_err(|_| limit())?;
++            let length = blocks.checked_mul(block_len).ok_or_else(limit)?;
++            if length > u32::MAX as usize
++                || blocks != 0 && Entry::<E>::new_jump((length - block_len) as u32).is_none()
++            {
++                return Err(limit());
++            }
++            let layout = std::alloc::Layout::array::<Entry<E>>(length).map_err(|_| limit())?;
++            observer.reserve_table(length, layout)?;
++            let mut table = Vec::<Entry<E>>::new();
++            table.try_reserve_exact(length).map_err(|_| limit())?;
++            if table.capacity() != length {
++                return Err(limit());
++            }
++            while table.len() < length {
++                let end = table.len().saturating_add(256).min(length);
++                observer.visit((end - table.len()) as u64)?;
++                table.resize(end, Default::default());
++            }
++            let mut allocated = usize::from(blocks != 0);
++            let mut filled = 0usize;
++            let table_offset = |prefix: u32| match self.bit_order {
++                BitOrder::Verbatim => prefix as usize,
++                BitOrder::Reverse => (prefix.reverse_bits() >> (32 - width)) as usize,
++            };
++            for ((&code, &code_len), &value) in codes.iter().zip(code_lens).zip(values) {
++                let mut base = 0usize;
++                let mut remaining = u32::from(code_len);
++                while remaining > width {
++                    observer.visit(1)?;
++                    remaining -= width;
++                    let prefix = (code >> remaining) & prefix_mask;
++                    let index = base
++                        .checked_add(table_offset(prefix))
++                        .filter(|n| *n < length)
++                        .ok_or_else(invalid)?;
++                    match table[index] {
++                        Entry::Jump { index: child } if child.into() == 0 => {
++                            if allocated >= blocks {
++                                return Err(invalid());
++                            }
++                            let next = allocated.checked_mul(block_len).ok_or_else(limit)?;
++                            table[index] = Entry::<E>::new_jump(next as u32).ok_or_else(limit)?;
++                            allocated += 1;
++                            filled = filled.checked_add(1).ok_or_else(limit)?;
++                            base = next;
++                        }
++                        Entry::Jump { index: child } => {
++                            let child: u32 = child.into();
++                            base = child as usize;
++                        }
++                        Entry::Value { .. } => return Err(invalid()),
++                    }
++                }
++                let tail = code & (prefix_mask >> (width - remaining));
++                let prefix = tail << (width - remaining);
++                let copies = 1u32 << (width - remaining);
++                let entry =
++                    Entry::<E>::new_value(value, NonZero::new(code_len).ok_or_else(invalid)?);
++                for suffix in 0..copies {
++                    observer.visit(1)?;
++                    let index = base
++                        .checked_add(table_offset(prefix | suffix))
++                        .filter(|n| *n < length)
++                        .ok_or_else(invalid)?;
++                    match table[index] {
++                        Entry::Jump { index: child } if child.into() == 0 => {}
++                        _ => return Err(invalid()),
++                    }
++                    table[index] = entry;
++                    filled = filled.checked_add(1).ok_or_else(limit)?;
++                }
++            }
++            if allocated != blocks || filled != length {
++                return Err(invalid());
++            }
++            Ok(Codebook {
++                table,
++                max_code_len: u32::from(max_code_len),
++                bits_per_block: width,
++            })
+         }
+ 
+         /// Specify the number of bits that should be consumed from the source at a time. This value
+@@ -294,9 +454,9 @@
+                     // Determine the offset into the table depending on the bit-order.
+                     let offset = match bit_order {
+                         BitOrder::Verbatim => child_block_prefix,
+-                        BitOrder::Reverse => {
+-                            child_block_prefix.reverse_bits().rotate_left(u32::from(block.width))
+-                        }
++                        BitOrder::Reverse => child_block_prefix
++                            .reverse_bits()
++                            .rotate_left(u32::from(block.width)),
+                     } as usize;
+ 
+                     table[table_base + offset] = jump_entry;
+@@ -412,8 +572,7 @@
+                         // Recurse down the tree.
+                         if let Some(&block_id) = blocks[parent_block_id].nodes.get(&prefix) {
+                             parent_block_id = block_id;
+-                        }
+-                        else {
++                        } else {
+                             // Add a child block to the parent block.
+                             let block_id = blocks.len();
+ 
+@@ -435,7 +594,9 @@
+                     let block = &mut blocks[parent_block_id];
+ 
+                     // Push the value.
+-                    block.values.push(CodebookValue::new(prefix as u16, len, code_len, value));
++                    block
++                        .values
++                        .push(CodebookValue::new(prefix as u16, len, code_len, value));
+ 
+                     // Update maximum observed codeword length.
+                     max_code_len = max_code_len.max(code_len.get());
+@@ -512,8 +673,7 @@
+     fn ignore_bits(&mut self, mut num_bits: u32) -> io::Result<()> {
+         if num_bits <= self.num_bits_left() {
+             self.consume_bits(num_bits);
+-        }
+-        else {
++        } else {
+             // Consume whole bit caches directly.
+             while num_bits > self.num_bits_left() {
+                 num_bits -= self.num_bits_left();
+@@ -607,8 +767,7 @@
+         // (as oppopsed to 32-bits), this is an acceptable solution.
+         if bit_width == 0 {
+             Ok(0)
+-        }
+-        else {
++        } else {
+             // Since bit_width is always > 0, this shift operation is always < 64, and will
+             // therefore never panic.
+             let mut bits = self.get_bits() >> (u64::BITS - bit_width);
+@@ -651,8 +810,7 @@
+                 // bits were 0.
+                 num += self.num_bits_left();
+                 self.fetch_bits()?;
+-            }
+-            else {
++            } else {
+                 // Otherwise, a 1 bit was encountered after `n_zeros` 0 bits.
+                 num += num_zeros;
+ 
+@@ -685,8 +843,7 @@
+                 num += limit;
+                 self.consume_bits(limit);
+                 break;
+-            }
+-            else {
++            } else {
+                 // There are less ones than the limit. A terminator was encountered OR more bits
+                 // are needed.
+                 limit -= num_zeros;
+@@ -719,8 +876,7 @@
+             if num_ones >= self.num_bits_left() {
+                 num += self.num_bits_left();
+                 self.fetch_bits()?;
+-            }
+-            else {
++            } else {
+                 num += num_ones;
+ 
+                 self.consume_bits(num_ones);
+@@ -747,8 +903,7 @@
+                 num += limit;
+                 self.consume_bits(limit);
+                 break;
+-            }
+-            else {
++            } else {
+                 limit -= num_ones;
+                 num += num_ones;
+ 
+@@ -822,7 +977,11 @@
+ impl<'a, B: ReadBytes> BitStreamLtr<'a, B> {
+     /// Instantiate a new `BitStreamLtr` with the given source.
+     pub fn new(reader: &'a mut B) -> Self {
+-        BitStreamLtr { reader, bits: 0, n_bits_left: 0 }
++        BitStreamLtr {
++            reader,
++            bits: 0,
++            n_bits_left: 0,
++        }
+     }
+ }
+ 
+@@ -871,7 +1030,11 @@
+ impl<'a> BitReaderLtr<'a> {
+     /// Instantiate a new `BitReaderLtr` with the given buffer.
+     pub fn new(buf: &'a [u8]) -> Self {
+-        BitReaderLtr { buf, bits: 0, n_bits_left: 0 }
++        BitReaderLtr {
++            buf,
++            bits: 0,
++            n_bits_left: 0,
++        }
+     }
+ }
+ 
+@@ -951,8 +1114,7 @@
+     fn ignore_bits(&mut self, mut num_bits: u32) -> io::Result<()> {
+         if num_bits <= self.num_bits_left() {
+             self.consume_bits(num_bits);
+-        }
+-        else {
++        } else {
+             // Consume whole bit caches directly.
+             while num_bits > self.num_bits_left() {
+                 num_bits -= self.num_bits_left();
+@@ -1045,8 +1207,7 @@
+         // (as oppopsed to 32-bits), this is an acceptable solution.
+         if bit_width == 0 {
+             Ok(0)
+-        }
+-        else {
++        } else {
+             let mut bits = self.get_bits();
+             let mut bits_needed = bit_width;
+ 
+@@ -1093,8 +1254,7 @@
+                 // bits were 0.
+                 num += self.num_bits_left();
+                 self.fetch_bits()?;
+-            }
+-            else {
++            } else {
+                 // Otherwise, a 1 bit was encountered after `n_zeros` 0 bits.
+                 num += num_zeros;
+ 
+@@ -1127,8 +1287,7 @@
+                 num += limit;
+                 self.consume_bits(limit);
+                 break;
+-            }
+-            else {
++            } else {
+                 // There are less zeros than the limit. A terminator was encountered OR more bits
+                 // are needed.
+                 limit -= num_zeros;
+@@ -1161,8 +1320,7 @@
+             if num_ones >= self.num_bits_left() {
+                 num += self.num_bits_left();
+                 self.fetch_bits()?;
+-            }
+-            else {
++            } else {
+                 num += num_ones;
+ 
+                 self.consume_bits(num_ones);
+@@ -1189,8 +1347,7 @@
+                 num += limit;
+                 self.consume_bits(limit);
+                 break;
+-            }
+-            else {
++            } else {
+                 limit -= num_ones;
+                 num += num_ones;
+ 
+@@ -1262,7 +1419,11 @@
+ impl<'a, B: ReadBytes> BitStreamRtl<'a, B> {
+     /// Instantiate a new `BitStreamRtl` with the given buffer.
+     pub fn new(reader: &'a mut B) -> Self {
+-        BitStreamRtl { reader, bits: 0, n_bits_left: 0 }
++        BitStreamRtl {
++            reader,
++            bits: 0,
++            n_bits_left: 0,
++        }
+     }
+ }
+ 
+@@ -1311,7 +1472,11 @@
+ impl<'a> BitReaderRtl<'a> {
+     /// Instantiate a new `BitReaderRtl` with the given buffer.
+     pub fn new(buf: &'a [u8]) -> Self {
+-        BitReaderRtl { buf, bits: 0, n_bits_left: 0 }
++        BitReaderRtl {
++            buf,
++            bits: 0,
++            n_bits_left: 0,
++        }
+     }
+ }
+ 
+@@ -1374,6 +1539,74 @@
+ impl FiniteBitStream for BitReaderRtl<'_> {
+     fn bits_left(&self) -> u64 {
+         (8 * self.buf.len() as u64) + u64::from(self.n_bits_left)
++    }
++}
++
++/// Read-only bitstream with explicit before-work admission. No allocation or
++/// source/profile authority is created by this adapter.
++pub struct ObservedBitReaderRtl<'a, 'o> {
++    inner: BitReaderRtl<'a>,
++    observer: &'o mut dyn crate::allocation::AllocationObserver,
++}
++impl<'a, 'o> ObservedBitReaderRtl<'a, 'o> {
++    pub fn new(
++        data: &'a [u8],
++        observer: &'o mut dyn crate::allocation::AllocationObserver,
++    ) -> Self {
++        Self {
++            inner: BitReaderRtl::new(data),
++            observer,
++        }
++    }
++    fn visit(&mut self, n: u64) -> io::Result<()> {
++        self.observer.work(n).map_err(io::Error::other)
++    }
++}
++impl private::FetchBitsRtl for ObservedBitReaderRtl<'_, '_> {
++    fn fetch_bits(&mut self) -> io::Result<()> {
++        self.visit(1)?;
++        private::FetchBitsRtl::fetch_bits(&mut self.inner)
++    }
++    fn fetch_bits_partial(&mut self) -> io::Result<()> {
++        self.visit(1)?;
++        private::FetchBitsRtl::fetch_bits_partial(&mut self.inner)
++    }
++    fn get_bits(&self) -> u64 {
++        private::FetchBitsRtl::get_bits(&self.inner)
++    }
++    fn num_bits_left(&self) -> u32 {
++        private::FetchBitsRtl::num_bits_left(&self.inner)
++    }
++    fn consume_bits(&mut self, n: u32) {
++        private::FetchBitsRtl::consume_bits(&mut self.inner, n)
++    }
++}
++impl ReadBitsRtl for ObservedBitReaderRtl<'_, '_> {
++    fn read_bool(&mut self) -> io::Result<bool> {
++        self.visit(2)?;
++        self.inner.read_bool()
++    }
++    fn read_bits_leq32(&mut self, n: u32) -> io::Result<u32> {
++        self.visit(u64::from(n) + 1)?;
++        self.inner.read_bits_leq32(n)
++    }
++    fn read_bits_leq64(&mut self, n: u32) -> io::Result<u64> {
++        self.visit(u64::from(n) + 1)?;
++        self.inner.read_bits_leq64(n)
++    }
++    fn ignore_bits(&mut self, mut n: u32) -> io::Result<()> {
++        while n > 0 {
++            let chunk = n.min(4096);
++            self.visit(u64::from(chunk).div_ceil(64) + 1)?;
++            self.inner.ignore_bits(chunk)?;
++            n -= chunk;
++        }
++        Ok(())
++    }
++}
++impl FiniteBitStream for ObservedBitReaderRtl<'_, '_> {
++    fn bits_left(&self) -> u64 {
++        self.inner.bits_left()
+     }
+ }
+ 
+@@ -1556,8 +1789,13 @@
+     #[test]
+     fn verify_bitstreamltr_read_unary_zeros() {
+         // General tests
+-        let mut bs =
+-            BitReaderLtr::new(&[0b0000_0001, 0b0001_0000, 0b0000_0000, 0b1000_0000, 0b1111_1011]);
++        let mut bs = BitReaderLtr::new(&[
++            0b0000_0001,
++            0b0001_0000,
++            0b0000_0000,
++            0b1000_0000,
++            0b1111_1011,
++        ]);
+ 
+         assert_eq!(bs.read_unary_zeros().unwrap(), 7);
+         assert_eq!(bs.read_unary_zeros().unwrap(), 3);
+@@ -1608,8 +1846,13 @@
+     #[test]
+     fn verify_bitstreamltr_read_unary_ones() {
+         // General tests
+-        let mut bs =
+-            BitReaderLtr::new(&[0b1111_1110, 0b1110_1111, 0b1111_1111, 0b0111_1111, 0b0000_0100]);
++        let mut bs = BitReaderLtr::new(&[
++            0b1111_1110,
++            0b1110_1111,
++            0b1111_1111,
++            0b0111_1111,
++            0b0000_0100,
++        ]);
+ 
+         assert_eq!(bs.read_unary_ones().unwrap(), 7);
+         assert_eq!(bs.read_unary_ones().unwrap(), 3);
+@@ -1646,8 +1889,13 @@
+         assert_eq!(bs.read_unary_ones_capped(8).unwrap(), 7);
+         assert_eq!(bs.read_unary_ones_capped(4).unwrap(), 4);
+ 
+-        let mut bs =
+-            BitReaderLtr::new(&[0b1111_1110, 0b1110_1111, 0b1111_1111, 0b0111_1111, 0b0000_0100]);
++        let mut bs = BitReaderLtr::new(&[
++            0b1111_1110,
++            0b1110_1111,
++            0b1111_1111,
++            0b0111_1111,
++            0b0000_0100,
++        ]);
+ 
+         assert_eq!(bs.read_unary_ones_capped(9).unwrap(), 7);
+         assert_eq!(bs.read_unary_ones_capped(9).unwrap(), 3);
+@@ -1712,8 +1960,9 @@
+             0b1100100,
+         ];
+ 
+-        const CODE_LENS: [u8; 25] =
+-            [3, 3, 3, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 6, 6, 6, 6, 6, 6, 6, 6, 7, 7, 7, 7];
++        const CODE_LENS: [u8; 25] = [
++            3, 3, 3, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 6, 6, 6, 6, 6, 6, 6, 6, 7, 7, 7, 7,
++        ];
+ 
+         const VALUES: [u8; 25] = [
+             b'i', b' ', b'e', b't', b's', b'l', b'n', b'o', b'.', b'r', b'g', b'h', b'u', b'p',
+@@ -1740,7 +1989,9 @@
+ 
+         // Construct a codebook using the tables above.
+         let mut builder = CodebookBuilder::new(bit_order);
+-        let codebook = builder.make::<Entry8x8>(&CODES, &CODE_LENS, &VALUES).unwrap();
++        let codebook = builder
++            .make::<Entry8x8>(&CODES, &CODE_LENS, &VALUES)
++            .unwrap();
+ 
+         (codebook, data, TEXT)
+     }
+@@ -1751,8 +2002,9 @@
+ 
+         let mut bs = BitReaderLtr::new(&buf);
+ 
+-        let decoded: Vec<u8> =
+-            (0..text.len()).map(|_| bs.read_codebook(&codebook).unwrap().0).collect();
++        let decoded: Vec<u8> = (0..text.len())
++            .map(|_| bs.read_codebook(&codebook).unwrap().0)
++            .collect();
+ 
+         assert_eq!(text, std::str::from_utf8(&decoded).unwrap());
+     }
+@@ -1955,8 +2207,13 @@
+     #[test]
+     fn verify_bitstreamrtl_read_unary_zeros() {
+         // General tests
+-        let mut bs =
+-            BitReaderRtl::new(&[0b1000_0000, 0b0000_1000, 0b0000_0000, 0b0000_0001, 0b1101_1111]);
++        let mut bs = BitReaderRtl::new(&[
++            0b1000_0000,
++            0b0000_1000,
++            0b0000_0000,
++            0b0000_0001,
++            0b1101_1111,
++        ]);
+ 
+         assert_eq!(bs.read_unary_zeros().unwrap(), 7);
+         assert_eq!(bs.read_unary_zeros().unwrap(), 3);
+@@ -2009,8 +2266,13 @@
+     #[test]
+     fn verify_bitstreamrtl_read_unary_ones() {
+         // General tests
+-        let mut bs =
+-            BitReaderRtl::new(&[0b0111_1111, 0b1111_0111, 0b1111_1111, 0b1111_1110, 0b0010_0000]);
++        let mut bs = BitReaderRtl::new(&[
++            0b0111_1111,
++            0b1111_0111,
++            0b1111_1111,
++            0b1111_1110,
++            0b0010_0000,
++        ]);
+ 
+         assert_eq!(bs.read_unary_ones().unwrap(), 7);
+         assert_eq!(bs.read_unary_ones().unwrap(), 3);
+@@ -2068,8 +2330,9 @@
+ 
+         let mut bs = BitReaderRtl::new(&buf);
+ 
+-        let decoded: Vec<u8> =
+-            (0..text.len()).map(|_| bs.read_codebook(&codebook).unwrap().0).collect();
++        let decoded: Vec<u8> = (0..text.len())
++            .map(|_| bs.read_codebook(&codebook).unwrap().0)
++            .collect();
+ 
+         assert_eq!(text, std::str::from_utf8(&decoded).unwrap());
+     }
+--- a/src/io/mod.rs
++++ b/src/io/mod.rs
+@@ -1,590 +1,592 @@
+-// Symphonia
+-// Copyright (c) 2019-2026 The Project Symphonia Developers.
+-//
+-// This Source Code Form is subject to the terms of the Mozilla Public
+-// License, v. 2.0. If a copy of the MPL was not distributed with this
+-// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+-
+-//! The `io` module implements composable bit- and byte-level I/O.
+-//!
+-//! The following nomenclature is used to denote where the data being read is sourced from:
+-//!  * A `Stream` consumes any source implementing [`ReadBytes`] one byte at a time.
+-//!  * A `Reader` consumes a `&[u8]`.
+-//!
+-//! The sole exception to this rule is [`MediaSourceStream`] which consumes sources implementing
+-//! [`MediaSource`] (aka. [`std::io::Read`]).
+-//!
+-//! All `Reader`s and `Stream`s operating on bytes of data at a time implement the [`ReadBytes`]
+-//! trait. Likewise, all `Reader`s and `Stream`s operating on bits of data at a time implement
+-//! either the [`ReadBitsLtr`] or [`ReadBitsRtl`] traits depending on the order in which they
+-//! consume bits.
+-
+-use std::io;
+-use std::mem;
+-
+-mod bit;
+-mod buf_reader;
+-mod media_source_stream;
+-mod monitor_stream;
+-mod scoped_stream;
+-
+-pub use bit::*;
+-pub use buf_reader::BufReader;
+-pub use media_source_stream::{MediaSourceStream, MediaSourceStreamOptions};
+-pub use monitor_stream::{Monitor, MonitorStream};
+-pub use scoped_stream::ScopedStream;
+-
+-/// `MediaSource` is a composite trait of [`std::io::Read`] and [`std::io::Seek`]. A source *must*
+-/// implement this trait to be used by [`MediaSourceStream`].
+-///
+-/// Despite requiring the [`std::io::Seek`] trait, seeking is an optional capability that can be
+-/// queried at runtime.
+-pub trait MediaSource: io::Read + io::Seek + Send + Sync {
+-    /// Returns if the source is seekable. This may be an expensive operation.
+-    fn is_seekable(&self) -> bool;
+-
+-    /// Returns the length in bytes, if available. This may be an expensive operation.
+-    fn byte_len(&self) -> Option<u64>;
+-}
+-
+-impl MediaSource for std::fs::File {
+-    /// Returns if the `std::io::File` backing the `MediaSource` is seekable.
+-    ///
+-    /// Note: This operation involves querying the underlying file descriptor for information and
+-    /// may be moderately expensive. Therefore it is recommended to cache this value if used often.
+-    fn is_seekable(&self) -> bool {
+-        // If the file's metadata is available, and the file is a regular file (i.e., not a FIFO,
+-        // etc.), then the MediaSource will be seekable. Otherwise assume it is not. Note that
+-        // metadata() follows symlinks.
+-        match self.metadata() {
+-            Ok(metadata) => metadata.is_file(),
+-            _ => false,
+-        }
+-    }
+-
+-    /// Returns the length in bytes of the `std::io::File` backing the `MediaSource`.
+-    ///
+-    /// Note: This operation involves querying the underlying file descriptor for information and
+-    /// may be moderately expensive. Therefore it is recommended to cache this value if used often.
+-    fn byte_len(&self) -> Option<u64> {
+-        match self.metadata() {
+-            Ok(metadata) => Some(metadata.len()),
+-            _ => None,
+-        }
+-    }
+-}
+-
+-impl<T: std::convert::AsRef<[u8]> + Send + Sync> MediaSource for io::Cursor<T> {
+-    /// Always returns true since a `io::Cursor<u8>` is always seekable.
+-    fn is_seekable(&self) -> bool {
+-        true
+-    }
+-
+-    /// Returns the length in bytes of the `io::Cursor<u8>` backing the `MediaSource`.
+-    fn byte_len(&self) -> Option<u64> {
+-        // Get the underlying container, usually &Vec<T>.
+-        let inner = self.get_ref();
+-        // Get slice from the underlying container, &[T], for the len() function.
+-        Some(inner.as_ref().len() as u64)
+-    }
+-}
+-
+-/// `ReadOnlySource` wraps any source implementing [`std::io::Read`] in an unseekable
+-/// [`MediaSource`].
+-pub struct ReadOnlySource<R: io::Read> {
+-    inner: R,
+-}
+-
+-impl<R: io::Read + Send> ReadOnlySource<R> {
+-    /// Instantiates a new `ReadOnlySource<R>` by taking ownership and wrapping the provided
+-    /// `Read`er.
+-    pub fn new(inner: R) -> Self {
+-        ReadOnlySource { inner }
+-    }
+-
+-    /// Gets a reference to the underlying reader.
+-    pub fn get_ref(&self) -> &R {
+-        &self.inner
+-    }
+-
+-    /// Gets a mutable reference to the underlying reader.
+-    pub fn get_mut(&mut self) -> &mut R {
+-        &mut self.inner
+-    }
+-
+-    /// Unwraps this `ReadOnlySource<R>`, returning the underlying reader.
+-    pub fn into_inner(self) -> R {
+-        self.inner
+-    }
+-}
+-
+-impl<R: io::Read + Send + Sync> MediaSource for ReadOnlySource<R> {
+-    fn is_seekable(&self) -> bool {
+-        false
+-    }
+-
+-    fn byte_len(&self) -> Option<u64> {
+-        None
+-    }
+-}
+-
+-impl<R: io::Read> io::Read for ReadOnlySource<R> {
+-    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+-        self.inner.read(buf)
+-    }
+-}
+-
+-impl<R: io::Read> io::Seek for ReadOnlySource<R> {
+-    fn seek(&mut self, _: io::SeekFrom) -> io::Result<u64> {
+-        Err(io::Error::other("source does not support seeking"))
+-    }
+-}
+-
+-/// `ReadBytes` provides methods to read bytes and interpret them as little- or big-endian
+-/// unsigned integers or floating-point values of standard widths.
+-pub trait ReadBytes {
+-    /// Reads a single byte from the stream and returns it or an error.
+-    fn read_byte(&mut self) -> io::Result<u8>;
+-
+-    /// Reads two bytes from the stream and returns them in read-order or an error.
+-    fn read_double_bytes(&mut self) -> io::Result<[u8; 2]>;
+-
+-    /// Reads three bytes from the stream and returns them in read-order or an error.
+-    fn read_triple_bytes(&mut self) -> io::Result<[u8; 3]>;
+-
+-    /// Reads four bytes from the stream and returns them in read-order or an error.
+-    fn read_quad_bytes(&mut self) -> io::Result<[u8; 4]>;
+-
+-    /// Reads up-to the number of bytes required to fill buf or returns an error.
+-    fn read_buf(&mut self, buf: &mut [u8]) -> io::Result<usize>;
+-
+-    /// Reads exactly the number of bytes required to fill be provided buffer or returns an error.
+-    fn read_buf_exact(&mut self, buf: &mut [u8]) -> io::Result<()>;
+-
+-    /// Reads a single unsigned byte from the stream and returns it or an error.
+-    #[inline(always)]
+-    fn read_u8(&mut self) -> io::Result<u8> {
+-        self.read_byte()
+-    }
+-
+-    /// Reads a single signed byte from the stream and returns it or an error.
+-    #[inline(always)]
+-    fn read_i8(&mut self) -> io::Result<i8> {
+-        Ok(self.read_byte()? as i8)
+-    }
+-
+-    /// Reads two bytes from the stream and interprets them as an unsigned 16-bit little-endian
+-    /// integer or returns an error.
+-    #[inline(always)]
+-    fn read_u16(&mut self) -> io::Result<u16> {
+-        Ok(u16::from_le_bytes(self.read_double_bytes()?))
+-    }
+-
+-    /// Reads two bytes from the stream and interprets them as an signed 16-bit little-endian
+-    /// integer or returns an error.
+-    #[inline(always)]
+-    fn read_i16(&mut self) -> io::Result<i16> {
+-        Ok(i16::from_le_bytes(self.read_double_bytes()?))
+-    }
+-
+-    /// Reads two bytes from the stream and interprets them as an unsigned 16-bit big-endian
+-    /// integer or returns an error.
+-    #[inline(always)]
+-    fn read_be_u16(&mut self) -> io::Result<u16> {
+-        Ok(u16::from_be_bytes(self.read_double_bytes()?))
+-    }
+-
+-    /// Reads two bytes from the stream and interprets them as an signed 16-bit big-endian
+-    /// integer or returns an error.
+-    #[inline(always)]
+-    fn read_be_i16(&mut self) -> io::Result<i16> {
+-        Ok(i16::from_be_bytes(self.read_double_bytes()?))
+-    }
+-
+-    /// Reads three bytes from the stream and interprets them as an unsigned 24-bit little-endian
+-    /// integer or returns an error.
+-    #[inline(always)]
+-    fn read_u24(&mut self) -> io::Result<u32> {
+-        let mut buf = [0u8; mem::size_of::<u32>()];
+-        buf[0..3].clone_from_slice(&self.read_triple_bytes()?);
+-        Ok(u32::from_le_bytes(buf))
+-    }
+-
+-    /// Reads three bytes from the stream and interprets them as an signed 24-bit little-endian
+-    /// integer or returns an error.
+-    #[inline(always)]
+-    fn read_i24(&mut self) -> io::Result<i32> {
+-        Ok(((self.read_u24()? << 8) as i32) >> 8)
+-    }
+-
+-    /// Reads three bytes from the stream and interprets them as an unsigned 24-bit big-endian
+-    /// integer or returns an error.
+-    #[inline(always)]
+-    fn read_be_u24(&mut self) -> io::Result<u32> {
+-        let mut buf = [0u8; mem::size_of::<u32>()];
+-        buf[0..3].clone_from_slice(&self.read_triple_bytes()?);
+-        Ok(u32::from_be_bytes(buf) >> 8)
+-    }
+-
+-    /// Reads three bytes from the stream and interprets them as an signed 24-bit big-endian
+-    /// integer or returns an error.
+-    #[inline(always)]
+-    fn read_be_i24(&mut self) -> io::Result<i32> {
+-        Ok(((self.read_be_u24()? << 8) as i32) >> 8)
+-    }
+-
+-    /// Reads four bytes from the stream and interprets them as an unsigned 32-bit little-endian
+-    /// integer or returns an error.
+-    #[inline(always)]
+-    fn read_u32(&mut self) -> io::Result<u32> {
+-        Ok(u32::from_le_bytes(self.read_quad_bytes()?))
+-    }
+-
+-    /// Reads four bytes from the stream and interprets them as an signed 32-bit little-endian
+-    /// integer or returns an error.
+-    #[inline(always)]
+-    fn read_i32(&mut self) -> io::Result<i32> {
+-        Ok(i32::from_le_bytes(self.read_quad_bytes()?))
+-    }
+-
+-    /// Reads four bytes from the stream and interprets them as an unsigned 32-bit big-endian
+-    /// integer or returns an error.
+-    #[inline(always)]
+-    fn read_be_u32(&mut self) -> io::Result<u32> {
+-        Ok(u32::from_be_bytes(self.read_quad_bytes()?))
+-    }
+-
+-    /// Reads four bytes from the stream and interprets them as a signed 32-bit big-endian
+-    /// integer or returns an error.
+-    #[inline(always)]
+-    fn read_be_i32(&mut self) -> io::Result<i32> {
+-        Ok(i32::from_be_bytes(self.read_quad_bytes()?))
+-    }
+-
+-    /// Reads eight bytes from the stream and interprets them as an unsigned 64-bit little-endian
+-    /// integer or returns an error.
+-    #[inline(always)]
+-    fn read_u64(&mut self) -> io::Result<u64> {
+-        let mut buf = [0u8; mem::size_of::<u64>()];
+-        self.read_buf_exact(&mut buf)?;
+-        Ok(u64::from_le_bytes(buf))
+-    }
+-
+-    /// Reads eight bytes from the stream and interprets them as an signed 64-bit little-endian
+-    /// integer or returns an error.
+-    #[inline(always)]
+-    fn read_i64(&mut self) -> io::Result<i64> {
+-        let mut buf = [0u8; mem::size_of::<i64>()];
+-        self.read_buf_exact(&mut buf)?;
+-        Ok(i64::from_le_bytes(buf))
+-    }
+-
+-    /// Reads eight bytes from the stream and interprets them as an unsigned 64-bit big-endian
+-    /// integer or returns an error.
+-    #[inline(always)]
+-    fn read_be_u64(&mut self) -> io::Result<u64> {
+-        let mut buf = [0u8; mem::size_of::<u64>()];
+-        self.read_buf_exact(&mut buf)?;
+-        Ok(u64::from_be_bytes(buf))
+-    }
+-
+-    /// Reads eight bytes from the stream and interprets them as an signed 64-bit big-endian
+-    /// integer or returns an error.
+-    #[inline(always)]
+-    fn read_be_i64(&mut self) -> io::Result<i64> {
+-        let mut buf = [0u8; mem::size_of::<i64>()];
+-        self.read_buf_exact(&mut buf)?;
+-        Ok(i64::from_be_bytes(buf))
+-    }
+-
+-    /// Reads four bytes from the stream and interprets them as a 32-bit little-endian IEEE-754
+-    /// floating-point value.
+-    #[inline(always)]
+-    fn read_f32(&mut self) -> io::Result<f32> {
+-        Ok(f32::from_le_bytes(self.read_quad_bytes()?))
+-    }
+-
+-    /// Reads four bytes from the stream and interprets them as a 32-bit big-endian IEEE-754
+-    /// floating-point value.
+-    #[inline(always)]
+-    fn read_be_f32(&mut self) -> io::Result<f32> {
+-        Ok(f32::from_be_bytes(self.read_quad_bytes()?))
+-    }
+-
+-    /// Reads four bytes from the stream and interprets them as a 64-bit little-endian IEEE-754
+-    /// floating-point value.
+-    #[inline(always)]
+-    fn read_f64(&mut self) -> io::Result<f64> {
+-        let mut buf = [0u8; mem::size_of::<u64>()];
+-        self.read_buf_exact(&mut buf)?;
+-        Ok(f64::from_le_bytes(buf))
+-    }
+-
+-    /// Reads four bytes from the stream and interprets them as a 64-bit big-endian IEEE-754
+-    /// floating-point value.
+-    #[inline(always)]
+-    fn read_be_f64(&mut self) -> io::Result<f64> {
+-        let mut buf = [0u8; mem::size_of::<u64>()];
+-        self.read_buf_exact(&mut buf)?;
+-        Ok(f64::from_be_bytes(buf))
+-    }
+-
+-    /// Reads up-to the number of bytes requested, and returns a boxed slice of the data or an
+-    /// error.
+-    ///
+-    /// # For Implementations
+-    ///
+-    /// The provided implementation is hardened against untrusted length inputs. Rather than
+-    /// preallocating a buffer of length `len` at the start and potentially causing a panic or
+-    /// system memory exhaustion for obscenely large lengths, the hardened implementation will
+-    /// progressively grow the buffer. This comes with the usual cost of growing a large vector,
+-    /// potentially many times. Reads <= 4 MB are preallocated immediately and avoid this overhead.
+-    /// Implementers of this trait that are passive observers of an inner reader, or are able to
+-    /// bound the allocation to a reasonable size through other means, should consider providing
+-    /// their own implementation.
+-    fn read_boxed_slice(&mut self, len: usize) -> io::Result<Box<[u8]>> {
+-        safe_read_into_boxed_slice(len, |buf| self.read_buf(buf))
+-    }
+-
+-    /// Reads exactly the number of bytes requested, and returns a boxed slice of the data or an
+-    /// error.
+-    ///
+-    /// # For Implementations
+-    ///
+-    /// The provided implementation is hardened against untrusted length inputs. Rather than
+-    /// preallocating a buffer of length `len` at the start and potentially causing a panic or
+-    /// system memory exhaustion for obscenely large lengths, the hardened implementation will
+-    /// progressively grow the buffer. This comes with the usual cost of growing a large vector,
+-    /// potentially many times. Reads <= 4 MB are preallocated immediately and avoid this overhead.
+-    /// Implementers of this trait that are passive observers of an inner reader, or are able to
+-    /// bound the allocation to a reasonable size through other means, should consider providing
+-    /// their own implementation.
+-    fn read_boxed_slice_exact(&mut self, len: usize) -> io::Result<Box<[u8]>> {
+-        safe_read_into_boxed_slice(len, |buf| {
+-            self.read_buf_exact(buf)?;
+-            Ok(buf.len())
+-        })
+-    }
+-
+-    /// Reads bytes from the stream into a supplied buffer until a byte pattern is matched. Returns
+-    /// a mutable slice to the valid region of the provided buffer.
+-    #[inline(always)]
+-    fn scan_bytes<'a>(&mut self, pattern: &[u8], buf: &'a mut [u8]) -> io::Result<&'a mut [u8]> {
+-        self.scan_bytes_aligned(pattern, 1, buf)
+-    }
+-
+-    /// Reads bytes from a stream into a supplied buffer until a byte patter is matched on an
+-    /// aligned byte boundary. Returns a mutable slice to the valid region of the provided buffer.
+-    fn scan_bytes_aligned<'a>(
+-        &mut self,
+-        pattern: &[u8],
+-        align: usize,
+-        buf: &'a mut [u8],
+-    ) -> io::Result<&'a mut [u8]>;
+-
+-    /// Ignores the specified number of bytes from the stream or returns an error.
+-    fn ignore_bytes(&mut self, count: u64) -> io::Result<()>;
+-
+-    /// Gets the position of the stream.
+-    fn pos(&self) -> u64;
+-}
+-
+-impl<R: ReadBytes> ReadBytes for &mut R {
+-    #[inline(always)]
+-    fn read_byte(&mut self) -> io::Result<u8> {
+-        (*self).read_byte()
+-    }
+-
+-    #[inline(always)]
+-    fn read_double_bytes(&mut self) -> io::Result<[u8; 2]> {
+-        (*self).read_double_bytes()
+-    }
+-
+-    #[inline(always)]
+-    fn read_triple_bytes(&mut self) -> io::Result<[u8; 3]> {
+-        (*self).read_triple_bytes()
+-    }
+-
+-    #[inline(always)]
+-    fn read_quad_bytes(&mut self) -> io::Result<[u8; 4]> {
+-        (*self).read_quad_bytes()
+-    }
+-
+-    #[inline(always)]
+-    fn read_buf(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+-        (*self).read_buf(buf)
+-    }
+-
+-    #[inline(always)]
+-    fn read_buf_exact(&mut self, buf: &mut [u8]) -> io::Result<()> {
+-        (*self).read_buf_exact(buf)
+-    }
+-
+-    #[inline(always)]
+-    fn scan_bytes_aligned<'a>(
+-        &mut self,
+-        pattern: &[u8],
+-        align: usize,
+-        buf: &'a mut [u8],
+-    ) -> io::Result<&'a mut [u8]> {
+-        (*self).scan_bytes_aligned(pattern, align, buf)
+-    }
+-
+-    #[inline(always)]
+-    fn ignore_bytes(&mut self, count: u64) -> io::Result<()> {
+-        (*self).ignore_bytes(count)
+-    }
+-
+-    #[inline(always)]
+-    fn pos(&self) -> u64 {
+-        (**self).pos()
+-    }
+-}
+-
+-impl<S: SeekBuffered> SeekBuffered for &mut S {
+-    fn ensure_seekback_buffer(&mut self, len: usize) {
+-        (*self).ensure_seekback_buffer(len)
+-    }
+-
+-    fn unread_buffer_len(&self) -> usize {
+-        (**self).unread_buffer_len()
+-    }
+-
+-    fn read_buffer_len(&self) -> usize {
+-        (**self).read_buffer_len()
+-    }
+-
+-    fn seek_buffered(&mut self, pos: u64) -> u64 {
+-        (*self).seek_buffered(pos)
+-    }
+-
+-    fn seek_buffered_rel(&mut self, delta: isize) -> u64 {
+-        (*self).seek_buffered_rel(delta)
+-    }
+-}
+-
+-/// `SeekBuffered` provides methods to seek within the buffered portion of a stream.
+-pub trait SeekBuffered {
+-    /// Ensures that `len` bytes will be available for backwards seeking if `len` bytes have been
+-    /// previously read.
+-    fn ensure_seekback_buffer(&mut self, len: usize);
+-
+-    /// Get the number of bytes buffered but not yet read.
+-    ///
+-    /// Note: This is the maximum number of bytes that can be seeked forwards within the buffer.
+-    fn unread_buffer_len(&self) -> usize;
+-
+-    /// Gets the number of bytes buffered and read.
+-    ///
+-    /// Note: This is the maximum number of bytes that can be seeked backwards within the buffer.
+-    fn read_buffer_len(&self) -> usize;
+-
+-    /// Seek within the buffered data to an absolute position in the stream. Returns the position
+-    /// seeked to.
+-    fn seek_buffered(&mut self, pos: u64) -> u64;
+-
+-    /// Seek within the buffered data relative to the current position in the stream. Returns the
+-    /// position seeked to.
+-    ///
+-    /// The range of `delta` is clamped to the inclusive range defined by
+-    /// `-read_buffer_len()..=unread_buffer_len()`.
+-    fn seek_buffered_rel(&mut self, delta: isize) -> u64;
+-
+-    /// Seek backwards within the buffered data.
+-    ///
+-    /// This function is identical to [`SeekBuffered::seek_buffered_rel`] when a negative delta is
+-    /// provided.
+-    fn seek_buffered_rev(&mut self, delta: usize) {
+-        assert!(delta < isize::MAX as usize);
+-        self.seek_buffered_rel(-(delta as isize));
+-    }
+-}
+-
+-impl<F: FiniteStream> FiniteStream for &mut F {
+-    fn byte_len(&self) -> u64 {
+-        (**self).byte_len()
+-    }
+-
+-    fn bytes_read(&self) -> u64 {
+-        (**self).bytes_read()
+-    }
+-
+-    fn bytes_available(&self) -> u64 {
+-        (**self).bytes_available()
+-    }
+-}
+-
+-/// A `FiniteStream` is a stream that has a known length in bytes.
+-pub trait FiniteStream {
+-    /// Returns the length of the the stream in bytes.
+-    fn byte_len(&self) -> u64;
+-
+-    /// Returns the number of bytes that have been read.
+-    fn bytes_read(&self) -> u64;
+-
+-    /// Returns the number of bytes available for reading.
+-    fn bytes_available(&self) -> u64;
+-}
+-
+-/// Safely read an untrusted amount of bytes into a boxed slice using a given read function.
+-///
+-/// This helper avoids pre-allocating the entire requested read length to avoid out-of-memory
+-/// panics by reading progressively larger chunks.
+-fn safe_read_into_boxed_slice<R>(len: usize, mut read: R) -> io::Result<Box<[u8]>>
+-where
+-    R: FnMut(&mut [u8]) -> io::Result<usize>,
+-{
+-    // The initial maximum amount of bytes to read.
+-    //
+-    // Given a large enough requested read length, this will serve as a upper bound on the size
+-    // of the buffer preallocation. This limit protects against malicious (impossibly large)
+-    // read requests from causing a panic by triggering a failure within the allocator. However,
+-    // this will also cause valid large reads to reallocate the buffer atleast once, resulting
+-    // in extra copies and overhead. Therefore, a fairly liberal initial upper bound is chosen.
+-    const INIT_MAX_READ_LEN: usize = 4 * 1024 * 1024; // 4 MB.
+-
+-    // The absolute maximum read length for any given iteration.
+-    const ABS_MAX_READ_LEN: usize = 1 * 1024 * 1024 * 1024; // 1 GB.
+-
+-    let mut next_max_read_len = INIT_MAX_READ_LEN;
+-
+-    let mut buf = Vec::new();
+-
+-    while buf.len() < len {
+-        // The amount of bytes already read.
+-        let have_len = buf.len();
+-        // The capped amount of bytes to read this iteration.
+-        let will_read_len = next_max_read_len.min(len - have_len);
+-
+-        // Read double the amount of bytes next iteration. Clamp to the absolute maximum read
+-        // length.
+-        next_max_read_len = (2 * next_max_read_len).min(ABS_MAX_READ_LEN);
+-
+-        // Try to reserve memory for the amount being read. Return an error instead of panicing.
+-        // Use try_reserve_exact as an optimistic optimization for the single iteration case (the
+-        // vast majority of cases). If the underlying buffer is the exact size of the read, then
+-        // the implicit shrink_to_fit operation in into_boxed_slice should be a no-op.
+-        buf.try_reserve_exact(will_read_len)
+-            .map_err(|_| io::Error::from(io::ErrorKind::OutOfMemory))?;
+-
+-        // Resize the buffer into the newly reserved space and initialize the new bytes to 0.
+-        buf.resize(have_len + will_read_len, 0);
+-
+-        // Try to read the number of bytes into the buffer or return an error. For exact variants,
+-        // this function will return an error if the amount read not exactly as than requested. That
+-        // error will then be returned. For non-exact variants, the amount actually read will be
+-        // returned.
+-        let did_read_len = read(&mut buf[have_len..])?;
+-
+-        // For exact variants, this will always evaluate to false. Each iteration will read exactly
+-        // the amount of bytes requested, resulting in the overall read returning the exact amount
+-        // requested or an error. For non-exact variants, if less bytes are read than requested,
+-        // truncate the buffer to the total read and do not attempt to read anymore.
+-        if did_read_len < will_read_len {
+-            buf.truncate(have_len + did_read_len);
+-            break;
+-        }
+-    }
+-
+-    Ok(buf.into_boxed_slice())
+-}
++// Symphonia
++// Copyright (c) 2019-2026 The Project Symphonia Developers.
++//
++// This Source Code Form is subject to the terms of the Mozilla Public
++// License, v. 2.0. If a copy of the MPL was not distributed with this
++// file, You can obtain one at https://mozilla.org/MPL/2.0/.
++
++//! The `io` module implements composable bit- and byte-level I/O.
++//!
++//! The following nomenclature is used to denote where the data being read is sourced from:
++//!  * A `Stream` consumes any source implementing [`ReadBytes`] one byte at a time.
++//!  * A `Reader` consumes a `&[u8]`.
++//!
++//! The sole exception to this rule is [`MediaSourceStream`] which consumes sources implementing
++//! [`MediaSource`] (aka. [`std::io::Read`]).
++//!
++//! All `Reader`s and `Stream`s operating on bytes of data at a time implement the [`ReadBytes`]
++//! trait. Likewise, all `Reader`s and `Stream`s operating on bits of data at a time implement
++//! either the [`ReadBitsLtr`] or [`ReadBitsRtl`] traits depending on the order in which they
++//! consume bits.
++
++use std::io;
++use std::mem;
++
++mod bit;
++mod buf_reader;
++mod media_source_stream;
++mod monitor_stream;
++mod scoped_stream;
++
++pub use bit::*;
++pub use buf_reader::BufReader;
++pub use media_source_stream::{MediaSourceStream, MediaSourceStreamOptions};
++pub use monitor_stream::{Monitor, MonitorStream};
++pub use scoped_stream::ScopedStream;
++
++/// `MediaSource` is a composite trait of [`std::io::Read`] and [`std::io::Seek`]. A source *must*
++/// implement this trait to be used by [`MediaSourceStream`].
++///
++/// Despite requiring the [`std::io::Seek`] trait, seeking is an optional capability that can be
++/// queried at runtime.
++pub trait MediaSource: io::Read + io::Seek + Send + Sync {
++    /// Returns if the source is seekable. This may be an expensive operation.
++    fn is_seekable(&self) -> bool;
++
++    /// Returns the length in bytes, if available. This may be an expensive operation.
++    fn byte_len(&self) -> Option<u64>;
++}
++
++impl MediaSource for std::fs::File {
++    /// Returns if the `std::io::File` backing the `MediaSource` is seekable.
++    ///
++    /// Note: This operation involves querying the underlying file descriptor for information and
++    /// may be moderately expensive. Therefore it is recommended to cache this value if used often.
++    fn is_seekable(&self) -> bool {
++        // If the file's metadata is available, and the file is a regular file (i.e., not a FIFO,
++        // etc.), then the MediaSource will be seekable. Otherwise assume it is not. Note that
++        // metadata() follows symlinks.
++        match self.metadata() {
++            Ok(metadata) => metadata.is_file(),
++            _ => false,
++        }
++    }
++
++    /// Returns the length in bytes of the `std::io::File` backing the `MediaSource`.
++    ///
++    /// Note: This operation involves querying the underlying file descriptor for information and
++    /// may be moderately expensive. Therefore it is recommended to cache this value if used often.
++    fn byte_len(&self) -> Option<u64> {
++        match self.metadata() {
++            Ok(metadata) => Some(metadata.len()),
++            _ => None,
++        }
++    }
++}
++
++impl<T: std::convert::AsRef<[u8]> + Send + Sync> MediaSource for io::Cursor<T> {
++    /// Always returns true since a `io::Cursor<u8>` is always seekable.
++    fn is_seekable(&self) -> bool {
++        true
++    }
++
++    /// Returns the length in bytes of the `io::Cursor<u8>` backing the `MediaSource`.
++    fn byte_len(&self) -> Option<u64> {
++        // Get the underlying container, usually &Vec<T>.
++        let inner = self.get_ref();
++        // Get slice from the underlying container, &[T], for the len() function.
++        Some(inner.as_ref().len() as u64)
++    }
++}
++
++/// `ReadOnlySource` wraps any source implementing [`std::io::Read`] in an unseekable
++/// [`MediaSource`].
++pub struct ReadOnlySource<R: io::Read> {
++    inner: R,
++}
++
++impl<R: io::Read + Send> ReadOnlySource<R> {
++    /// Instantiates a new `ReadOnlySource<R>` by taking ownership and wrapping the provided
++    /// `Read`er.
++    pub fn new(inner: R) -> Self {
++        ReadOnlySource { inner }
++    }
++
++    /// Gets a reference to the underlying reader.
++    pub fn get_ref(&self) -> &R {
++        &self.inner
++    }
++
++    /// Gets a mutable reference to the underlying reader.
++    pub fn get_mut(&mut self) -> &mut R {
++        &mut self.inner
++    }
++
++    /// Unwraps this `ReadOnlySource<R>`, returning the underlying reader.
++    pub fn into_inner(self) -> R {
++        self.inner
++    }
++}
++
++impl<R: io::Read + Send + Sync> MediaSource for ReadOnlySource<R> {
++    fn is_seekable(&self) -> bool {
++        false
++    }
++
++    fn byte_len(&self) -> Option<u64> {
++        None
++    }
++}
++
++impl<R: io::Read> io::Read for ReadOnlySource<R> {
++    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
++        self.inner.read(buf)
++    }
++}
++
++impl<R: io::Read> io::Seek for ReadOnlySource<R> {
++    fn seek(&mut self, _: io::SeekFrom) -> io::Result<u64> {
++        Err(io::Error::other("source does not support seeking"))
++    }
++}
++
++/// `ReadBytes` provides methods to read bytes and interpret them as little- or big-endian
++/// unsigned integers or floating-point values of standard widths.
++pub trait ReadBytes {
++    /// Reads a single byte from the stream and returns it or an error.
++    fn read_byte(&mut self) -> io::Result<u8>;
++
++    /// Reads two bytes from the stream and returns them in read-order or an error.
++    fn read_double_bytes(&mut self) -> io::Result<[u8; 2]>;
++
++    /// Reads three bytes from the stream and returns them in read-order or an error.
++    fn read_triple_bytes(&mut self) -> io::Result<[u8; 3]>;
++
++    /// Reads four bytes from the stream and returns them in read-order or an error.
++    fn read_quad_bytes(&mut self) -> io::Result<[u8; 4]>;
++
++    /// Reads up-to the number of bytes required to fill buf or returns an error.
++    fn read_buf(&mut self, buf: &mut [u8]) -> io::Result<usize>;
++
++    /// Reads exactly the number of bytes required to fill be provided buffer or returns an error.
++    fn read_buf_exact(&mut self, buf: &mut [u8]) -> io::Result<()>;
++
++    /// Reads a single unsigned byte from the stream and returns it or an error.
++    #[inline(always)]
++    fn read_u8(&mut self) -> io::Result<u8> {
++        self.read_byte()
++    }
++
++    /// Reads a single signed byte from the stream and returns it or an error.
++    #[inline(always)]
++    fn read_i8(&mut self) -> io::Result<i8> {
++        Ok(self.read_byte()? as i8)
++    }
++
++    /// Reads two bytes from the stream and interprets them as an unsigned 16-bit little-endian
++    /// integer or returns an error.
++    #[inline(always)]
++    fn read_u16(&mut self) -> io::Result<u16> {
++        Ok(u16::from_le_bytes(self.read_double_bytes()?))
++    }
++
++    /// Reads two bytes from the stream and interprets them as an signed 16-bit little-endian
++    /// integer or returns an error.
++    #[inline(always)]
++    fn read_i16(&mut self) -> io::Result<i16> {
++        Ok(i16::from_le_bytes(self.read_double_bytes()?))
++    }
++
++    /// Reads two bytes from the stream and interprets them as an unsigned 16-bit big-endian
++    /// integer or returns an error.
++    #[inline(always)]
++    fn read_be_u16(&mut self) -> io::Result<u16> {
++        Ok(u16::from_be_bytes(self.read_double_bytes()?))
++    }
++
++    /// Reads two bytes from the stream and interprets them as an signed 16-bit big-endian
++    /// integer or returns an error.
++    #[inline(always)]
++    fn read_be_i16(&mut self) -> io::Result<i16> {
++        Ok(i16::from_be_bytes(self.read_double_bytes()?))
++    }
++
++    /// Reads three bytes from the stream and interprets them as an unsigned 24-bit little-endian
++    /// integer or returns an error.
++    #[inline(always)]
++    fn read_u24(&mut self) -> io::Result<u32> {
++        let mut buf = [0u8; mem::size_of::<u32>()];
++        buf[0..3].clone_from_slice(&self.read_triple_bytes()?);
++        Ok(u32::from_le_bytes(buf))
++    }
++
++    /// Reads three bytes from the stream and interprets them as an signed 24-bit little-endian
++    /// integer or returns an error.
++    #[inline(always)]
++    fn read_i24(&mut self) -> io::Result<i32> {
++        Ok(((self.read_u24()? << 8) as i32) >> 8)
++    }
++
++    /// Reads three bytes from the stream and interprets them as an unsigned 24-bit big-endian
++    /// integer or returns an error.
++    #[inline(always)]
++    fn read_be_u24(&mut self) -> io::Result<u32> {
++        let mut buf = [0u8; mem::size_of::<u32>()];
++        buf[0..3].clone_from_slice(&self.read_triple_bytes()?);
++        Ok(u32::from_be_bytes(buf) >> 8)
++    }
++
++    /// Reads three bytes from the stream and interprets them as an signed 24-bit big-endian
++    /// integer or returns an error.
++    #[inline(always)]
++    fn read_be_i24(&mut self) -> io::Result<i32> {
++        Ok(((self.read_be_u24()? << 8) as i32) >> 8)
++    }
++
++    /// Reads four bytes from the stream and interprets them as an unsigned 32-bit little-endian
++    /// integer or returns an error.
++    #[inline(always)]
++    fn read_u32(&mut self) -> io::Result<u32> {
++        Ok(u32::from_le_bytes(self.read_quad_bytes()?))
++    }
++
++    /// Reads four bytes from the stream and interprets them as an signed 32-bit little-endian
++    /// integer or returns an error.
++    #[inline(always)]
++    fn read_i32(&mut self) -> io::Result<i32> {
++        Ok(i32::from_le_bytes(self.read_quad_bytes()?))
++    }
++
++    /// Reads four bytes from the stream and interprets them as an unsigned 32-bit big-endian
++    /// integer or returns an error.
++    #[inline(always)]
++    fn read_be_u32(&mut self) -> io::Result<u32> {
++        Ok(u32::from_be_bytes(self.read_quad_bytes()?))
++    }
++
++    /// Reads four bytes from the stream and interprets them as a signed 32-bit big-endian
++    /// integer or returns an error.
++    #[inline(always)]
++    fn read_be_i32(&mut self) -> io::Result<i32> {
++        Ok(i32::from_be_bytes(self.read_quad_bytes()?))
++    }
++
++    /// Reads eight bytes from the stream and interprets them as an unsigned 64-bit little-endian
++    /// integer or returns an error.
++    #[inline(always)]
++    fn read_u64(&mut self) -> io::Result<u64> {
++        let mut buf = [0u8; mem::size_of::<u64>()];
++        self.read_buf_exact(&mut buf)?;
++        Ok(u64::from_le_bytes(buf))
++    }
++
++    /// Reads eight bytes from the stream and interprets them as an signed 64-bit little-endian
++    /// integer or returns an error.
++    #[inline(always)]
++    fn read_i64(&mut self) -> io::Result<i64> {
++        let mut buf = [0u8; mem::size_of::<i64>()];
++        self.read_buf_exact(&mut buf)?;
++        Ok(i64::from_le_bytes(buf))
++    }
++
++    /// Reads eight bytes from the stream and interprets them as an unsigned 64-bit big-endian
++    /// integer or returns an error.
++    #[inline(always)]
++    fn read_be_u64(&mut self) -> io::Result<u64> {
++        let mut buf = [0u8; mem::size_of::<u64>()];
++        self.read_buf_exact(&mut buf)?;
++        Ok(u64::from_be_bytes(buf))
++    }
++
++    /// Reads eight bytes from the stream and interprets them as an signed 64-bit big-endian
++    /// integer or returns an error.
++    #[inline(always)]
++    fn read_be_i64(&mut self) -> io::Result<i64> {
++        let mut buf = [0u8; mem::size_of::<i64>()];
++        self.read_buf_exact(&mut buf)?;
++        Ok(i64::from_be_bytes(buf))
++    }
++
++    /// Reads four bytes from the stream and interprets them as a 32-bit little-endian IEEE-754
++    /// floating-point value.
++    #[inline(always)]
++    fn read_f32(&mut self) -> io::Result<f32> {
++        Ok(f32::from_le_bytes(self.read_quad_bytes()?))
++    }
++
++    /// Reads four bytes from the stream and interprets them as a 32-bit big-endian IEEE-754
++    /// floating-point value.
++    #[inline(always)]
++    fn read_be_f32(&mut self) -> io::Result<f32> {
++        Ok(f32::from_be_bytes(self.read_quad_bytes()?))
++    }
++
++    /// Reads four bytes from the stream and interprets them as a 64-bit little-endian IEEE-754
++    /// floating-point value.
++    #[inline(always)]
++    fn read_f64(&mut self) -> io::Result<f64> {
++        let mut buf = [0u8; mem::size_of::<u64>()];
++        self.read_buf_exact(&mut buf)?;
++        Ok(f64::from_le_bytes(buf))
++    }
++
++    /// Reads four bytes from the stream and interprets them as a 64-bit big-endian IEEE-754
++    /// floating-point value.
++    #[inline(always)]
++    fn read_be_f64(&mut self) -> io::Result<f64> {
++        let mut buf = [0u8; mem::size_of::<u64>()];
++        self.read_buf_exact(&mut buf)?;
++        Ok(f64::from_be_bytes(buf))
++    }
++
++    /// Reads up-to the number of bytes requested, and returns a boxed slice of the data or an
++    /// error.
++    ///
++    /// # For Implementations
++    ///
++    /// The provided implementation is hardened against untrusted length inputs. Rather than
++    /// preallocating a buffer of length `len` at the start and potentially causing a panic or
++    /// system memory exhaustion for obscenely large lengths, the hardened implementation will
++    /// progressively grow the buffer. This comes with the usual cost of growing a large vector,
++    /// potentially many times. Reads <= 4 MB are preallocated immediately and avoid this overhead.
++    /// Implementers of this trait that are passive observers of an inner reader, or are able to
++    /// bound the allocation to a reasonable size through other means, should consider providing
++    /// their own implementation.
++    fn read_boxed_slice(&mut self, len: usize) -> io::Result<Box<[u8]>> {
++        safe_read_into_boxed_slice(len, |buf| self.read_buf(buf))
++    }
++
++    /// Reads exactly the number of bytes requested, and returns a boxed slice of the data or an
++    /// error.
++    ///
++    /// # For Implementations
++    ///
++    /// The provided implementation is hardened against untrusted length inputs. Rather than
++    /// preallocating a buffer of length `len` at the start and potentially causing a panic or
++    /// system memory exhaustion for obscenely large lengths, the hardened implementation will
++    /// progressively grow the buffer. This comes with the usual cost of growing a large vector,
++    /// potentially many times. Reads <= 4 MB are preallocated immediately and avoid this overhead.
++    /// Implementers of this trait that are passive observers of an inner reader, or are able to
++    /// bound the allocation to a reasonable size through other means, should consider providing
++    /// their own implementation.
++    fn read_boxed_slice_exact(&mut self, len: usize) -> io::Result<Box<[u8]>> {
++        safe_read_into_boxed_slice(len, |buf| {
++            self.read_buf_exact(buf)?;
++            Ok(buf.len())
++        })
++    }
++
++    /// Reads bytes from the stream into a supplied buffer until a byte pattern is matched. Returns
++    /// a mutable slice to the valid region of the provided buffer.
++    #[inline(always)]
++    fn scan_bytes<'a>(&mut self, pattern: &[u8], buf: &'a mut [u8]) -> io::Result<&'a mut [u8]> {
++        self.scan_bytes_aligned(pattern, 1, buf)
++    }
++
++    /// Reads bytes from a stream into a supplied buffer until a byte patter is matched on an
++    /// aligned byte boundary. Returns a mutable slice to the valid region of the provided buffer.
++    fn scan_bytes_aligned<'a>(
++        &mut self,
++        pattern: &[u8],
++        align: usize,
++        buf: &'a mut [u8],
++    ) -> io::Result<&'a mut [u8]>;
++
++    /// Ignores the specified number of bytes from the stream or returns an error.
++    fn ignore_bytes(&mut self, count: u64) -> io::Result<()>;
++
++    /// Gets the position of the stream.
++    fn pos(&self) -> u64;
++}
++
++impl<R: ReadBytes> ReadBytes for &mut R {
++    #[inline(always)]
++    fn read_byte(&mut self) -> io::Result<u8> {
++        (*self).read_byte()
++    }
++
++    #[inline(always)]
++    fn read_double_bytes(&mut self) -> io::Result<[u8; 2]> {
++        (*self).read_double_bytes()
++    }
++
++    #[inline(always)]
++    fn read_triple_bytes(&mut self) -> io::Result<[u8; 3]> {
++        (*self).read_triple_bytes()
++    }
++
++    #[inline(always)]
++    fn read_quad_bytes(&mut self) -> io::Result<[u8; 4]> {
++        (*self).read_quad_bytes()
++    }
++
++    #[inline(always)]
++    fn read_buf(&mut self, buf: &mut [u8]) -> io::Result<usize> {
++        (*self).read_buf(buf)
++    }
++
++    #[inline(always)]
++    fn read_buf_exact(&mut self, buf: &mut [u8]) -> io::Result<()> {
++        (*self).read_buf_exact(buf)
++    }
++
++    #[inline(always)]
++    fn scan_bytes_aligned<'a>(
++        &mut self,
++        pattern: &[u8],
++        align: usize,
++        buf: &'a mut [u8],
++    ) -> io::Result<&'a mut [u8]> {
++        (*self).scan_bytes_aligned(pattern, align, buf)
++    }
++
++    #[inline(always)]
++    fn ignore_bytes(&mut self, count: u64) -> io::Result<()> {
++        (*self).ignore_bytes(count)
++    }
++
++    #[inline(always)]
++    fn pos(&self) -> u64 {
++        (**self).pos()
++    }
++}
++
++impl<S: SeekBuffered> SeekBuffered for &mut S {
++    fn ensure_seekback_buffer(&mut self, len: usize) {
++        (*self).ensure_seekback_buffer(len)
++    }
++
++    fn unread_buffer_len(&self) -> usize {
++        (**self).unread_buffer_len()
++    }
++
++    fn read_buffer_len(&self) -> usize {
++        (**self).read_buffer_len()
++    }
++
++    fn seek_buffered(&mut self, pos: u64) -> u64 {
++        (*self).seek_buffered(pos)
++    }
++
++    fn seek_buffered_rel(&mut self, delta: isize) -> u64 {
++        (*self).seek_buffered_rel(delta)
++    }
++}
++
++/// `SeekBuffered` provides methods to seek within the buffered portion of a stream.
++pub trait SeekBuffered {
++    /// Ensures that `len` bytes will be available for backwards seeking if `len` bytes have been
++    /// previously read.
++    fn ensure_seekback_buffer(&mut self, len: usize);
++
++    /// Get the number of bytes buffered but not yet read.
++    ///
++    /// Note: This is the maximum number of bytes that can be seeked forwards within the buffer.
++    fn unread_buffer_len(&self) -> usize;
++
++    /// Gets the number of bytes buffered and read.
++    ///
++    /// Note: This is the maximum number of bytes that can be seeked backwards within the buffer.
++    fn read_buffer_len(&self) -> usize;
++
++    /// Seek within the buffered data to an absolute position in the stream. Returns the position
++    /// seeked to.
++    fn seek_buffered(&mut self, pos: u64) -> u64;
++
++    /// Seek within the buffered data relative to the current position in the stream. Returns the
++    /// position seeked to.
++    ///
++    /// The range of `delta` is clamped to the inclusive range defined by
++    /// `-read_buffer_len()..=unread_buffer_len()`.
++    fn seek_buffered_rel(&mut self, delta: isize) -> u64;
++
++    /// Seek backwards within the buffered data.
++    ///
++    /// This function is identical to [`SeekBuffered::seek_buffered_rel`] when a negative delta is
++    /// provided.
++    fn seek_buffered_rev(&mut self, delta: usize) {
++        assert!(delta < isize::MAX as usize);
++        self.seek_buffered_rel(-(delta as isize));
++    }
++}
++
++impl<F: FiniteStream> FiniteStream for &mut F {
++    fn byte_len(&self) -> u64 {
++        (**self).byte_len()
++    }
++
++    fn bytes_read(&self) -> u64 {
++        (**self).bytes_read()
++    }
++
++    fn bytes_available(&self) -> u64 {
++        (**self).bytes_available()
++    }
++}
++
++/// A `FiniteStream` is a stream that has a known length in bytes.
++pub trait FiniteStream {
++    /// Returns the length of the the stream in bytes.
++    fn byte_len(&self) -> u64;
++
++    /// Returns the number of bytes that have been read.
++    fn bytes_read(&self) -> u64;
++
++    /// Returns the number of bytes available for reading.
++    fn bytes_available(&self) -> u64;
++}
++
++/// Safely read an untrusted amount of bytes into a boxed slice using a given read function.
++///
++/// This helper avoids pre-allocating the entire requested read length to avoid out-of-memory
++/// panics by reading progressively larger chunks.
++fn safe_read_into_boxed_slice<R>(len: usize, mut read: R) -> io::Result<Box<[u8]>>
++where
++    R: FnMut(&mut [u8]) -> io::Result<usize>,
++{
++    // The initial maximum amount of bytes to read.
++    //
++    // Given a large enough requested read length, this will serve as a upper bound on the size
++    // of the buffer preallocation. This limit protects against malicious (impossibly large)
++    // read requests from causing a panic by triggering a failure within the allocator. However,
++    // this will also cause valid large reads to reallocate the buffer atleast once, resulting
++    // in extra copies and overhead. Therefore, a fairly liberal initial upper bound is chosen.
++    const INIT_MAX_READ_LEN: usize = 4 * 1024 * 1024; // 4 MB.
++
++    // The absolute maximum read length for any given iteration.
++    const ABS_MAX_READ_LEN: usize = 1 * 1024 * 1024 * 1024; // 1 GB.
++
++    let mut next_max_read_len = INIT_MAX_READ_LEN;
++
++    let mut buf = Vec::new();
++
++    while buf.len() < len {
++        // The amount of bytes already read.
++        let have_len = buf.len();
++        // The capped amount of bytes to read this iteration.
++        let will_read_len = next_max_read_len.min(len - have_len);
++
++        // Read double the amount of bytes next iteration. Clamp to the absolute maximum read
++        // length.
++        next_max_read_len = (2 * next_max_read_len).min(ABS_MAX_READ_LEN);
++
++        // Try to reserve memory for the amount being read. Return an error instead of panicing.
++        // Use try_reserve_exact as an optimistic optimization for the single iteration case (the
++        // vast majority of cases). If the underlying buffer is the exact size of the read, then
++        // the implicit shrink_to_fit operation in into_boxed_slice should be a no-op.
++        buf.try_reserve_exact(will_read_len)
++            .map_err(|_| io::Error::from(io::ErrorKind::OutOfMemory))?;
++
++        // Resize the buffer into the newly reserved space and initialize the new bytes to 0.
++        buf.resize(have_len + will_read_len, 0);
++
++        // Try to read the number of bytes into the buffer or return an error. For exact variants,
++        // this function will return an error if the amount read not exactly as than requested. That
++        // error will then be returned. For non-exact variants, the amount actually read will be
++        // returned.
++        let did_read_len = read(&mut buf[have_len..])?;
++
++        // For exact variants, this will always evaluate to false. Each iteration will read exactly
++        // the amount of bytes requested, resulting in the overall read returning the exact amount
++        // requested or an error. For non-exact variants, if less bytes are read than requested,
++        // truncate the buffer to the total read and do not attempt to read anymore.
++        if did_read_len < will_read_len {
++            buf.truncate(have_len + did_read_len);
++            break;
++        }
++    }
++
++    Ok(buf.into_boxed_slice())
++}
++
++pub use bit::ObservedBitReaderRtl;
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -12,6 +12,7 @@
+ #![allow(clippy::identity_op)]
+ #![allow(clippy::manual_range_contains)]
+ 
++pub mod allocation;
+ pub mod audio;
+ pub mod checksum;
+ pub mod codecs;

@@ -1,0 +1,117 @@
+// GPL-3.0-only. The field settings writer owns persistence and readback.
+import { VerticalBox, HorizontalBox, LineEdit } from "std-widgets.slint";
+import { Typography, UiColors } from "workspace.slint";
+import { PlaylistButton } from "playlist_gestures.slint";
+export struct DelimiterDraft { token: string, text: string }
+component DelimiterInput inherits HorizontalBox {
+    in property <DelimiterDraft> draft;
+    in property <int> number;
+    in property <string> revision;
+    in property <bool> available;
+    callback edited(string,string,string);
+    callback commit(string,string);
+    callback focus-changed(string,bool);
+    callback request-delete(string,string,string);
+    callback reveal(length,length);
+    public function focus-input() { input.focus(); }
+    public function focus-delete() { delete-button.focus(); }
+    changed draft => { if input.text != root.draft.text { input.text = root.draft.text; } }
+    min-width: 0px; padding: 0px; spacing: 8px;
+    input := LineEdit {
+        min-width: 0px; horizontal-stretch: 1; height: max(36px,self.preferred-height);
+        text: root.draft.text; enabled: root.available;
+        accessible-label: "Delimiter " + root.number;
+        edited(value) => {
+            if root.available {
+                root.edited(root.draft.token,value,root.revision);
+                if !self.has-focus { root.commit(root.draft.token,root.revision); }
+            }
+            if self.text != root.draft.text { self.text = root.draft.text; }
+        }
+        accepted => { if root.available { root.commit(root.draft.token,root.revision); } }
+        changed has-focus => {
+            root.focus-changed(root.draft.token,self.has-focus);
+            if self.has-focus { root.reveal(self.absolute-position.y,self.height); }
+            else { root.commit(root.draft.token,root.revision); }
+        }
+    }
+    delete-button := PlaylistButton {
+        width: 36px; height: 36px; horizontal-stretch: 0;
+        target: root.draft.token; revision: root.revision;
+        glyph: "\u{e74d}"; icon-only: true; label: "Delete delimiter " + root.number;
+        repeat-activation: false;
+        enabled: root.available; clicked => { root.request-delete(root.draft.token,root.draft.text,root.revision); }
+        changed has-focus => { if self.has-focus { root.reveal(self.absolute-position.y,self.height); } }
+    }
+}
+export component DelimiterSettings inherits VerticalBox {
+    in property <[DelimiterDraft]> rows;
+    in property <string> revision;
+    in property <bool> available;
+    in property <bool> can-check-outcome;
+    in property <bool> retry-available;
+    in property <bool> readback-available;
+    in property <string> message;
+    in property <string> validation;
+    callback edited(string,string,string);
+    callback request-delete(string,string,string);
+    callback add(string);
+    callback commit(string,string);
+    callback retry;
+    callback reveal(length,length);
+    private property <int> focus-index: -1;
+    private property <int> focus-serial;
+    private property <string> focus-delete-token;
+    private property <string> focused-input-token;
+    public function focus-add() { add-button.focus(); }
+    public function focus-row(index: int) {
+        root.focus-delete-token = ""; root.focus-index = index; root.focus-serial += 1;
+    }
+    public function restore-delete-focus(token: string) {
+        root.focus-index = -1; root.focus-delete-token = token; root.focus-serial += 1;
+    }
+    public function finish-focused-input() {
+        if root.focused-input-token != "" { root.commit(root.focused-input-token,root.revision); }
+    }
+    padding: 0px; spacing: 8px; min-width: 0px;
+    Text { text: "Value delimiters"; font-size: Typography.large; color: UiColors.primary; wrap: word-wrap; min-width: 0px; }
+    Text { text: "Press Enter or leave the input to save a valid change. Use Reload in the Pending library settings notification to refresh existing metadata. Enabled fields split on the longest matching literal delimiter. An empty list disables additional splitting."; color: UiColors.secondary; wrap: word-wrap; min-width: 0px; }
+    for row[index] in root.rows: DelimiterInput {
+        draft: row; number: index + 1; revision: root.revision;
+        available: root.available && index < root.rows.length && root.rows[index].token == row.token;
+        private property <int> request: root.focus-index == index || root.focus-delete-token == row.token ? root.focus-serial : 0;
+        changed request => {
+            if self.request > 0 {
+                if root.focus-delete-token == row.token { self.focus-delete(); } else { self.focus-input(); }
+            }
+        }
+        edited(token,text,revision) => { root.edited(token,text,revision); }
+        focus-changed(token,focused) => {
+            if focused { root.focused-input-token = token; }
+            else if root.focused-input-token == token { root.focused-input-token = ""; }
+        }
+        commit(token,revision) => { root.commit(token,revision); }
+        request-delete(token,label,revision) => { root.request-delete(token,label,revision); }
+        reveal(y,h) => { root.reveal(y,h); }
+    }
+    Rectangle {
+        min-width: 0px; vertical-stretch: 0; height: add-button.height;
+        add-button := PlaylistButton {
+            x: 0px; y: 0px; width: min(parent.width,self.natural-width);
+            label: "Add delimiter"; target: "add-delimiter"; revision: root.revision; enabled: root.available && root.rows.length < 16;
+            clicked => { root.add(root.revision); }
+            changed has-focus => { if self.has-focus { root.reveal(self.absolute-position.y,self.height); } }
+        }
+    }
+    if root.validation != "": Text { text: root.validation; color: UiColors.error-text; wrap: word-wrap; min-width: 0px; }
+    if root.retry-available || root.readback-available: Rectangle {
+        min-width: 0px; vertical-stretch: 0; height: retry-button.height;
+        retry-button := PlaylistButton {
+            x: 0px; y: 0px; width: min(parent.width,self.natural-width);
+            label: root.readback-available ? "Check saved outcome" : "Retry delimiter save";
+            enabled: root.readback-available ? root.can-check-outcome : root.available;
+            clicked => { root.retry(); }
+            changed has-focus => { if self.has-focus { root.reveal(self.absolute-position.y,self.height); } }
+        }
+    }
+}

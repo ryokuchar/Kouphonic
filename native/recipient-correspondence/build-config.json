@@ -1,0 +1,70 @@
+{
+  "adapter_features": [
+    "source-lifecycle"
+  ],
+  "adapter_profile": "release",
+  "ffmpeg_configure_flags": [
+    "--toolchain=msvc",
+    "--arch=x86_64",
+    "--target-os=win32",
+    "--enable-shared",
+    "--disable-static",
+    "--disable-autodetect",
+    "--disable-programs",
+    "--disable-doc",
+    "--disable-debug",
+    "--disable-everything",
+    "--disable-network",
+    "--disable-avdevice",
+    "--disable-avfilter",
+    "--disable-swscale",
+    "--disable-gpl",
+    "--disable-nonfree",
+    "--disable-version3",
+    "--extra-cflags=-MT",
+    "--extra-ldflags=-verbose:lib",
+    "--prefix=${BUILD_ROOT}/sdk",
+    "--enable-avformat",
+    "--enable-avcodec",
+    "--enable-avutil",
+    "--enable-swresample",
+    "--enable-protocol=file",
+    "--enable-demuxer=aac,mov,ogg,wv,wav,flac",
+    "--enable-decoder=flac,aac,alac,libopus,wavpack,pcm_u8,pcm_s16le,pcm_s24le,pcm_s32le,pcm_f32le,pcm_f64le",
+    "--enable-parser=aac,opus,flac",
+    "--enable-libopus",
+    "--pkg-config=${BUILD_ROOT}/pkg-config-opus",
+    "--pkg-config-flags=--static"
+  ],
+  "native_source_path_mapping": {
+    "compiler_flag": "/experimental:deterministic",
+    "prefix": "${BUILD_ROOT}",
+    "replacement": "kouphonic-native"
+  },
+  "opus_options": {
+    "BUILD_SHARED_LIBS": "OFF",
+    "CMAKE_BUILD_TYPE": "Release",
+    "OPUS_BUILD_PROGRAMS": "OFF",
+    "OPUS_BUILD_SHARED_LIBRARY": "OFF",
+    "OPUS_BUILD_TESTING": "OFF",
+    "OPUS_CUSTOM_MODES": "OFF",
+    "OPUS_DRED": "OFF",
+    "OPUS_ENABLE_FLOAT_API": "ON",
+    "OPUS_FIXED_POINT": "OFF",
+    "OPUS_FLOAT_APPROX": "OFF",
+    "OPUS_HARDENING": "ON",
+    "OPUS_INSTALL_PKG_CONFIG_MODULE": "ON",
+    "OPUS_OSCE": "OFF",
+    "OPUS_STATIC_RUNTIME": "ON"
+  },
+  "rust_flags": [
+    "-Ctarget-feature=+crt-static",
+    "-Clink-arg=/PDBALTPATH:%_PDB%",
+    "--remap-path-prefix=${KOUPHONIC_ROOT}=kouphonic",
+    "--remap-path-prefix=${ADAPTER_SOURCE_ROOT}=adapter-source",
+    "--remap-path-prefix=${ADAPTER_BUILD_ROOT}=adapter-build",
+    "--remap-path-prefix=${REGISTRY_SOURCE_ROOT}=registry-source"
+  ],
+  "schema": 1,
+  "target": "x86_64-pc-windows-msvc"
+}

@@ -1,0 +1,400 @@
+[package]
+name = "kouphonic"
+version = "1.0.0"
+edition = "2024"
+rust-version = "1.99"
+license = "GPL-3.0-only"
+publish = false
+autoexamples = false
+autotests = false
+
+[[test]]
+name = "native_allocation_foundation_20261103"
+path = "dev/tests/native_allocation_foundation_20261103.rs"
+
+[[test]]
+name = "field_foundation"
+path = "dev/tests/field_foundation.rs"
+
+[[test]]
+name = "field_ui_components"
+path = "dev/tests/field_ui_components.rs"
+
+[[test]]
+name = "field_editor_projection"
+path = "dev/tests/field_editor_projection.rs"
+
+[[test]]
+name = "field_role_projection"
+path = "dev/tests/field_role_projection.rs"
+
+[[test]]
+name = "lyrics_panel"
+path = "dev/tests/lyrics_panel.rs"
+
+[[test]]
+name = "lyrics_core"
+path = "dev/tests/lyrics_core.rs"
+
+[[test]]
+name = "collection_ui_polish"
+path = "dev/tests/collection_ui_polish.rs"
+
+[[test]]
+name = "playlist_components"
+path = "dev/tests/playlist_components.rs"
+
+[[test]]
+name = "queue_components"
+path = "dev/tests/queue_components.rs"
+
+[[bin]]
+name = "Kouphonic"
+path = "src/main.rs"
+
+# Keep the established Cargo target names with development sources under dev/.
+[[example]]
+name = "decoder_correctness"
+path = "dev/diagnostics/decoder_correctness.rs"
+required-features = ["legacy-diagnostics"]
+
+[[example]]
+name = "silent_output"
+path = "dev/diagnostics/silent_output.rs"
+required-features = ["legacy-diagnostics"]
+
+[[test]]
+name = "installation_ownership"
+path = "dev/tests/installation_ownership.rs"
+
+[[test]]
+name = "page_admission"
+path = "dev/tests/page_admission.rs"
+
+[[test]]
+name = "storage_settings"
+path = "dev/tests/storage_settings.rs"
+
+[[test]]
+name = "output_negotiation"
+path = "dev/tests/output_negotiation.rs"
+
+[[test]]
+name = "decoder_provider"
+path = "dev/tests/decoder_provider.rs"
+
+[[test]]
+name = "application_session"
+path = "dev/tests/application_session.rs"
+
+[[test]]
+name = "application_live"
+path = "dev/tests/application_live.rs"
+
+# Explicit original-startup diagnostic. Default invocation skips native loading.
+[[test]]
+name = "eq_closed_composition"
+path = "dev/tests/eq_closed_composition.rs"
+harness = false
+required-features = ["original-startup-eq-diagnostics"]
+
+# Provisional Gate A original-main FLAC semantic/resource qualification only.
+# Default invocation skips; native mode requires its separately reviewed batch.
+[[test]]
+name = "eq_gate_a_composition"
+path = "dev/tests/eq_gate_a_composition.rs"
+harness = false
+required-features = ["original-startup-eq-diagnostics"]
+
+[[example]]
+name = "gate_b_public"
+path = "dev/diagnostics/gate_b_public_20261024.rs"
+
+[[example]]
+name = "common_f32_public"
+path = "dev/diagnostics/common_f32_public_20261024.rs"
+
+[[example]]
+name = "gate_a_public"
+path = "dev/diagnostics/gate_a_public_20261024.rs"
+
+[[example]]
+name = "output_query"
+path = "dev/diagnostics/output_query.rs"
+
+[[example]]
+name = "application_backend_probe"
+path = "dev/diagnostics/application_backend_probe.rs"
+
+[[example]]
+name = "application_smoke"
+path = "dev/diagnostics/application_smoke.rs"
+
+[[example]]
+name = "library_import_probe"
+path = "dev/diagnostics/library_import_probe.rs"
+
+[features]
+# Structural intent/lifecycle observers only; no native/numerical permit helpers.
+application-integration-controls = []
+# Deny-only callback injection around real WASAPI owners; never synthetic output.
+native-output-controls = []
+# Explicit external structural preparation only; no eager adapter link.
+external-startup-verification = ["kouphonic-ffmpeg-host/candidate-verification"]
+# Explicit finite worker-stack observation; normal builds omit all hooks.
+worker-stack-verification = []
+# Explicit ordinary-layout allocator/final-owner diagnostic; no default enablement.
+ordinary-owner-verification = []
+# Explicit original host final-lifetime verification; no ordinary admission.
+native-owner-hooks = []
+external-lifecycle-verification = ["native-owner-hooks", "external-startup-verification", "dep:kouphonic-ffmpeg-external"]
+native-final-verification = ["native-owner-hooks", "dep:kouphonic-ffmpeg-adapter", "kouphonic-ffmpeg-adapter/backend-verification"]
+default = []
+# Opt-in scalar Title/action1 diagnosis; ordinary builds omit the recorder.
+row-input-diagnostics = []
+# Production application/worker unit tests without the separate UI test bridge.
+application-queue-tests = []
+# Static-CRT portable application; native codecs reuse the admitted optional host.
+# No direct FFmpeg dependency is enabled; historical consumers stay opt-in below.
+portable = []
+# Retained historical tools only. The ordinary application never enables these
+# direct FFmpeg/swresample consumers; its optional backend is the admitted host.
+legacy-diagnostics = ["dep:ffmpeg-next", "dep:ffmpeg-sys-next"]
+# These standalone mains accept their own diagnostic arguments, without libtest.
+original-startup-eq-diagnostics = []
+# The archived startup allocation workflow requires its original example source.
+historical-native-allocation-startup = []
+# Frozen S1A host measurements against their original diagnostic DLL graphs.
+historical-s1a-host-controls = []
+
+[build-dependencies]
+cc = "=1.6.0"
+
+[dependencies]
+# Existing locked renderer API, also used to extend Windows Han fallback.
+i-slint-core = { version = "=1.18.1", default-features = false, features = ["std"] }
+kouphonic-decoder-core = { path = "crates/decoder-core" }
+kouphonic-ffmpeg-abi = { path = "native/optional-ffmpeg/abi" }
+kouphonic-ffmpeg-adapter = { path = "native/optional-ffmpeg/adapter", optional = true }
+kouphonic-ffmpeg-host = { path = "native/optional-ffmpeg/host", features=["application-lifecycle"] }
+kouphonic-ffmpeg-external = { path = "native/optional-ffmpeg/external", optional = true }
+kouphonic-pcm-core = { path = "crates/pcm-core" }
+kouphonic-processing = { path = "crates/processing" }
+# 0.25.4's no-default-features branch does not compile. The text adapter
+# refuses compressed ID3 before calling Lofty; see the dated adoption probe.
+lofty = "=0.25.4"
+# Unicode 16 full default folding for field group identity; no normalization API.
+caseless = "=0.2.2"
+# Embedded artwork only; no additional audio codecs or image-format defaults.
+image = { version = "=0.25.10", default-features = false, features = ["jpeg", "png", "bmp"] }
+# The image-rs GIF backend, exposed for strict end-code and final-drain controls.
+gif = { version = "=0.14.2", default-features = false, features = ["std"] }
+zune-core = "=0.5.3"
+zune-jpeg = "=0.5.15"
+ffmpeg-next = { version = "=8.0.0", optional = true, default-features = false, features = ["codec", "format"] }
+ffmpeg-sys-next = { version = "=8.0.1", optional = true, default-features = false, features = ["swresample"] }
+rusqlite = { version = "=0.37.0", features = ["bundled", "hooks", "limits", "functions"] }
+rtrb = "=0.3.2"
+serde = { version = "=1.0.229", features = ["derive"] }
+serde_json = { version = "=1.0.151", features = ["float_roundtrip"] }
+slint = { version = "=1.18.1", default-features = false, features = ["std", "backend-winit", "renderer-software", "accessibility", "compat-1-2", "raw-window-handle-06", "unstable-winit-030"] }
+
+[target.'cfg(windows)'.dependencies]
+wasapi = "=0.25.0"
+windows-core = "=0.62.2"
+windows = { version = "=0.62.2", features = ["Foundation", "Media", "Storage_Streams", "Win32_System_WinRT", "Win32_Media_Audio", "Win32_System_Com", "Win32_System_Threading", "Win32_Security", "Win32_UI_Shell", "Win32_UI_Shell_Common"] }
+raw-window-handle = "=0.6.2"
+windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_System_ProcessStatus", "Win32_System_Threading", "Win32_System_IO", "Win32_System_Pipes", "Win32_Security", "Win32_System_LibraryLoader", "Win32_UI_WindowsAndMessaging", "Win32_UI_Shell", "Win32_UI_HiDpi", "Win32_Graphics_Gdi"] }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+
+
+
+
+
+[[example]]
+name = "common_integer_public"
+path = "dev/diagnostics/common_integer_public_20261024.rs"
+
+[[example]]
+name = "common_integer_provider"
+path = "dev/diagnostics/common_integer_provider_20261024.rs"
+
+[[example]]
+name = "force_f64_public"
+path = "dev/diagnostics/force_f64_public_20261024.rs"
+
+[[example]]
+name = "force_f64_provider"
+path = "dev/diagnostics/force_f64_provider_20261024.rs"
+
+[[example]]
+name = "codec_runtime_public"
+path = "dev/diagnostics/codec_runtime_public_20261025.rs"
+
+[[example]]
+name = "codec_runtime_provider"
+path = "dev/diagnostics/codec_runtime_provider_20261025.rs"
+
+[[example]]
+name = "playback_native_candidate_20261102"
+path = "dev/diagnostics/playback_native_candidate_20261102.rs"
+
+[[example]]
+name = "playback_output_capabilities_20261102"
+path = "dev/diagnostics/playback_output_capabilities_20261102.rs"
+
+[[example]]
+name = "decoder_provider_qualification_20261102"
+path = "dev/diagnostics/decoder_provider_qualification_20261102.rs"
+
+[[example]]
+name = "decoder_provider_known_layouts_20261102"
+path = "dev/diagnostics/decoder_provider_known_layouts_20261102.rs"
+
+# Exact Slint 1.18.1 with the reviewed nonallocating artwork ownership seam.
+[patch.crates-io]
+# Reviewed full non-SIMD Vorbis constructor allocation/work hooks.
+symphonia-core = { path = "crates/decoder-core/vendor/symphonia-core-0.6.1" }
+# Reviewed continuation/origin repair; preserve its MPL preferred source.
+symphonia-format-ogg = { path = "crates/decoder-core/vendor/symphonia-format-ogg-0.6.1" }
+i-slint-core = { path = "crates/vendor/i-slint-core-1.18.1" }
+# Same-version compiler: embedded Fluent visual-focus policy only.
+i-slint-compiler = { path = "crates/vendor/i-slint-compiler-1.18.1" }
+
+[[test]]
+name = "popup_drafts"
+path = "dev/tests/popup_drafts.rs"
+
+[[example]]
+name = "popup_eq_binding"
+path = "dev/diagnostics/popup_eq_binding.rs"
+
+[[test]]
+name = "queue_seek_widgets"
+path = "dev/tests/queue_seek_widgets.rs"
+
+[[test]]
+name = "focus_policy_prototype"
+path = "dev/tests/focus_policy_prototype.rs"
+
+
+
+[[test]]
+name = "playback_generalization_t_foundations"
+path = "dev/tests/playback_generalization_t_foundations.rs"
+
+[[test]]
+name = "playback_generalization_t_negotiation"
+path = "dev/tests/playback_generalization_t_negotiation.rs"
+
+[[test]]
+name = "processing_bypass_components"
+path = "dev/tests/processing_bypass_components_20261102.rs"
+
+[[test]]
+name = "playback_generalization_t_assembly"
+path = "dev/tests/playback_generalization_t_assembly.rs"
+
+[[test]]
+name = "playback_generalization_t_timeline"
+path = "dev/tests/playback_generalization_t_timeline.rs"
+
+[[test]]
+name = "playback_generalization_i_owner_wake"
+path = "dev/tests/playback_generalization_i_owner_wake.rs"
+
+[[test]]
+name = "native_resource_reservation_20261102"
+path = "dev/tests/native_resource_reservation_20261102.rs"
+
+[[test]]
+name = "decoder_pce_capture_20261102"
+path = "dev/tests/decoder_pce_capture_20261102.rs"
+
+[[example]]
+name = "playback_resource_layout_20261102"
+path = "dev/diagnostics/playback_resource_layout_20261102.rs"
+
+[[example]]
+name = "decoder_provider_adts_qualification_20261102"
+path = "dev/diagnostics/decoder_provider_adts_qualification_20261102.rs"
+
+[[example]]
+name = "decoder_provider_aac_program_qualification_20261102"
+path = "dev/diagnostics/decoder_provider_aac_program_qualification_20261102.rs"
+
+[[example]]
+name = "decoder_provider_opus_qualification_20261102"
+path = "dev/diagnostics/decoder_provider_opus_qualification_20261102.rs"
+
+[[example]]
+name = "decoder_provider_opus_boundaries_20261102"
+path = "dev/diagnostics/decoder_provider_opus_boundaries_20261102.rs"
+
+[[example]]
+name = "decoder_provider_alac_program_qualification_20261102"
+path = "dev/diagnostics/decoder_provider_alac_program_qualification_20261102.rs"
+
+[[example]]
+name = "playback_boundary_layout_20261102"
+path = "dev/diagnostics/playback_boundary_layout_20261102.rs"
+
+[[example]]
+name = "playback_smoke_settings_20261102"
+path = "dev/diagnostics/playback_smoke_settings_20261102.rs"
+
+[[example]]
+name = "playback_generated_library_20261102"
+path = "dev/diagnostics/playback_generated_library_20261102.rs"
+
+[[example]]
+name = "playback_core_device_trace_20261102"
+path = "dev/diagnostics/playback_core_device_trace_20261102.rs"
+
+[[example]]
+name = "playback_validation_shared_restore_20261102"
+path = "dev/diagnostics/playback_validation_shared_restore_20261102.rs"
+
+[[example]]
+name = "decoder_provider_r13_qualification_20261102"
+path = "dev/diagnostics/decoder_provider_r13_qualification_20261102.rs"
+
+[[example]]
+name = "playback_generated_library_r6_20261102"
+path = "dev/diagnostics/playback_generated_library_r6_20261102.rs"
+
+[[example]]
+name = "native_allocation_startup_20261103"
+path = "dev/diagnostics/native_allocation_startup_20261103.rs"
+required-features = ["historical-native-allocation-startup"]
+
+[[bin]]
+name = 'application_native_smoke'
+path = 'dev/diagnostics/application_native_smoke.rs'
+
+[[test]]
+name = "native_metadata_allocation"
+path = "dev/tests/native_metadata_allocation.rs"
+
+[[bin]]
+name = "application_physical_smoke"
+path = "dev/diagnostics/application_physical_smoke.rs"
+
+[[test]]
+name = "information_card"
+path = "dev/tests/information_card.rs"
+
+[[test]]
+name = "window_lifecycle"
+path = "dev/tests/window_lifecycle.rs"
+
+[[test]]
+name = "windows_media_controls"
+path = "dev/tests/windows_media_controls.rs"
+
+[[test]]
+name = "settings_notices"
+path = "dev/tests/settings_notices.rs"

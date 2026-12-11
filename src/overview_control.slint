@@ -1,0 +1,120 @@
+import { FocusPolicy } from "focus_policy.slint";
+// GPL-3.0-only. Stamped overview controls; no collection, SQL or selection owner.
+import { UiColors, CardRect } from "workspace.slint";
+import { GroupValueRow } from "field_table_types.slint";
+import { ButtonIcon } from "button_icon.slint";
+export component CollectionOverviewActionFace inherits Rectangle {
+    in property <bool> enabled:true;
+    in property <bool> focused;
+    in property <bool> hovered;
+    background:root.enabled && root.hovered ? UiColors.hover : UiColors.surface;
+    border-width:root.enabled && root.focused && FocusPolicy.keyboard-focus-visible ? 2px : 1px;
+    border-color:root.enabled && root.focused && FocusPolicy.keyboard-focus-visible ? UiColors.focus : UiColors.border;
+    border-radius:4px;
+    opacity:root.enabled ? 1 : 0.5;
+    accessible-role:none;
+}
+
+export component GroupValueEntry inherits Rectangle {
+    in property <GroupValueRow> row-data;
+    in property <string> field;
+    in property <string> scope;
+    in property <string> display;
+    in property <bool> enabled: true;
+    in property <string> geometry-context;
+    private property <string> captured-geometry;
+    private property <CardRect> focus-geometry:{x:root.absolute-position.x,y:root.absolute-position.y,width:root.width,height:root.height};
+    changed focus-geometry=>{root.restore-requested-focus();}
+    in property <bool> show-count: true;
+    in property <length> label-inset:10px;
+    in property <int> activation-action: -1;
+    in property <bool> icon-only;
+    in property <image> icon;
+    callback opened(string,string,string);
+    callback action(string,int,string,string);
+    callback focused(string,length,length);
+    callback blurred(string);
+    out property <bool> has-focus:keys.has-focus;
+    in property <int> focus-request;
+    in property <string> focus-token;
+    private property <string> last-focus-row;
+    private property <bool> armed;
+    private property <string> captured-id;
+    private property <string> captured-field;
+    private property <string> captured-scope;
+    private property <string> captured-display;
+    private property <int> captured-action;
+    public pure function available() -> bool { return root.enabled && root.visible && root.field != "" && root.row-data.token != "" && root.scope != "" && root.display != ""; }
+    public function cancel() { root.armed = false; }
+    public function begin() { root.captured-id = root.row-data.token; root.captured-field = root.field; root.captured-scope = root.scope; root.captured-display = root.display; root.captured-action = root.activation-action; root.captured-geometry=root.geometry-context;root.armed = root.available(); }
+    public function release() {
+        let valid = root.armed && root.available() && root.captured-id == root.row-data.token && root.captured-field == root.field && root.captured-scope == root.scope && root.captured-display == root.display && root.captured-action == root.activation-action && root.captured-geometry==root.geometry-context;
+        let id = root.captured-id; let scope = root.captured-scope; let display = root.captured-display;
+        root.cancel(); if valid { if root.activation-action >= 0 {root.action(id,root.activation-action,scope,display);} else {root.opened(id,scope,display);} if root.available() && root.row-data.token == id && root.scope == scope && root.display == display { keys.focus(); } }
+    }
+    public function open-now() { root.cancel(); if root.available() { if root.activation-action >= 0 {root.action-now(root.activation-action);} else {root.opened(root.row-data.token,root.scope,root.display);} } }
+    public function action-now(action: int) { root.cancel(); if root.available() && action >= 0 && action <= 3 { root.action(root.row-data.token,action,root.scope,root.display); } }
+    changed row-data => {
+        if root.armed && root.captured-id != root.row-data.token {root.cancel();}
+        if root.last-focus-row != root.row-data.token {root.last-focus-row=root.row-data.token;root.restore-requested-focus();}
+    }
+    changed geometry-context => {if root.armed && root.captured-geometry!=root.geometry-context {root.cancel();}}
+    changed field => { root.cancel(); }
+    changed scope => { root.cancel(); }
+    changed display => { root.cancel(); }
+    changed enabled => { root.cancel(); }
+    changed has-focus=>{if !root.has-focus {root.blurred(root.row-data.token);}}
+    changed visible => { root.cancel(); }
+    changed activation-action => { root.cancel(); }
+    public function restore-requested-focus() {
+        if root.focus-request > 0 && root.available() && root.focus-token == root.row-data.token {
+            keys.focus();
+            if keys.has-focus {root.focused(root.row-data.token,root.absolute-position.y,root.height);}
+        }
+    }
+    changed focus-request => { root.restore-requested-focus(); }
+    changed focus-token => {root.restore-requested-focus();}
+    init => { root.restore-requested-focus(); }
+    forward-focus: keys;
+    accessible-role: list-item;
+    accessible-label: root.row-data.label + (root.row-data.missing ? ", missing value" : ", value") + ", " + root.row-data.count + " songs";
+    accessible-enabled:root.available(); accessible-item-selectable:true; accessible-item-selected:root.row-data.selected;
+    accessible-action-default => { root.open-now(); }
+    background: root.row-data.selected ? UiColors.selected : touch.has-hover ? UiColors.hover : UiColors.surface;
+    border-width: root.icon-only ? 0px : (keys.has-focus && FocusPolicy.keyboard-focus-visible) ? 2px : 0px; border-color:UiColors.focus;
+    CollectionOverviewActionFace {width:parent.width;height:parent.height;visible:root.icon-only;enabled:root.enabled;focused:keys.has-focus;hovered:touch.has-hover;}
+    count-metric := Text {visible:false;text:root.row-data.count;}
+    gap-metric := Text {visible:false;text:"  ";}
+    out property <length> count-width:count-metric.preferred-width;
+    out property <length> name-count-gap:gap-metric.preferred-width;
+    out property <CardRect> label-rect:{x:name-text.x,y:0px,width:name-text.width,height:root.height};
+    out property <CardRect> count-rect:{x:count-text.x,y:0px,width:count-text.width,height:root.height};
+    name-text := Text { visible:!root.icon-only; x:root.label-inset; width:max(0px,(root.show-count ? count-text.x - root.name-count-gap : parent.width - 12px) - self.x); height:parent.height; text:root.row-data.label + (root.row-data.missing ? " · Missing" : ""); overflow:elide; vertical-alignment:center; color:UiColors.primary; }
+    count-text := Text { visible:root.show-count && !root.icon-only; x:max(0px,parent.width - 12px - self.width); width:min(root.count-width,max(0px,parent.width - 12px)); height:parent.height; text:root.row-data.count; overflow:elide; horizontal-alignment:right; vertical-alignment:center; color:UiColors.secondary; }
+    ButtonIcon {
+        visible: root.icon-only;
+        face-width: root.width; face-height: root.height;
+        source: root.icon; enabled: root.enabled; disabled-opacity: 0.5;
+    }
+    keys := FocusScope {
+        enabled:root.enabled;
+        focus-changed-event => { if self.has-focus {root.focused(root.row-data.token,root.absolute-position.y,root.height);} }
+        key-pressed(event) => {
+            if !root.available() {return reject;}
+            if event.text == Key.Return || event.text == Key.Space {root.open-now(); return accept;}
+            if event.modifiers.control && event.text == "p" {root.action-now(0); return accept;}
+            if event.modifiers.control && event.text == "q" {root.action-now(1); return accept;}
+            if event.modifiers.control && event.text == "l" {root.action-now(2); return accept;}
+            if event.modifiers.control && event.text == "s" {root.action-now(3); return accept;}
+            reject
+        }
+    }
+    touch := TouchArea {
+        width:parent.width; height:parent.height;
+        enabled:root.enabled;
+        pointer-event(event) => {if event.kind == PointerEventKind.down && event.button == PointerEventButton.left {root.begin();} else if event.kind == PointerEventKind.cancel || event.kind == PointerEventKind.up {root.cancel();}}
+        clicked => {root.release();}
+    }
+}
+
+

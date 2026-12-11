@@ -1,0 +1,104 @@
+{
+  "license": "GPL-3.0-only",
+  "scope": "Fourteen owner-authored SVGs reused with owner authorization. Originals remain read-only; no predecessor code or fonts copied. Existing identical resources reused; field resources consolidated into assets/icons.",
+  "assets": [
+    {
+      "source": "owner-authored predecessor icon/add-to-playlist.svg",
+      "destination": "assets/icons/add-to-playlist.svg",
+      "source_sha256": "c8b1bdef57b8678236dbe8b447f8365f97855db27996c24d86e84ed302a58cd4",
+      "destination_sha256": "c8b1bdef57b8678236dbe8b447f8365f97855db27996c24d86e84ed302a58cd4",
+      "selectable": true
+    },
+    {
+      "source": "owner-authored predecessor icon/album.svg",
+      "destination": "assets/icons/album.svg",
+      "source_sha256": "d92f2dd0ec340dc38066c820cf9c2033736e857ba5a18d481ce79ac9b8f53b57",
+      "destination_sha256": "d92f2dd0ec340dc38066c820cf9c2033736e857ba5a18d481ce79ac9b8f53b57",
+      "selectable": true
+    },
+    {
+      "source": "owner-authored predecessor icon/all-playlists.svg",
+      "destination": "assets/icons/all-playlists.svg",
+      "source_sha256": "e9460c2deac9d25937d1dc84fbde5cccc583b0c3285b7c280faaee653df7d6e3",
+      "destination_sha256": "e9460c2deac9d25937d1dc84fbde5cccc583b0c3285b7c280faaee653df7d6e3",
+      "selectable": true
+    },
+    {
+      "source": "owner-authored predecessor icon/all-songs.svg",
+      "destination": "assets/icons/all-songs.svg",
+      "source_sha256": "c403f98117c34a31b5f7a50529abd4a6a3b67d22fa3950b1a27dc80e644bf983",
+      "destination_sha256": "c403f98117c34a31b5f7a50529abd4a6a3b67d22fa3950b1a27dc80e644bf983",
+      "selectable": true
+    },
+    {
+      "source": "owner-authored predecessor icon/artist-album.svg",
+      "destination": "assets/icons/artist-album.svg",
+      "source_sha256": "35b8a3ca5cd9cb4228884639f69547b6c25c8c1c020a4c1680d38eec0ec30268",
+      "destination_sha256": "35b8a3ca5cd9cb4228884639f69547b6c25c8c1c020a4c1680d38eec0ec30268",
+      "selectable": true
+    },
+    {
+      "source": "owner-authored predecessor icon/artist-song.svg",
+      "destination": "assets/icons/artist-song.svg",
+      "source_sha256": "87e8813bcd4f841e458104c664f9fcfa744c8c3eaa934c313c1092a2a7fabb8c",
+      "destination_sha256": "87e8813bcd4f841e458104c664f9fcfa744c8c3eaa934c313c1092a2a7fabb8c",
+      "selectable": true
+    },
+    {
+      "source": "owner-authored predecessor icon/composer.svg",
+      "destination": "assets/icons/composer.svg",
+      "source_sha256": "c2d1d46dc8eed4349d6a747f1e3134f7c3e04311c658e7b7e9c0951271a5e63b",
+      "destination_sha256": "c2d1d46dc8eed4349d6a747f1e3134f7c3e04311c658e7b7e9c0951271a5e63b",
+      "selectable": true
+    },
+    {
+      "source": "owner-authored predecessor icon/custom-playlist.svg",
+      "destination": "assets/icons/custom-playlist.svg",
+      "source_sha256": "8f7263445da206f9e901abdf89715efcf72c26226404f3f6e60ce4f5b70d5095",
+      "destination_sha256": "8f7263445da206f9e901abdf89715efcf72c26226404f3f6e60ce4f5b70d5095",
+      "selectable": true
+    },
+    {
+      "source": "owner-authored predecessor icon/custom-tag.svg",
+      "destination": "assets/icons/custom-tag.svg",
+      "source_sha256": "63ea47fc61c96a6c26257a5853d59a2331548a45471b9f3cef96738f03d090cf",
+      "destination_sha256": "63ea47fc61c96a6c26257a5853d59a2331548a45471b9f3cef96738f03d090cf",
+      "selectable": true
+    },
+    {
+      "source": "owner-authored predecessor icon/date.svg",
+      "destination": "assets/icons/date.svg",
+      "source_sha256": "d916c8066bc39a3c6a1e7ae448ea31b5ab930666c20d3b6a027fe820b7378ab8",
+      "destination_sha256": "d916c8066bc39a3c6a1e7ae448ea31b5ab930666c20d3b6a027fe820b7378ab8",
+      "selectable": true
+    },
+    {
+      "source": "owner-authored predecessor icon/disc-number.svg",
+      "destination": "assets/icons/disc-number.svg",
+      "source_sha256": "3c4ea32c5e586ef48f023dc52fe6589187e6d56c97793b397820ec6c4402a1fc",
+      "destination_sha256": "3c4ea32c5e586ef48f023dc52fe6589187e6d56c97793b397820ec6c4402a1fc",
+      "selectable": true
+    },
+    {
+      "source": "owner-authored predecessor icon/equalizer.svg",
+      "destination": "assets/icons/equalizer.svg",
+      "source_sha256": "23dfbe0d260cb4bf67e2363436cd1c5cfed1faab7370f655146260a77e64a025",
+      "destination_sha256": "23dfbe0d260cb4bf67e2363436cd1c5cfed1faab7370f655146260a77e64a025",
+      "selectable": true
+    },
+    {
+      "source": "owner-authored predecessor icon/genre.svg",
+      "destination": "assets/icons/genre.svg",
+      "source_sha256": "d3a8ecd428773077b267b798359bb85ff613596b9a0d463ddc0cacd8ee4c549d",
+      "destination_sha256": "d3a8ecd428773077b267b798359bb85ff613596b9a0d463ddc0cacd8ee4c549d",
+      "selectable": true
+    },
+    {
+      "source": "owner-authored predecessor icon/track-number.svg",
+      "destination": "assets/icons/track-number.svg",
+      "source_sha256": "903058cc6b2d2d9f84b5abeede8b65e682950811f5271ad224bf32bae02c8e93",
+      "destination_sha256": "903058cc6b2d2d9f84b5abeede8b65e682950811f5271ad224bf32bae02c8e93",
+      "selectable": true
+    }
+  ]
+}

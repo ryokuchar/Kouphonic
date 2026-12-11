@@ -1,0 +1,1 @@
+/* GPL-3.0-only. Included in avutil after the owned leaf. No Ledger cast. */

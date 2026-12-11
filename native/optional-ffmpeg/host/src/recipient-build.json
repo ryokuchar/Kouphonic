@@ -1,0 +1,155 @@
+{
+  "adapter": {
+    "bytes": 1165312,
+    "sha256": "97F7C454739E5A5049402B0F0344E8C1208E73FB4FC014516F59ABD82FE3FF5F"
+  },
+  "configuration": {
+    "adapter_features": [
+      "source-lifecycle"
+    ],
+    "adapter_profile": "release",
+    "ffmpeg_configure_flags": [
+      "--toolchain=msvc",
+      "--arch=x86_64",
+      "--target-os=win32",
+      "--enable-shared",
+      "--disable-static",
+      "--disable-autodetect",
+      "--disable-programs",
+      "--disable-doc",
+      "--disable-debug",
+      "--disable-everything",
+      "--disable-network",
+      "--disable-avdevice",
+      "--disable-avfilter",
+      "--disable-swscale",
+      "--disable-gpl",
+      "--disable-nonfree",
+      "--disable-version3",
+      "--extra-cflags=-MT",
+      "--extra-ldflags=-verbose:lib",
+      "--prefix=${BUILD_ROOT}/sdk",
+      "--enable-avformat",
+      "--enable-avcodec",
+      "--enable-avutil",
+      "--enable-swresample",
+      "--enable-protocol=file",
+      "--enable-demuxer=aac,mov,ogg,wv,wav,flac",
+      "--enable-decoder=flac,aac,alac,libopus,wavpack,pcm_u8,pcm_s16le,pcm_s24le,pcm_s32le,pcm_f32le,pcm_f64le",
+      "--enable-parser=aac,opus,flac",
+      "--enable-libopus",
+      "--pkg-config=${BUILD_ROOT}/pkg-config-opus",
+      "--pkg-config-flags=--static"
+    ],
+    "native_source_path_mapping": {
+      "compiler_flag": "/experimental:deterministic",
+      "prefix": "${BUILD_ROOT}",
+      "replacement": "kouphonic-native"
+    },
+    "opus_options": {
+      "BUILD_SHARED_LIBS": "OFF",
+      "CMAKE_BUILD_TYPE": "Release",
+      "OPUS_BUILD_PROGRAMS": "OFF",
+      "OPUS_BUILD_SHARED_LIBRARY": "OFF",
+      "OPUS_BUILD_TESTING": "OFF",
+      "OPUS_CUSTOM_MODES": "OFF",
+      "OPUS_DRED": "OFF",
+      "OPUS_ENABLE_FLOAT_API": "ON",
+      "OPUS_FIXED_POINT": "OFF",
+      "OPUS_FLOAT_APPROX": "OFF",
+      "OPUS_HARDENING": "ON",
+      "OPUS_INSTALL_PKG_CONFIG_MODULE": "ON",
+      "OPUS_OSCE": "OFF",
+      "OPUS_STATIC_RUNTIME": "ON"
+    },
+    "rust_flags": [
+      "-Ctarget-feature=+crt-static",
+      "-Clink-arg=/PDBALTPATH:%_PDB%",
+      "--remap-path-prefix=${KOUPHONIC_ROOT}=kouphonic",
+      "--remap-path-prefix=${ADAPTER_SOURCE_ROOT}=adapter-source",
+      "--remap-path-prefix=${ADAPTER_BUILD_ROOT}=adapter-build",
+      "--remap-path-prefix=${REGISTRY_SOURCE_ROOT}=registry-source"
+    ],
+    "schema": 1,
+    "target": "x86_64-pc-windows-msvc"
+  },
+  "generated_configuration_inventory_sha256": "3B2C5340E52BB046384A1144D09C0C4018CC24E6F7605812D3493246C9F0D128",
+  "private_provenance_sha256": {
+    "EXECUTED-ffmpeg_import_library.py": "AC06213C214B91B5C1BF4F7A4E65C70AACB7A05D2C0E5F634E16AF81EDCEC2FD",
+    "EXECUTED-recipient-native.py": "405663DA0380D1E86ECA9995C8D259EE36EFDC50E98A941A4A3A26BB9759B385",
+    "RESULT.json": "EA92BFA8BEBCFDF825910EBB7FD8C56F8C7FC095810C358354F6B64552B33612",
+    "adapter": "97F7C454739E5A5049402B0F0344E8C1208E73FB4FC014516F59ABD82FE3FF5F",
+    "adapter-build-products.json": "D74A1D0C38348BF93B8ECA5BFDD0C38822DAD2D19539147FF7070861D2B0C0E3",
+    "adapter-result.json": "7819C2630A1F76AADEB62FA18B1C9A216872191809D06901CDB042B27BC28160",
+    "adapter-source-input.json": "4F701214D8AA4350AB10FF54E7FE51D41AFF0FECD396410C23BF8BCDCFA0F935",
+    "adapter-tool-inputs.json": "96D0FDAD9A204E961F450EC94A1DD850789E5AE4FC00FDC3A98DD9C631BEAD2F",
+    "adapter-tools.json": "34EF63A1EB9438C2955701E816CFCA2146A1FCD251033C80DD19E7881133A04A",
+    "build-environment.json": "5C07F5593F0AA73232A319B69163166941E7C20C49F6DDC8E8DD4DC6CF0E280F",
+    "build-products.json": "4F880ACBDA1A6017CF9A1C2C95E4B91AE3B07B107BB17841B3EBBB01717B8CEC",
+    "compiler-sdk-inputs.json": "A845BD5172AB8B9B8D02F208E91FB9F102F227815B832D1B0F0C89B657D7682B",
+    "ffmpeg-source-used.json": "86B2E4A2499E52F03EC7789A1DCDE10051EA61AC5BD81E556B4410A958D5B799",
+    "final-import-audit.json": "2CAE97590B7226108E876D8AFB565C4C208A7E690F0A7B93C0ABB994653CE326",
+    "license-reporting-change.json": "562613FD8A41240B6A6880B230EEE1896B80C8F1BD3383DD460A1E4033510D3F",
+    "native-license-selection.json": "58828DB675A9C9B1EC294A6D7B14C5DB3EF5A32020446B77EA26CBBB293B3AA3",
+    "opus-source-used.json": "8B3E28157EC5F37D95FF24C7867011173A26E3FB2E4F587D75E0F854CABEFAC8",
+    "sdk-files.json": "040437B436009FB796A09AED26469F684F47FA57E103FD0FB2CA18D6706F436B",
+    "tools.json": "3CD8D2C8AAF6FB1426A20E789C36F5BC2A33418C112BB785ED62A428C75E6C71"
+  },
+  "schema": 2,
+  "scope": "Public path-free native build identity; raw provenance is retained privately",
+  "source_inventories": {
+    "adapter-source-input.json": "4F701214D8AA4350AB10FF54E7FE51D41AFF0FECD396410C23BF8BCDCFA0F935",
+    "ffmpeg-source-used.json": "86B2E4A2499E52F03EC7789A1DCDE10051EA61AC5BD81E556B4410A958D5B799",
+    "final-import-audit.json": "2CAE97590B7226108E876D8AFB565C4C208A7E690F0A7B93C0ABB994653CE326",
+    "license-reporting-change.json": "562613FD8A41240B6A6880B230EEE1896B80C8F1BD3383DD460A1E4033510D3F",
+    "native-license-selection.json": "58828DB675A9C9B1EC294A6D7B14C5DB3EF5A32020446B77EA26CBBB293B3AA3",
+    "opus-source-used.json": "8B3E28157EC5F37D95FF24C7867011173A26E3FB2E4F587D75E0F854CABEFAC8",
+    "sdk-files.json": "040437B436009FB796A09AED26469F684F47FA57E103FD0FB2CA18D6706F436B"
+  },
+  "target": "x86_64-pc-windows-msvc",
+  "tool_identities": {
+    "bash": {
+      "sha256": "41B09F0A9C1C68FD65253A7E8087B3775F0AF245B729ADE74CA4425D14392C2D"
+    },
+    "cargo": {
+      "sha256": "C9B44417DC8228B81923A1068A3C09E32D2793F2CCED2A816789CF433C1F0D46"
+    },
+    "cl.exe": {
+      "sha256": "87B094E4FB3C646247B8EB515B5DAA4FD73F991FE7CC42E98C0C9E3D3805D6FB"
+    },
+    "cmake": {
+      "sha256": "87FAFBE6507D4B23C38CCAF72A1859219D070ACB57EF0160332DF10945D2DFAC"
+    },
+    "dumpbin.exe": {
+      "sha256": "34F2E3490499F92AC68870F198464BC0DCD662DCA095BC2C41F035B96DA6D134"
+    },
+    "lib.exe": {
+      "sha256": "C691EBED32B6A69B0EEED3138CA3CCBCEB43DAEABC951E249FB075EBAB463ACF"
+    },
+    "libclang": {
+      "sha256": "B13EC96D9A036D6C6C36DD09E00415EAD7ACC7FCFD40E721BF33EA86B3490F9D"
+    },
+    "link.exe": {
+      "sha256": "6089FBB8CA5D7BEB5A69E625BF614EF23EBE07100A987C8A32B121F906E3FB51"
+    },
+    "make": {
+      "sha256": "91B7E155590D59DB22E5EB0A3FFEEC6350149F70F9ED2C242D133E584EB72FEE"
+    },
+    "nasm": {
+      "sha256": "52B00344D54C5E79EC8B501351246ACD3EFE285E73AE712AD6F976CED53F49A6"
+    },
+    "rc.exe": {
+      "sha256": "9E2EE68DA28B3318F50A9F1008D64567A9B402BDA384A007A9B71A3F16BD011B"
+    },
+    "rust": {
+      "cargo_version": "cargo 1.99.0 (5f94df478 2026-08-27)\n",
+      "rustc_version": "rustc 1.99.0 (b940084d7 2026-09-28)\nbinary: rustc\ncommit-hash: b940084d7eb6a299eb4bfeb8e34901bc051e7ac4\ncommit-date: 2026-09-28\nhost: x86_64-pc-windows-msvc\nrelease: 1.99.0\nLLVM version: 23.1.1\n"
+    },
+    "rustc": {
+      "sha256": "FC40F1C8B65095A22A48C111AADC279C26A049B7E4161E8B99FFE3EB23873E86"
+    },
+    "vsdevcmd": {
+      "sha256": "A7815E85D636828E5CF70FE4235B11FCB41750896A4D2D60756B43BACAF4F0B2"
+    }
+  }
+}

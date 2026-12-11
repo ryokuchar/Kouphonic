@@ -1,0 +1,3 @@
+Kouphonic field icons
+
+These fourteen owner-authored SVG assets are reused from Kouphonic with the owner's authorization for this GPL-3.0-only project. FIELD_ICONS_PROVENANCE.json records the exact source/copy pairs and SHA-256 identities. All fourteen are selectable embedded field icons; existing application resources are shared. Use field default retains the original Title/all-songs and custom/Lyrics/custom-tag placeholders. No predecessor code or third-party font is included by this asset reuse. Original provenance and notice records, including earlier asset sets, remain in private evidence storage.

@@ -1,0 +1,492 @@
+import { PopupFooter, PopupLayout, PopupScrollView, PopupSurface, PopupText, PopupTextMeasure, WindowPopup } from "popup_style.slint";
+import { PopupOpening, PopupPolicy } from "popup_motion.slint";
+// GPL-3.0-only. Queue-only overlay shared by the header and Add Queue destination.
+// Place over the full workspace, after its content; geometry uses host coordinates.
+import { VerticalBox, LineEdit } from "std-widgets.slint";
+import { UiColors, CardRect } from "workspace.slint";
+import { AdaptiveButton } from "adaptive_button.slint";
+import { EqIconButton } from "eq_icon_button.slint";
+import { QueueChoice } from "queue_types.slint";
+
+component QueueControlMetric inherits Text {
+    out property <length> control-height: max(40px,self.preferred-height + 16px);
+    visible: false;
+    text: "Ag";
+}
+
+export component QueueChoiceEntry inherits Rectangle {
+    preferred-width: root.destination ? name-label.measured-width + 24px + root.marker-width + (root.choice.temporary ? 4px : 0px) : 0px;
+    in property <QueueChoice> choice;
+    in property <bool> destination;
+    in property <bool> enabled;
+    in property <bool> editing;
+    in property <bool> pending;
+    in-out property <string> draft;
+    in property <int> edit-focus-sequence;
+    in property <int> name-focus-sequence;
+    in property <bool> name-focus-requested;
+    in property <int> last-focus-sequence;
+    in property <bool> last-focus-requested;
+    callback chosen;
+    callback edit;
+    callback delete;
+    callback blur; // retained compatibility callback; focus loss never emits it
+    callback save;
+    callback cancel-edit;
+    callback reveal(length,length);
+    callback focused(bool); // true: first control in this row
+    callback last-focused(bool);
+    callback pointer-down(int); // 1 select, 2 edit, 3 delete
+    callback pointer-release(int);
+    callback pointer-focus-allowed(int) -> bool;
+    callback pointer-cancelled;
+    changed choice => { root.pointer-cancelled(); }
+    changed destination => { root.pointer-cancelled(); }
+    changed enabled => { if !root.enabled { root.pointer-cancelled(); } }
+    changed pending => { root.pointer-cancelled(); }
+    changed draft => { root.pointer-cancelled(); if editor.text != root.draft { editor.text = root.draft; } }
+    private property <length> action-size: metric.control-height;
+    private property <length> marker-width: root.choice.temporary ? metric.preferred-height + 8px : 0px;
+    private property <bool> stacked: !root.destination && root.width < root.action-size * 2 + 160px;
+    metric := QueueControlMetric { }
+    height: root.editing ? root.action-size + 6px + max(save-button.height,cancel-button.height) : root.stacked ? root.action-size * 2 + 6px : root.action-size;
+    private property <length> name-width: root.editing || root.destination || root.stacked ? root.width : max(0px,root.width - (root.choice.temporary ? 1 : 2) * (root.action-size + 6px));
+    name := AdaptiveButton {
+        x: 0px; y: 0px; width: root.name-width; height: root.action-size;
+        visible: !root.editing;
+        label: "";
+        enabled: root.enabled && !(root.destination && root.choice.temporary);
+        accessible-label: (root.choice.temporary ? "Temporary Queue" : root.choice.name) + (root.destination && root.choice.temporary ? "; unavailable as a destination" : "");
+        clicked => { root.chosen(); }
+        pointer-down => { root.pointer-down(1); }
+        pointer-release => { root.pointer-release(1); return false; }
+        pointer-focus-allowed => { return root.pointer-focus-allowed(1); }
+        pointer-cancelled => { root.pointer-cancelled(); }
+        changed has-focus => { if self.has-focus { root.focused(true); root.reveal(root.absolute-position.y,root.height); } }
+        Text { x: 12px; width: root.marker-width; height: parent.height; visible: root.choice.temporary; text: "\u{e90b}"; font-family: "Segoe MDL2 Assets"; font-size: metric.preferred-height; color: UiColors.primary; vertical-alignment: center; accessible-role: none; }
+        name-label := PopupTextMeasure { measurement-limit: 360px; text: queue-name.text; }
+        queue-name := Text { x: 12px + root.marker-width + (root.choice.temporary ? 4px : 0px); width: max(0px,parent.width - self.x - 12px); height: parent.height; text: root.choice.temporary ? "Temporary Queue" : root.choice.name; color: UiColors.primary; opacity: root.destination && root.choice.temporary ? 0.5 : 1; overflow: elide; vertical-alignment: center; accessible-role: none; }
+    }
+    editor := LineEdit {
+        x: 0px; y: 0px; width: root.name-width; height: root.action-size;
+        visible: root.editing; enabled: root.enabled; read-only: root.pending;
+        text: root.draft; accessible-label: "Rename queue " + root.choice.name;
+        edited(value) => { if root.editing && root.enabled && !root.pending { root.draft = value; } else { editor.text = root.draft; } }
+        changed has-focus => { if self.has-focus { root.focused(true); root.reveal(root.absolute-position.y,root.height); } }
+        // Enter is explicit confirmation. Focus movement never submits.
+        accepted => { if root.editing && root.enabled && !root.pending { root.save(); } }
+        key-pressed(event) => {
+            if event.text == Key.Return { if root.enter-held { return accept; } root.enter-held = true; }
+            reject
+        }
+        key-released(event) => { if event.text == Key.Return { root.enter-held = false; return accept; } reject }
+    }
+    private property <int> hydrated-sequence: -1;
+    private property <bool> enter-held;
+    function hydrate-editor() {
+        if root.editing && root.hydrated-sequence != root.edit-focus-sequence {
+            root.hydrated-sequence = root.edit-focus-sequence;
+            root.enter-held = false;
+            editor.text = root.draft; editor.focus();
+            editor.set-selection-offsets(2147483647,2147483647);
+        }
+    }
+    changed editing => { if root.editing { editor.focus(); root.reveal(root.absolute-position.y,root.height); } }
+    changed edit-focus-sequence => { root.hydrate-editor(); if root.editing { root.reveal(root.absolute-position.y,root.height); } }
+    changed name-focus-sequence => { if root.name-focus-requested { if root.editing { editor.focus(); } else { name.focus(); } root.reveal(root.absolute-position.y,root.height); } }
+    changed last-focus-sequence => { if root.last-focus-requested { if root.editing { cancel-button.focus(); } else if !root.destination && !root.pending { delete-button.focus-button(); } else { name.focus(); } root.reveal(root.absolute-position.y,root.height); } }
+    init => { root.hydrate-editor(); if root.name-focus-requested && !root.editing { name.focus(); } }
+    edit-button := EqIconButton {
+        x: root.stacked ? 0px : name.width + 6px;
+        y: root.stacked ? root.action-size + 6px : 0px;
+        width: root.action-size; height: root.action-size;
+        visible: !root.editing && !root.destination && !root.choice.temporary;
+        glyph: "\u{e70f}"; label: "Rename queue " + root.choice.name;
+        enabled: root.enabled && !root.pending;
+        clicked => { root.edit(); }
+        pointer-down => { root.pointer-down(2); }
+        pointer-release => { root.pointer-release(2); return false; }
+        pointer-focus-allowed => { return root.pointer-focus-allowed(2); }
+        pointer-cancelled => { root.pointer-cancelled(); }
+        changed has-focus => { if self.has-focus { root.focused(false); root.reveal(root.absolute-position.y,root.height); } }
+    }
+    delete-button := EqIconButton {
+        visible: !root.editing && !root.destination;
+        x: root.stacked ? root.choice.temporary ? 0px : root.action-size + 6px : root.width - root.action-size;
+        y: root.stacked ? root.action-size + 6px : 0px;
+        width: root.action-size; height: root.action-size;
+        glyph: "\u{e74d}"; label: "Delete queue " + (root.choice.temporary ? "Temporary Queue" : root.choice.name);
+        enabled: root.enabled && !root.pending;
+        clicked => { root.delete(); }
+        pointer-down => { root.pointer-down(3); }
+        pointer-release => { root.pointer-release(3); return false; }
+        pointer-focus-allowed => { return root.pointer-focus-allowed(3); }
+        pointer-cancelled => { root.pointer-cancelled(); }
+        changed has-focus => { if self.has-focus { root.focused(false); root.reveal(root.absolute-position.y,root.height); } }
+    }
+    save-button := AdaptiveButton {
+        visible: root.editing; x: 0px; y: root.action-size + 6px; width: max(0px,(root.width - 8px) / 2);
+        label: "Save"; enabled: root.enabled && !root.pending;
+        clicked => { root.save(); }
+        pointer-down => { root.pointer-down(4); }
+        pointer-release => { root.pointer-release(4); return false; }
+        pointer-focus-allowed => { return root.pointer-focus-allowed(4); }
+        pointer-cancelled => { root.pointer-cancelled(); }
+        changed has-focus => { if self.has-focus { root.focused(false); root.reveal(root.absolute-position.y,root.height); } }
+    }
+    cancel-button := AdaptiveButton {
+        visible: root.editing; x: save-button.width + 8px; y: save-button.y; width: save-button.width;
+        label: "Cancel"; enabled: root.enabled && !root.pending;
+        clicked => { root.cancel-edit(); }
+        pointer-down => { root.pointer-down(5); }
+        pointer-release => { root.pointer-release(5); return false; }
+        pointer-focus-allowed => { return root.pointer-focus-allowed(5); }
+        pointer-cancelled => { root.pointer-cancelled(); }
+        changed has-focus => { if self.has-focus { root.focused(false); root.reveal(root.absolute-position.y,root.height); } }
+    }
+    out property <CardRect> name-rect: {x:name.x,y:name.y,width:name.width,height:name.height};
+    out property <CardRect> edit-rect: {x:edit-button.x,y:edit-button.y,width:edit-button.width,height:edit-button.height};
+    out property <CardRect> delete-rect: {x:delete-button.x,y:delete-button.y,width:delete-button.width,height:delete-button.height};
+    out property <bool> editor-focused: editor.has-focus;
+    private property <bool> last-control-focused: root.editing ? cancel-button.has-focus : !root.destination && !root.pending ? delete-button.has-focus : name.has-focus;
+    changed last-control-focused => { root.last-focused(root.last-control-focused); }
+}
+
+export component QueuePopup inherits WindowPopup {
+    score-content-width: root.destination;
+    preferred-surface-width: max(content.preferred-width,create-button.natural-width + 160px + 2 * PopupLayout.side-padding);
+    minimum-surface-width: 300px;
+    maximum-surface-width: 580px;
+    in property <[QueueChoice]> choices; // application-supplied MRU, at most 17
+    in property <string> revision; // opaque catalog/action capture stamp
+    in property <bool> destination; // Add Queue: temporary visible but disabled
+    in property <bool> enabled: true;
+    in property <int> user-count;
+    in property <length> anchor-x;
+    in property <length> anchor-y;
+    in property <length> anchor-width: 320px;
+    dim-background: root.destination;
+    private property <length> scroll-inset: root.destination ? 0px : 4px;
+    private property <length> content-padding: root.destination ? PopupLayout.side-padding : 2px;
+    // Same EQ 260/182/117/0 ms mapping. Host supplies effective OS/visibility policy.
+    in property <int> motion-speed: 0;
+    in property <bool> motion-allowed: true;
+    out property <bool> shown;
+    in-out property <string> create-draft;
+    in-out property <string> rename-draft;
+    in property <string> notice;
+    out property <bool> can-create: root.shown && root.enabled && root.user-count >= 0 && root.user-count < 16 && !root.create-pending && !root.rename-pending;
+    out property <bool> create-pending;
+    out property <bool> rename-pending;
+    out property <string> editing-token;
+    out property <bool> name-focused: create-input.has-focus;
+    out property <bool> close-focused: root.destination ? close-button.has-focus : root.last-focused;
+    private property <bool> body-last-focused: create-button.enabled ? create-button.has-focus : create-input.enabled ? create-input.has-focus : root.last-row-focused || keys.has-focus;
+    out property <bool> last-focused: root.destination ? close-button.has-focus : root.body-last-focused;
+    opening := PopupOpening { shown: root.shown; identity: root.open-session + ""; speed: root.motion-speed; allowed: root.motion-allowed && PopupPolicy.allowed; }
+    out property <float> opening-progress: opening.progress;
+    out property <bool> motion-active: root.shown && root.opening-progress < 1;
+    out property <CardRect> surface-rect: {x:surface.x,y:surface.y,width:surface.width,height:surface.height};
+    out property <bool> first-choice-focused: root.at-first;
+    out property <bool> close-contained: root.destination ? footer.y + footer.height <= surface.height + 0.5px : create-button.enabled ? create-button.absolute-position.y >= scroll.absolute-position.y - 0.5px && create-button.absolute-position.y + create-button.height <= scroll.absolute-position.y + scroll.visible-height + 0.5px : create-input.enabled ? create-input.absolute-position.y >= scroll.absolute-position.y - 0.5px && create-input.absolute-position.y + create-input.height <= scroll.absolute-position.y + scroll.visible-height + 0.5px : root.last-focused;
+    out property <length> content-y: scroll.content-y;
+    out property <length> choices-top: content.absolute-position.y + (root.destination ? PopupLayout.top-padding : root.content-padding);
+    out property <CardRect> create-button-rect: {x:create-button.absolute-position.x,y:create-button.absolute-position.y,width:create-button.width,height:create-button.height};
+    out property <length> create-input-height: create-input.height;
+    callback chosen(string,string); // queue token, captured revision
+    callback renamed(string,string,string); // queue token, exact draft, captured revision
+    callback deleted(string,string);
+    callback created(string,string); // exact draft, captured revision
+    callback dismissed;
+    callback return-focus; // host resolves still-valid header or captured action origin
+    // Mandatory synchronous property watch; unbound pointer actions fail closed.
+    // Keyboard/accessibility are fresh guarded actions and do not arm this watch.
+    callback pointer-watch-arm() -> bool;
+    callback pointer-watch-valid() -> bool;
+    private property <string> captured-revision;
+    private property <bool> captured-destination;
+    private property <int> edit-focus-sequence;
+    private property <int> name-focus-sequence;
+    private property <int> last-focus-sequence;
+    private property <bool> last-row-focused;
+    private property <int> focus-row: -1;
+    private property <int> open-session;
+    private property <bool> pointer-valid;
+    private property <int> pointer-session;
+    private property <int> pointer-action;
+    private property <int> pointer-index;
+    private property <string> pointer-token;
+    private property <string> pointer-revision;
+    private property <bool> pointer-destination;
+    private property <bool> at-first;
+    private property <int> first-choice: root.choices.length == 0 ? -1 : root.destination && root.choices[0].temporary ? root.choices.length > 1 ? 1 : -1 : 0;
+    private property <int> last-choice: root.choices.length == 0 ? -1 : root.destination && root.choices[root.choices.length - 1].temporary ? root.choices.length - 2 : root.choices.length - 1;
+    visible: opening.presented;
+    backdrop-opacity: root.shown ? 1 : opening.progress;
+    changed choices => { root.cancel-pointer(); root.last-row-focused = false; }
+    changed create-draft => { if create-input.text != root.create-draft { create-input.text = root.create-draft; } }
+    changed revision => { root.cancel-pointer(); if root.shown && root.revision != root.captured-revision { root.retire(); } }
+    changed enabled => { root.cancel-pointer(); if !root.enabled && root.shown { root.retire(); } }
+    changed shown => {
+        
+        if root.shown { root.focus-first(); }
+    }
+    changed destination => { root.cancel-pointer(); if root.shown && root.destination != root.captured-destination { root.retire(); } }
+    public function cancel-pointer() {
+        root.pointer-valid = false; root.pointer-index = -1; root.pointer-action = 0;
+        root.pointer-token = ""; root.pointer-revision = "";
+    }
+    public pure function action-allowed(index: int, token: string, action: int) -> bool {
+        return root.shown && root.enabled && root.revision == root.captured-revision && root.destination == root.captured-destination
+            && index >= 0 && index < root.choices.length && root.choices[index].token == token
+            && (action == 1 ? !(root.destination && root.choices[index].temporary) : !root.destination && !root.rename-pending && !root.create-pending && (action == 3 || !root.choices[index].temporary) && (action < 4 || root.editing-token == token));
+    }
+    public function fresh-action(index: int, token: string, action: int) {
+        if root.action-allowed(index,token,action) {
+            if action == 1 { root.chosen(token,root.captured-revision); root.dismiss(); }
+            else if action == 2 { root.begin-rename(index); }
+            else if action == 3 { root.deleted(token,root.captured-revision); }
+            else if action == 4 { root.finish-rename(); }
+            else if action == 5 { root.cancel-rename(); }
+        }
+    }
+    public function press-action(index: int, token: string, action: int) {
+        root.cancel-pointer();
+        if root.action-allowed(index,token,action) && root.pointer-watch-arm() {
+            root.pointer-index = index; root.pointer-token = token; root.pointer-action = action;
+            root.pointer-session = root.open-session; root.pointer-revision = root.revision;
+            root.pointer-destination = root.destination; root.pointer-valid = true;
+        }
+    }
+    public function pointer-action-valid(index: int, token: string, action: int) -> bool {
+        return root.pointer-valid && root.pointer-watch-valid() && root.pointer-index == index && root.pointer-token == token && root.pointer-action == action
+            && root.pointer-session == root.open-session && root.pointer-revision == root.revision && root.pointer-destination == root.destination
+            && root.action-allowed(index,token,action);
+    }
+    public function release-action(index: int, token: string, action: int) {
+        let valid = root.pointer-action-valid(index,token,action);
+        let pressed-token = root.pointer-token;
+        let pressed-revision = root.pointer-revision;
+        root.cancel-pointer(); // consume before a potentially reentrant owner callback
+        if valid {
+            if action == 1 { root.chosen(pressed-token,pressed-revision); root.dismiss(); }
+            else if action == 2 { root.begin-rename(index); }
+            else if action == 3 { root.deleted(pressed-token,pressed-revision); }
+            else if action == 4 { root.finish-rename(); }
+            else if action == 5 { root.cancel-rename(); }
+        }
+    }
+    // The create/dismiss controls also belong to one opening/captured context.
+    public function press-control(action: int, value: string) {
+        root.cancel-pointer();
+        if root.shown && root.enabled && root.revision == root.captured-revision && root.destination == root.captured-destination && root.pointer-watch-arm() {
+            root.pointer-action = action; root.pointer-token = value;
+            root.pointer-session = root.open-session; root.pointer-revision = root.revision;
+            root.pointer-destination = root.destination; root.pointer-valid = true;
+        }
+    }
+    public function control-valid(action: int, value: string) -> bool {
+        return root.pointer-valid && root.pointer-watch-valid() && root.pointer-index == -1 && root.pointer-action == action && root.pointer-token == value
+            && root.pointer-session == root.open-session && root.pointer-revision == root.revision && root.pointer-destination == root.destination
+            && root.shown && root.enabled && root.revision == root.captured-revision && root.destination == root.captured-destination;
+    }
+    public function release-control(action: int, value: string) {
+        let valid = root.control-valid(action,value);
+        let pressed-value = root.pointer-token;
+        let pressed-revision = root.pointer-revision;
+        root.cancel-pointer();
+        if valid {
+            if action == 4 && root.can-create && pressed-value != "" { root.create-pending = true; root.created(pressed-value,pressed-revision); }
+            else if action == 5 || action == 6 { root.dismiss(); }
+        }
+    }
+    public function focus-first() {
+        if root.first-choice >= 0 { root.focus-row = root.first-choice; root.name-focus-sequence += 1; }
+        else if create-input.enabled { create-input.focus(); }
+        else if root.destination { close-button.focus(); }
+        else { keys.focus(); }
+    }
+    public function focus-last() {
+        if root.destination { close-button.focus(); }
+        else { root.focus-body-last(); }
+    }
+    function focus-body-last() {
+        if create-button.enabled { create-button.focus(); }
+        else if create-input.enabled { create-input.focus(); }
+        else if root.last-choice >= 0 { root.last-focus-sequence += 1; }
+        else { keys.focus(); }
+    }
+    public function reveal(y: length, height: length) {
+        let top = scroll.absolute-position.y;
+        let bottom = top + scroll.visible-height;
+        if y < top { scroll.content-y = min(0px,scroll.content-y + top - y); }
+        else if y + height > bottom { scroll.content-y = max(min(0px,scroll.visible-height - scroll.content-height),scroll.content-y - (y + height - bottom)); }
+    }
+    public function open() { if root.enabled && !root.shown && !root.rename-pending && !root.create-pending { root.cancel-pointer(); root.open-session += 1; root.editing-token = ""; root.rename-draft = ""; root.create-draft = ""; root.captured-destination = root.destination; root.captured-revision = root.revision; root.shown = true; root.focus-first(); } }
+    public function dismiss() {
+        root.cancel-pointer();
+        if root.shown { root.open-session += 1; root.shown = false; root.discard-drafts(); root.dismissed(); root.return-focus(); }
+    }
+    public function retire() {
+        // Navigation/revision retirement cannot turn a stale draft into a command.
+        root.cancel-pointer(); root.open-session += 1;
+        root.discard-drafts();
+        if root.shown { root.shown = false; root.dismissed(); root.return-focus(); }
+    }
+    public function begin-rename(index: int) {
+        if root.shown && root.enabled && !root.destination && !root.rename-pending && !root.create-pending && root.revision == root.captured-revision && index >= 0 && index < root.choices.length && !root.choices[index].temporary {
+            let token = root.choices[index].token;
+            if root.editing-token != token { root.editing-token = ""; root.rename-draft = ""; }
+            if !root.rename-pending {
+                if root.editing-token != token { root.rename-draft = root.choices[index].name; root.editing-token = token; }
+                root.focus-row = index;
+                root.edit-focus-sequence += 1;
+            }
+        }
+    }
+    public function finish-rename() {
+        if root.shown && root.enabled && root.revision == root.captured-revision && root.editing-token != "" && !root.rename-pending && !root.create-pending {
+            // Mark pending before the callback; a matching result may be synchronous.
+            root.rename-pending = true;
+            root.renamed(root.editing-token,root.rename-draft,root.captured-revision);
+        }
+    }
+    public function rename-result(accepted: bool) {
+        if !root.rename-pending { return; }
+        root.rename-pending = false;
+        if accepted || !root.shown { root.editing-token = ""; root.rename-draft = ""; }
+        // On rejection retain draft/error; Edit can focus it again without losing text.
+    }
+    public function cancel-rename() {
+        if !root.rename-pending {
+            root.editing-token = ""; root.rename-draft = "";
+            root.name-focus-sequence += 1;
+        }
+    }
+    function discard-drafts() {
+        // Submitted buffers and bool-only result routing retain their owner.
+        // open() is blocked until that original result retires.
+        if !root.rename-pending { root.editing-token = ""; root.rename-draft = ""; }
+        if !root.create-pending { root.create-draft = ""; }
+    }
+    public function submit-create() {
+        if root.shown && root.can-create && root.revision == root.captured-revision && root.create-draft != "" { root.create-pending = true; root.created(root.create-draft,root.captured-revision); }
+    }
+    public function create-result(accepted: bool) { if root.create-pending { root.create-pending = false; if accepted || !root.shown { root.create-draft = ""; } } }
+    // A dedicated touch area consumes the complete press/release; outside clicks
+    // dismiss and never also activate controls beneath this overlay.
+    TouchArea {
+        enabled: root.shown;
+        pointer-event(event) => {
+            if event.kind == PointerEventKind.down && event.button == PointerEventButton.left { root.press-control(6,""); }
+            if event.kind == PointerEventKind.cancel || event.kind == PointerEventKind.up { root.cancel-pointer(); }
+        }
+        clicked => { root.release-control(6,""); }
+        scroll-event(event) => { return accept; }
+    }
+    surface := PopupSurface {
+        width: root.destination ? root.surface-width : min(max(root.anchor-width,320px),max(0px,root.width - 16px));
+        height: root.destination ? root.surface-height : min(content.preferred-height + root.scroll-inset * 2,max(0px,root.height - 16px));
+        x: root.destination ? (root.width - self.width) / 2 : clamp(root.anchor-x,8px,max(8px,root.width - self.width - 8px));
+        y: root.destination ? root.surface-top : clamp(root.anchor-y + (1 - root.opening-progress) * 12px,8px,max(8px,root.height - self.height - 8px));
+        opacity: root.opening-progress;
+        // Swallow surface whitespace before the outside backdrop.
+        TouchArea { enabled: root.shown; }
+        keys := FocusScope {
+            width: parent.width; height: parent.height;
+            focus-on-tab-navigation: false;
+            capture-key-pressed(event) => {
+                if !root.shown { return reject; }
+                if event.text == Key.Escape { root.dismiss(); return accept; }
+                if event.text == Key.Tab && !event.modifiers.control && !event.modifiers.alt && !event.modifiers.meta {
+                    if !event.modifiers.shift && root.last-focused { root.focus-first(); return accept; }
+                    if root.destination && event.modifiers.shift && close-button.has-focus {
+                        if root.first-choice >= 0 || create-input.enabled { root.focus-body-last(); }
+                        return accept;
+                    }
+                    if !event.modifiers.shift && root.destination && root.body-last-focused { close-button.focus(); return accept; }
+                    if event.modifiers.shift && (root.at-first || keys.has-focus) { root.focus-last(); return accept; }
+                }
+                reject
+            }
+            scroll := PopupScrollView {
+                enabled: root.shown;
+                x: root.scroll-inset; y: root.scroll-inset;
+                width: max(0px,parent.width - root.scroll-inset * 2);
+                height: root.destination ? footer.y : max(0px,parent.height - root.scroll-inset * 2);
+                horizontal-scrollbar-policy: always-off; content-width: self.visible-width; body-height: content.preferred-height;
+                content := VerticalBox {
+                    y: scroll.body-y;
+                    width: scroll.visible-width; height: self.preferred-height; padding: root.content-padding; spacing: 6px;
+                    padding-top: root.destination ? PopupLayout.top-padding : root.content-padding;
+                    padding-bottom: root.destination ? PopupLayout.footer-padding : root.content-padding;
+                    for choice[index] in root.choices: QueueChoiceEntry {
+                        choice: choice; destination: root.destination; enabled: root.enabled && root.shown;
+                        editing: root.editing-token == choice.token && !choice.temporary;
+                        pending: root.rename-pending; draft <=> root.rename-draft;
+                        edit-focus-sequence: root.edit-focus-sequence;
+                        name-focus-sequence: root.name-focus-sequence;
+                        name-focus-requested: root.focus-row == index;
+                        last-focus-sequence: root.last-focus-sequence;
+                        last-focus-requested: index == root.last-choice;
+                        last-focused(value) => { if index == root.last-choice { root.last-row-focused = value; } }
+                        focused(first) => { root.at-first = first && index == root.first-choice; }
+                        chosen => { root.fresh-action(index,choice.token,1); }
+                        edit => { root.fresh-action(index,choice.token,2); }
+                        delete => { root.fresh-action(index,choice.token,3); }
+                        pointer-down(action) => { root.press-action(index,choice.token,action); }
+                        pointer-release(action) => { root.release-action(index,choice.token,action); }
+                        pointer-focus-allowed(action) => { return root.pointer-action-valid(index,choice.token,action); }
+                        pointer-cancelled => { root.cancel-pointer(); }
+                        save => { root.fresh-action(index,choice.token,4); }
+                        cancel-edit => { root.fresh-action(index,choice.token,5); }
+                        reveal(y,height) => { root.reveal(y,height); }
+                    }
+                    creation := Rectangle {
+                        private property <bool> stacked: self.width < create-button.natural-width + 160px;
+                        height: self.stacked ? create-input.height + create-button.height + 6px : max(create-input.height,create-button.height);
+                        create-metric := QueueControlMetric { }
+                        create-input := LineEdit {
+                            x: 0px; y: 0px; width: creation.stacked ? parent.width : max(0px,parent.width - create-button.width - 6px);
+                            height: root.destination ? max(36px,self.preferred-height) : create-button.height;
+                            text: root.create-draft;
+                            edited(value) => { if root.shown && root.can-create { root.create-draft = value; } else { create-input.text = root.create-draft; } }
+                            enabled: root.shown && root.enabled && root.user-count >= 0 && root.user-count < 16; read-only: root.create-pending;
+                            placeholder-text: "New queue name"; accessible-label: "New queue name";
+                            accepted => { root.submit-create(); }
+                            changed has-focus => { if self.has-focus { root.at-first = root.first-choice < 0; root.reveal(self.absolute-position.y,self.height); } }
+                        }
+                        create-button := AdaptiveButton { retain-focus-scope: true;
+                            x: creation.stacked ? 0px : parent.width - self.width; y: creation.stacked ? create-input.height + 6px : 0px;
+                            width: min(parent.width,self.natural-width); label: "Create";
+                            height-floor: root.destination ? 32px : max(create-metric.control-height,create-input.preferred-height);
+                            enabled: root.can-create && root.create-draft != ""; clicked => { root.submit-create(); }
+                            pointer-down => { root.press-control(4,root.create-draft); }
+                            pointer-focus-allowed => { return root.control-valid(4,root.create-draft); }
+                            pointer-release => { root.release-control(4,root.create-draft); return false; }
+                            pointer-cancelled => { root.cancel-pointer(); }
+                            changed has-focus => { if self.has-focus { root.at-first = false; root.reveal(self.absolute-position.y,self.height); } }
+                        }
+                    }
+                    if root.user-count >= 16: Text { min-width: 0px; height: self.preferred-height; wrap: word-wrap; text: "16 user queues maximum"; color: UiColors.secondary; }
+                    if root.notice != "": PopupText { measurement-limit: 0px; height: self.preferred-height; text: root.notice; text-color: UiColors.error-text; }
+                }
+            }
+            footer := PopupFooter {
+                host-width: parent.width; host-height: parent.height;
+                visible: root.destination;
+                actions-height: close-button.height;
+                close-button := AdaptiveButton {
+                    x: 0px; y: PopupLayout.footer-padding; width: parent.width;
+                    label: "Close"; retain-focus-scope: true;
+                    enabled: root.destination && root.shown && root.enabled;
+                    pointer-down => { root.press-control(5,""); }
+                    pointer-focus-allowed => { return root.control-valid(5,""); }
+                    pointer-release => { root.release-control(5,""); return false; }
+                    pointer-cancelled => { root.cancel-pointer(); }
+                    clicked => { root.dismiss(); }
+                }
+            }
+        }
+    }
+}
