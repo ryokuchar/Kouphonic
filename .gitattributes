@@ -1,2 +1,19 @@
 # Native-policy and notice identities require exact source bytes across checkouts.
 * -text
+
+# Bundled third-party sources
+/native/build-inputs/** linguist-vendored
+/crates/vendor/** linguist-vendored
+/crates/*/vendor/** linguist-vendored
+
+# Development and verification sources
+/dev/diagnostics/** -linguist-detectable
+/dev/examples/** -linguist-detectable
+/dev/scripts/** -linguist-detectable
+/dev/tests/** -linguist-detectable
+/dev/verification/** -linguist-detectable
+/native/optional-ffmpeg/verification/** -linguist-detectable
+/native/portable/missing-export.c -linguist-detectable
+
+# License notices
+/assets/licenses/** linguist-documentation
